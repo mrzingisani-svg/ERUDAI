@@ -47,6 +47,10 @@ export function renderNav(active) {
   list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a></li>`).join('');
 }
 
+function tutorBody(text) {
+  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
 function pageHeader(title, lede) {
   return `<header class="page-header"><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(lede)}</p></header>`;
 }
@@ -407,7 +411,7 @@ function renderTutor(view) {
     output.innerHTML = '<p class="muted">Working…</p>';
     try {
       const result = await askTutor(view.querySelector('#tutor-input').value, { mode: view.querySelector('#tutor-mode').value });
-      output.innerHTML = `<article class="dashboard-panel"><p class="chip">${escapeHtml(result.source)}</p><h2>${escapeHtml(result.title)}</h2><p>${escapeHtml(result.body)}</p>${result.url ? `<a class="outline-button" href="${escapeHtml(result.url)}" target="_blank" rel="noopener noreferrer">Open source</a>` : ''}</article>`;
+      output.innerHTML = `<article class="dashboard-panel"><p class="chip">${escapeHtml(result.source)}</p><h2>${escapeHtml(result.title)}</h2><p>${tutorBody(result.body)}</p>${result.url ? `<a class="outline-button" href="${escapeHtml(result.url)}" target="_blank" rel="noopener noreferrer">Open source</a>` : ''}</article>`;
     } catch (error) {
       output.innerHTML = `<div class="error-state"><p>${escapeHtml(error.message)}</p></div>`;
     }
