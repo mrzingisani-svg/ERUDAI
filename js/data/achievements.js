@@ -1,0 +1,1 @@
+export const achievementRules = Object.freeze([{ id:'assessment-pass', points:50, action:'Pass a knowledge assessment' }, { id:'career-exploration', points:5, action:'Explore a career' }, { id:'lab-completion', points:15, action:'Record a lab activity' }]);

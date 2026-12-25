@@ -1,0 +1,1 @@
+export const curriculumScope = Object.freeze({ region:'South Africa', phase:'Further Education and Training', grades:['10','11','12'], status:'Starter directory; only cited mappings may be presented as verified.' });
