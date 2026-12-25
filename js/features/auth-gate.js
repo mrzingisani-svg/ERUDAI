@@ -18,7 +18,7 @@ export function mountAuthGate(onReady) {
         ${authLogo()}
         <p class="hero-kicker">Learner sign-in</p>
         <h1>Sign in to your ErudAI account</h1>
-        <p>Your account and study progress are saved on the ErudAI server. They are not sent to a school or to NSFAS.</p>
+        <p>Your account and study progress are saved on the ErudAI server.</p>
         <label>Username <input id="login-username" maxlength="32" required autocomplete="username"></label>
         <label>Password <input id="login-password" type="password" maxlength="72" required autocomplete="current-password"></label>
         <button class="primary-button" type="submit">Sign in</button>

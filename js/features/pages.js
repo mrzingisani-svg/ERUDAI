@@ -778,7 +778,7 @@ function renderResources(view) {
 function renderProfile(view) {
   const learner = getLearner() || { name: '', grade: '10', school: '', province: '', subjects: [] };
   view.innerHTML = `
-    ${pageHeader('My profile', 'These details are saved to your ErudAI account. They are not sent to a school or to NSFAS.')}
+    ${pageHeader('My profile', 'These details are saved to your ErudAI account.')}
     <form id="profile-form" class="tool-card stack">
       <p class="muted">Username: ${escapeHtml(learner.username || '')}</p>
       <label>Full name <input id="profile-name" maxlength="80" required value="${escapeHtml(learner.name)}"></label>
