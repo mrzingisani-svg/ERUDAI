@@ -1,9 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normaliseRoute } from '../js/core/router.js';
+import { normaliseRoute, readHashRoute } from '../js/core/router.js';
 import { cleanLearnerText } from '../js/shared/validation.js';
+import { escapeHtml } from '../js/shared/dom.js';
+import { safeEval } from '../js/shared/safe-eval.js';
 import { createAiService } from '../js/services/ai-service.js';
+import { convertUnits, describeStats } from '../js/services/tutor.js';
 
-test('route normalisation prevents unknown pages', () => assert.equal(normaliseRoute('unknown', ['overview']), 'overview'));
-test('learner text is trimmed and bounded', () => assert.equal(cleanLearnerText('  learn  ', 5), 'learn'));
-test('AI service remains explicitly demo-only without an endpoint', async () => { const result = await createAiService().ask('Explain photosynthesis'); assert.equal(result.mode, 'demo'); });
+test('route normalisation prevents unknown pages', () => {
+  assert.equal(normaliseRoute('unknown', ['overview']), 'overview');
+  assert.equal(normaliseRoute('tutor', ['overview', 'tutor']), 'tutor');
+});
+
+test('learner text is trimmed and bounded', () => {
+  assert.equal(cleanLearnerText('  learn  ', 5), 'learn');
+});
+
+test('HTML escaping blocks markup injection', () => {
+  assert.equal(escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
+});
+
+test('safeEval calculates arithmetic and rejects unsafe input', () => {
+  assert.equal(safeEval('2 + 3 * 4'), 14);
+  assert.equal(safeEval('sqrt(9)'), 3);
+  assert.throws(() => safeEval('alert(1)'), /Unknown name|Unsupported/);
+  assert.throws(() => safeEval('2 / 0'), /zero/);
+});
+
+test('unit conversion and stats helpers stay local', () => {
+  assert.equal(convertUnits(2, 'km', 'm', 'length'), 2000);
+  assert.equal(convertUnits(32, 'F', 'C', 'temperature'), 0);
+  const stats = describeStats('4 8 8 10');
+  assert.equal(stats.mean, 7.5);
+  assert.equal(stats.median, 8);
+});
+
+test('AI service remains explicitly demo-only without an endpoint', async () => {
+  const result = await createAiService().ask('Explain photosynthesis');
+  assert.equal(result.mode, 'demo');
+});
+
+test('hash reader falls back when location is missing a route', () => {
+  globalThis.location = { hash: '#/not-a-page' };
+  assert.equal(readHashRoute(['overview', 'tutor'], 'overview'), 'overview');
+});

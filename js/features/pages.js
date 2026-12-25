@@ -1,0 +1,664 @@
+import { escapeHtml } from '../shared/dom.js';
+import { cleanLearnerText } from '../shared/validation.js';
+import { courses } from '../data/courses.js';
+import { encyclopedia, flashcards } from '../data/knowledge.js';
+import { subjects, curriculumScope } from '../data/subjects.js';
+import { careers } from '../data/careers.js';
+import { experiments } from '../data/experiments.js';
+import { SIMS } from '../data/simulations.js';
+import { assessments } from '../data/assessments.js';
+import { badges } from '../data/achievements.js';
+import { getSnapshot, award, updateProgress, recordFocusSession, exportBackup, importBackup } from '../services/progress.js';
+import { askTutor, convertUnits, describeStats } from '../services/tutor.js';
+import { searchWikipedia, fetchWikipediaSummary } from '../services/wikipedia.js';
+import { drawSimulation2d, mountSimulation3d } from './sim-runtime.js';
+import { notify } from '../components/notifications.js';
+
+const NAV = [
+  ['overview', 'Overview'],
+  ['knowledge', 'Knowledge'],
+  ['academy', 'Academy'],
+  ['tutor', 'Tutor'],
+  ['curriculum', 'Curriculum'],
+  ['assessments', 'Assessments'],
+  ['careers', 'Careers'],
+  ['simulations', 'Simulations'],
+  ['experiments', 'Labs'],
+  ['xp', 'XP & badges'],
+  ['progress', 'Progress'],
+  ['goals', 'Goals'],
+  ['plan', 'Plan']
+];
+
+let cleanup = () => {};
+let pomodoro = { remaining: 25 * 60, running: false, timer: 0, mode: 'focus' };
+
+export function renderNav(active) {
+  const list = document.getElementById('nav-list');
+  list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a></li>`).join('');
+}
+
+function pageHeader(title, lede) {
+  return `<header class="page-header"><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(lede)}</p></header>`;
+}
+
+function emptyState(title, body) {
+  return `<div class="empty-state"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(body)}</p></div>`;
+}
+
+export function renderPage(route, view) {
+  cleanup();
+  cleanup = () => {};
+  const snapshot = getSnapshot();
+  const renderers = {
+    overview: renderOverview,
+    knowledge: renderKnowledge,
+    academy: renderAcademy,
+    tutor: renderTutor,
+    curriculum: renderCurriculum,
+    assessments: renderAssessments,
+    careers: renderCareers,
+    simulations: renderSimulations,
+    experiments: renderExperiments,
+    xp: renderXp,
+    progress: renderProgress,
+    goals: renderGoals,
+    plan: renderPlan
+  };
+  (renderers[route] || renderOverview)(view, snapshot);
+}
+
+function renderOverview(view, snapshot) {
+  const { progress, engagement } = snapshot;
+  const lastCourse = courses.find(course => course.id === progress.lastCourseId) || courses[0];
+  view.innerHTML = `
+    <section class="hero-panel">
+      <p class="hero-kicker">Local-first FET study OS</p>
+      <h1>Where intelligence meets education</h1>
+      <p>CAPS checklists, a hybrid tutor, Academy courses, flashcards and labs. Progress stays in this browser.</p>
+      <div class="row">
+        <a class="primary-button" href="#/tutor">Ask the tutor</a>
+        <a class="outline-button" href="#/curriculum">Open checklists</a>
+      </div>
+    </section>
+    <div class="grid-3">
+      <article class="dashboard-panel"><p class="muted">XP</p><p class="stat-value">${progress.xp}</p></article>
+      <article class="dashboard-panel"><p class="muted">Focus sessions</p><p class="stat-value">${engagement.focusSessions}</p></article>
+      <article class="dashboard-panel"><p class="muted">Badges</p><p class="stat-value">${progress.badges.length}</p></article>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <article class="continue-card">
+        <h2>Continue learning</h2>
+        <p>${escapeHtml(lastCourse.title)}</p>
+        <a class="primary-button" href="#/academy">Open Academy</a>
+      </article>
+      <article class="dashboard-panel">
+        <h2>Focus timer</h2>
+        <p class="timer-face" id="timer-face">${formatTime(pomodoro.remaining)}</p>
+        <div class="row">
+          <button class="primary-button" id="timer-toggle" type="button">${pomodoro.running ? 'Pause' : 'Start'}</button>
+          <button class="outline-button" id="timer-reset" type="button">Reset</button>
+        </div>
+        <p class="muted">25 minutes of focus, then a 5-minute break. A finished focus block awards XP.</p>
+      </article>
+    </div>`;
+  bindTimer();
+}
+
+function formatTime(total) {
+  const minutes = String(Math.floor(total / 60)).padStart(2, '0');
+  const seconds = String(total % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
+
+function bindTimer() {
+  const face = document.getElementById('timer-face');
+  const toggle = document.getElementById('timer-toggle');
+  const reset = document.getElementById('timer-reset');
+  const tick = () => {
+    if (!pomodoro.running) return;
+    pomodoro.remaining -= 1;
+    if (face) face.textContent = formatTime(pomodoro.remaining);
+    if (pomodoro.remaining <= 0) {
+      pomodoro.running = false;
+      window.clearInterval(pomodoro.timer);
+      if (pomodoro.mode === 'focus') {
+        recordFocusSession();
+        notify('Focus session complete. Take a short break.');
+        pomodoro = { remaining: 5 * 60, running: false, timer: 0, mode: 'break' };
+      } else {
+        notify('Break finished. Ready for another focus block.');
+        pomodoro = { remaining: 25 * 60, running: false, timer: 0, mode: 'focus' };
+      }
+      if (face) face.textContent = formatTime(pomodoro.remaining);
+      if (toggle) toggle.textContent = 'Start';
+    }
+  };
+  toggle?.addEventListener('click', () => {
+    pomodoro.running = !pomodoro.running;
+    toggle.textContent = pomodoro.running ? 'Pause' : 'Start';
+    window.clearInterval(pomodoro.timer);
+    if (pomodoro.running) pomodoro.timer = window.setInterval(tick, 1000);
+  });
+  reset?.addEventListener('click', () => {
+    window.clearInterval(pomodoro.timer);
+    pomodoro = { remaining: 25 * 60, running: false, timer: 0, mode: 'focus' };
+    if (face) face.textContent = formatTime(pomodoro.remaining);
+    if (toggle) toggle.textContent = 'Start';
+  });
+  cleanup = () => window.clearInterval(pomodoro.timer);
+}
+
+function renderKnowledge(view) {
+  view.innerHTML = `
+    ${pageHeader('Knowledge', 'Browse a starter encyclopedia, search Wikipedia, and review flashcards. Wikipedia needs a network connection.')}
+    <div class="grid-2">
+      <section class="tool-card stack">
+        <h2>Encyclopedia</h2>
+        <label>Filter <input id="ency-filter" type="search" placeholder="Photosynthesis, DNA, GAAP…"></label>
+        <div id="ency-list" class="stack"></div>
+      </section>
+      <section class="tool-card stack">
+        <h2>Wikipedia</h2>
+        <form id="wiki-form" class="stack">
+          <label>Search <input id="wiki-query" name="q" type="search" required maxlength="120"></label>
+          <button class="primary-button" type="submit">Search</button>
+        </form>
+        <div id="wiki-status" class="muted" role="status"></div>
+        <div id="wiki-results" class="stack"></div>
+      </section>
+    </div>
+    <section class="dashboard-panel" style="margin-top:16px">
+      <h2>Flashcards</h2>
+      <p class="muted">Try to recall the answer, then flip the card.</p>
+      <div class="flashcard" id="flashcard" tabindex="0"></div>
+      <div class="row">
+        <button class="outline-button" id="card-flip" type="button">Flip</button>
+        <button class="primary-button" id="card-next" type="button">I reviewed this</button>
+      </div>
+    </section>`;
+
+  const list = view.querySelector('#ency-list');
+  const drawList = (filter = '') => {
+    const needle = filter.toLowerCase();
+    const items = encyclopedia.filter(entry => `${entry.title} ${entry.subject} ${entry.summary}`.toLowerCase().includes(needle));
+    list.innerHTML = items.length ? items.map(entry => `
+      <article class="feature-card">
+        <p class="chip">${escapeHtml(entry.subject)}</p>
+        <h3>${escapeHtml(entry.title)}</h3>
+        <p>${escapeHtml(entry.summary)}</p>
+        <p>${escapeHtml(entry.body)}</p>
+      </article>`).join('') : emptyState('No matching articles', 'Try a broader word, or search Wikipedia.');
+  };
+  drawList();
+  view.querySelector('#ency-filter').addEventListener('input', event => drawList(event.target.value));
+
+  view.querySelector('#wiki-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const status = view.querySelector('#wiki-status');
+    const results = view.querySelector('#wiki-results');
+    status.textContent = 'Searching Wikipedia…';
+    results.innerHTML = '';
+    try {
+      const pages = await searchWikipedia(view.querySelector('#wiki-query').value);
+      status.textContent = pages.length ? `${pages.length} results` : 'No Wikipedia titles matched that search.';
+      results.innerHTML = pages.map(page => `
+        <article class="feature-card">
+          <h3>${escapeHtml(page.title)}</h3>
+          <p>${escapeHtml(page.description)}</p>
+          <button class="outline-button wiki-open" type="button" data-title="${escapeHtml(page.title)}">Open summary</button>
+          <a class="ghost-button" href="${escapeHtml(page.url)}" target="_blank" rel="noopener noreferrer">Wikipedia</a>
+        </article>`).join('');
+    } catch (error) {
+      status.textContent = '';
+      results.innerHTML = `<div class="error-state"><h3>Wikipedia unavailable</h3><p>${escapeHtml(error.message)}</p></div>`;
+    }
+  });
+
+  view.querySelector('#wiki-results').addEventListener('click', async event => {
+    const button = event.target.closest('.wiki-open');
+    if (!button) return;
+    const results = view.querySelector('#wiki-results');
+    results.innerHTML = '<p class="muted">Loading summary…</p>';
+    try {
+      const summary = await fetchWikipediaSummary(button.dataset.title);
+      results.innerHTML = `<article class="feature-card">${summary.thumbnail ? `<img class="wiki-thumb" src="${escapeHtml(summary.thumbnail)}" alt="">` : ''}<h3>${escapeHtml(summary.title)}</h3><p>${escapeHtml(summary.extract)}</p><a class="outline-button" href="${escapeHtml(summary.url)}" target="_blank" rel="noopener noreferrer">Read on Wikipedia</a></article>`;
+      results.scrollIntoView({ block: 'nearest' });
+    } catch (error) {
+      results.innerHTML = `<div class="error-state"><p>${escapeHtml(error.message)}</p></div>`;
+    }
+  });
+
+  let index = 0;
+  let flipped = false;
+  const card = view.querySelector('#flashcard');
+  const paint = () => {
+    const item = flashcards[index];
+    card.textContent = flipped ? item.back : item.front;
+  };
+  paint();
+  view.querySelector('#card-flip').addEventListener('click', () => { flipped = !flipped; paint(); });
+  card.addEventListener('click', () => { flipped = !flipped; paint(); });
+  view.querySelector('#card-next').addEventListener('click', () => {
+    updateProgress(progress => { progress.flashcards[flashcards[index].id] = (progress.flashcards[flashcards[index].id] || 0) + 1; });
+    award('flashcard-review', flashcards[index].id);
+    index = (index + 1) % flashcards.length;
+    flipped = false;
+    paint();
+    notify('Flashcard review saved.');
+  });
+}
+
+function renderAcademy(view, snapshot) {
+  const selected = courses.find(course => course.id === snapshot.progress.lastCourseId) || courses[0];
+  view.innerHTML = `
+    <section class="academy-banner">
+      <p class="hero-kicker">Academy</p>
+      <h1>Short courses with a quiz and a local certificate</h1>
+      <p>These are study aids, not official DBE materials.</p>
+    </section>
+    <div class="grid-3">
+      ${courses.map(course => `
+        <article class="academy-course">
+          <p class="chip">${escapeHtml(course.level)}</p>
+          <h2>${escapeHtml(course.title)}</h2>
+          <p>${escapeHtml(course.summary)}</p>
+          <button class="primary-button open-course" type="button" data-id="${escapeHtml(course.id)}">Open course</button>
+        </article>`).join('')}
+    </div>
+    <div id="course-detail" style="margin-top:16px"></div>`;
+  const open = id => {
+    const course = courses.find(item => item.id === id) || selected;
+    updateProgress(progress => { progress.lastCourseId = course.id; });
+    const detail = view.querySelector('#course-detail');
+    const score = getSnapshot().progress.quizzes[course.id];
+    detail.innerHTML = `
+      <div class="grid-2">
+        <article class="lesson-main stack">
+          <h2>${escapeHtml(course.title)}</h2>
+          ${course.lessons.map(lesson => `<section><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.body)}</p><button class="outline-button mark-lesson" type="button" data-lesson="${escapeHtml(lesson.id)}">${getSnapshot().progress.lessons[lesson.id] ? 'Completed' : 'Mark lesson done'}</button></section>`).join('')}
+        </article>
+        <aside class="lesson-sidebar stack">
+          <h2>Quiz</h2>
+          <form id="course-quiz" class="stack">
+            ${course.quiz.map((item, qi) => `
+              <fieldset class="quiz-card">
+                <legend>${escapeHtml(item.q)}</legend>
+                ${item.options.map((option, oi) => `<label class="choice"><input type="radio" name="q${qi}" value="${oi}" required> ${escapeHtml(option)}</label>`).join('')}
+              </fieldset>`).join('')}
+            <button class="primary-button" type="submit">Submit quiz</button>
+          </form>
+          <div id="quiz-result">${score ? `<p>${score.passed ? 'Passed' : 'Not yet passed'}: ${score.correct}/${score.total}</p>` : '<p class="muted">No attempt saved yet.</p>'}</div>
+          ${score?.passed ? `<button class="outline-button" id="print-cert" type="button">Print certificate</button><div class="certificate" id="certificate"><p>ErudAI Academy</p><h2>${escapeHtml(course.title)}</h2><p>Completed locally on this device.</p></div>` : ''}
+        </aside>
+      </div>`;
+    detail.querySelectorAll('.mark-lesson').forEach(button => button.addEventListener('click', () => {
+      updateProgress(progress => { progress.lessons[button.dataset.lesson] = true; });
+      button.textContent = 'Completed';
+    }));
+    detail.querySelector('#course-quiz').addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      let correct = 0;
+      course.quiz.forEach((item, qi) => { if (Number(data.get(`q${qi}`)) === item.answer) correct += 1; });
+      const passed = correct >= Math.ceil(course.quiz.length * 0.67);
+      updateProgress(progress => {
+        progress.quizzes[course.id] = { correct, total: course.quiz.length, passed };
+        if (passed && !progress.certificates.includes(course.id)) progress.certificates.push(course.id);
+      });
+      if (passed) award('course-complete', course.id);
+      notify(passed ? 'Course quiz passed.' : 'Quiz saved. Review the lessons and try again.');
+      open(course.id);
+    });
+    detail.querySelector('#print-cert')?.addEventListener('click', () => window.print());
+  };
+  view.querySelectorAll('.open-course').forEach(button => button.addEventListener('click', () => open(button.dataset.id)));
+  open(selected.id);
+}
+
+function renderTutor(view) {
+  view.innerHTML = `
+    ${pageHeader('Hybrid tutor', 'Linear and quadratic solvers, unit conversion, statistics, a short dictionary, a verified starter knowledge base, and Wikipedia. This is assistive. Verify important claims.')}
+    <form id="tutor-form" class="tool-card stack">
+      <label>Question or equation
+        <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: 2x+3=11, x^2-5x+6=0, convert 2 km to m, stats 4 8 8 10"></textarea>
+      </label>
+      <button class="primary-button" type="submit">Ask tutor</button>
+    </form>
+    <div id="tutor-output" style="margin-top:16px"></div>
+    <div class="grid-2" style="margin-top:16px">
+      <form id="convert-form" class="tool-card stack">
+        <h2>Unit converter</h2>
+        <label>Value <input id="convert-value" type="number" step="any" required></label>
+        <label>From <input id="convert-from" required placeholder="km"></label>
+        <label>To <input id="convert-to" required placeholder="m"></label>
+        <label>Type
+          <select id="convert-kind">
+            <option value="length">Length</option>
+            <option value="mass">Mass</option>
+            <option value="time">Time</option>
+            <option value="temperature">Temperature (C/F/K)</option>
+          </select>
+        </label>
+        <button class="outline-button" type="submit">Convert</button>
+        <p id="convert-out" role="status"></p>
+      </form>
+      <form id="stats-form" class="tool-card stack">
+        <h2>Statistics</h2>
+        <label>Numbers <input id="stats-input" placeholder="4, 8, 8, 10" required></label>
+        <button class="outline-button" type="submit">Calculate</button>
+        <p id="stats-out" role="status"></p>
+      </form>
+    </div>`;
+
+  view.querySelector('#tutor-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const output = view.querySelector('#tutor-output');
+    output.innerHTML = '<p class="muted">Working…</p>';
+    try {
+      const result = await askTutor(view.querySelector('#tutor-input').value);
+      output.innerHTML = `<article class="dashboard-panel"><p class="chip">${escapeHtml(result.source)}</p><h2>${escapeHtml(result.title)}</h2><p>${escapeHtml(result.body)}</p>${result.url ? `<a class="outline-button" href="${escapeHtml(result.url)}" target="_blank" rel="noopener noreferrer">Open source</a>` : ''}</article>`;
+    } catch (error) {
+      output.innerHTML = `<div class="error-state"><p>${escapeHtml(error.message)}</p></div>`;
+    }
+  });
+  view.querySelector('#convert-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const out = view.querySelector('#convert-out');
+    try {
+      const result = convertUnits(view.querySelector('#convert-value').value, view.querySelector('#convert-from').value.trim(), view.querySelector('#convert-to').value.trim(), view.querySelector('#convert-kind').value);
+      out.textContent = `${view.querySelector('#convert-value').value} ${view.querySelector('#convert-from').value.trim()} = ${result} ${view.querySelector('#convert-to').value.trim()}`;
+    } catch (error) {
+      out.textContent = error.message;
+    }
+  });
+  view.querySelector('#stats-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const out = view.querySelector('#stats-out');
+    try {
+      const stats = describeStats(view.querySelector('#stats-input').value);
+      out.textContent = `n=${stats.count}, mean=${stats.mean}, median=${stats.median}, population SD=${stats.stdev}`;
+    } catch (error) {
+      out.textContent = error.message;
+    }
+  });
+}
+
+function renderCurriculum(view, snapshot) {
+  view.innerHTML = `
+    <section class="curriculum-hero">
+      <p class="hero-kicker">CAPS starter checklists</p>
+      <h1>14 FET subjects</h1>
+      <p>${escapeHtml(curriculumScope.status)} These lists help you plan revision. They are not a substitute for official CAPS documents.</p>
+    </section>
+    <div class="curriculum-controls tool-card row">
+      <label>Subject
+        <select id="subject-select">${subjects.map(subject => `<option value="${subject.id}">${escapeHtml(subject.name)}</option>`).join('')}</select>
+      </label>
+      <label>Grade
+        <select id="grade-select"><option>10</option><option>11</option><option>12</option></select>
+      </label>
+    </div>
+    <div class="subject-chip-row" id="subject-cards" style="margin-top:16px"></div>
+    <article class="curriculum-detail" id="curriculum-detail" style="margin-top:16px"></article>`;
+  const paint = () => {
+    const subject = subjects.find(item => item.id === view.querySelector('#subject-select').value) || subjects[0];
+    const grade = view.querySelector('#grade-select').value;
+    view.querySelector('#subject-cards').innerHTML = subjects.map(item => `<button class="subject-card" type="button" data-id="${item.id}"><strong>${escapeHtml(item.name)}</strong><span class="muted">${escapeHtml(item.field)}</span></button>`).join('');
+    const topics = subject.topics[grade] || [];
+    const done = snapshot.progress.curriculum;
+    view.querySelector('#curriculum-detail').innerHTML = `
+      <h2>${escapeHtml(subject.name)} · Grade ${escapeHtml(grade)}</h2>
+      <ul class="checklist">
+        ${topics.map(topic => {
+          const key = `${subject.id}:${grade}:${topic}`;
+          return `<li><label><input type="checkbox" data-key="${escapeHtml(key)}" ${done[key] ? 'checked' : ''}> ${escapeHtml(topic)}</label></li>`;
+        }).join('')}
+      </ul>`;
+  };
+  paint();
+  view.querySelector('#subject-select').addEventListener('change', paint);
+  view.querySelector('#grade-select').addEventListener('change', paint);
+  view.querySelector('#subject-cards').addEventListener('click', event => {
+    const button = event.target.closest('[data-id]');
+    if (!button) return;
+    view.querySelector('#subject-select').value = button.dataset.id;
+    paint();
+  });
+  view.querySelector('#curriculum-detail').addEventListener('change', event => {
+    const box = event.target.closest('input[type="checkbox"]');
+    if (!box) return;
+    updateProgress(progress => { progress.curriculum[box.dataset.key] = box.checked; });
+    if (box.checked) award('curriculum-check', box.dataset.key);
+    snapshot = getSnapshot();
+  });
+}
+
+function renderAssessments(view, snapshot) {
+  view.innerHTML = `
+    ${pageHeader('Assessments', 'Short knowledge checks. A pass awards XP and a badge. These are practice items, not NSC papers.')}
+    <div class="stack">
+      ${assessments.map(assessment => {
+        const saved = snapshot.progress.quizzes[assessment.id];
+        return `<article class="quiz-card">
+          <h2>${escapeHtml(assessment.title)}</h2>
+          ${saved ? `<p>${saved.passed ? 'Passed' : 'Not yet passed'}: ${saved.correct}/${saved.total}</p>` : '<p class="muted">Not attempted yet.</p>'}
+          <form class="assessment-form stack" data-id="${assessment.id}">
+            ${assessment.questions.map((item, qi) => `<fieldset><legend>${escapeHtml(item.q)}</legend>${item.options.map((option, oi) => `<label class="choice"><input type="radio" name="q${qi}" value="${oi}" required> ${escapeHtml(option)}</label>`).join('')}</fieldset>`).join('')}
+            <button class="primary-button" type="submit">Mark assessment</button>
+          </form>
+        </article>`;
+      }).join('')}
+    </div>`;
+  view.querySelectorAll('.assessment-form').forEach(form => form.addEventListener('submit', event => {
+    event.preventDefault();
+    const assessment = assessments.find(item => item.id === form.dataset.id);
+    const data = new FormData(form);
+    let correct = 0;
+    assessment.questions.forEach((item, qi) => { if (Number(data.get(`q${qi}`)) === item.answer) correct += 1; });
+    const passed = correct >= assessment.passMark;
+    updateProgress(progress => { progress.quizzes[assessment.id] = { correct, total: assessment.questions.length, passed }; });
+    if (passed) award('assessment-pass', assessment.id);
+    notify(passed ? 'Assessment passed.' : 'Keep practising. Your attempt was saved.');
+    renderAssessments(view, getSnapshot());
+  }));
+}
+
+function renderCareers(view, snapshot) {
+  view.innerHTML = `
+    ${pageHeader('Careers', 'Starter career notes for FET subject choices. Confirm entry requirements with the institution.')}
+    <div class="card-grid">
+      ${careers.map(career => `
+        <article class="feature-card">
+          <p class="chip">${escapeHtml(career.cluster)}</p>
+          <h2>${escapeHtml(career.title)}</h2>
+          <p>${escapeHtml(career.summary)}</p>
+          <p><strong>Useful subjects:</strong> ${escapeHtml(career.subjects.join(', '))}</p>
+          <p>${escapeHtml(career.pathway)}</p>
+          <button class="outline-button explore-career" type="button" data-id="${escapeHtml(career.id)}">${snapshot.progress.careers.includes(career.id) ? 'Explored' : 'Mark explored'}</button>
+        </article>`).join('')}
+    </div>`;
+  view.querySelectorAll('.explore-career').forEach(button => button.addEventListener('click', () => {
+    if (!getSnapshot().progress.careers.includes(button.dataset.id)) {
+      updateProgress(progress => progress.careers.push(button.dataset.id));
+      award('career-exploration', button.dataset.id);
+    }
+    button.textContent = 'Explored';
+    notify('Career exploration saved.');
+  }));
+}
+
+function renderSimulations(view) {
+  view.innerHTML = `
+    ${pageHeader('3D simulation labs', 'Twelve interactive labs. ErudAI tries a Three.js view and falls back to a 2D canvas if WebGL is unavailable.')}
+    <div class="card-grid">
+      ${SIMS.map(sim => `<article class="feature-card"><p class="chip">${escapeHtml(sim.subject)}</p><h2>${escapeHtml(sim.title)}</h2><p>${escapeHtml(sim.blurb)}</p><button class="primary-button open-sim" type="button" data-id="${sim.id}">Open lab</button></article>`).join('')}
+    </div>
+    <section class="dashboard-panel" id="sim-panel" style="margin-top:16px" hidden>
+      <h2 id="sim-title"></h2>
+      <canvas class="sim-stage" id="sim-canvas"></canvas>
+      <p class="muted" id="sim-mode"></p>
+      <button class="outline-button" id="sim-complete" type="button">Record lab activity</button>
+    </section>`;
+  let stop3d = null;
+  let frame = 0;
+  let active = '';
+  const canvas = view.querySelector('#sim-canvas');
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    stop3d?.();
+    stop3d = null;
+  };
+  cleanup = stop;
+  view.querySelectorAll('.open-sim').forEach(button => button.addEventListener('click', async () => {
+    stop();
+    active = button.dataset.id;
+    const sim = SIMS.find(item => item.id === active);
+      view.querySelector('#sim-panel').hidden = false;
+      view.querySelector('#sim-title').textContent = sim.title;
+      view.querySelector('#sim-panel').scrollIntoView({ block: 'start' });
+    const mode = view.querySelector('#sim-mode');
+    try {
+      stop3d = await mountSimulation3d(sim.id, canvas);
+      mode.textContent = '3D view using local Three.js.';
+    } catch {
+      mode.textContent = '2D canvas fallback.';
+      const loop = time => { drawSimulation2d(sim.id, canvas, time); frame = requestAnimationFrame(loop); };
+      frame = requestAnimationFrame(loop);
+    }
+  }));
+  view.querySelector('#sim-complete').addEventListener('click', () => {
+    if (!active) return notify('Open a lab first.');
+    updateProgress(progress => { if (!progress.labs.includes(active)) progress.labs.push(active); });
+    award('lab-completion', active);
+    notify('Lab activity recorded.');
+  });
+}
+
+function renderExperiments(view, snapshot) {
+  view.innerHTML = `
+    ${pageHeader('Hands-on labs', 'Short practicals you can do with supervision. Record a completion after you have actually tried the steps.')}
+    <div class="stack">
+      ${experiments.map(lab => `
+        <article class="feature-card">
+          <p class="chip">${escapeHtml(lab.subject)} · ${escapeHtml(lab.duration)}</p>
+          <h2>${escapeHtml(lab.title)}</h2>
+          <p><strong>Materials:</strong> ${escapeHtml(lab.materials.join(', '))}</p>
+          <ol>${lab.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+          <p class="muted">${escapeHtml(lab.safety)}</p>
+          <button class="outline-button finish-lab" type="button" data-id="${lab.id}">${snapshot.progress.labs.includes(lab.id) ? 'Recorded' : 'Record lab activity'}</button>
+        </article>`).join('')}
+    </div>`;
+  view.querySelectorAll('.finish-lab').forEach(button => button.addEventListener('click', () => {
+    updateProgress(progress => { if (!progress.labs.includes(button.dataset.id)) progress.labs.push(button.dataset.id); });
+    award('lab-completion', button.dataset.id);
+    button.textContent = 'Recorded';
+  }));
+}
+
+function renderXp(view, snapshot) {
+  const earned = new Set(snapshot.progress.badges);
+  view.innerHTML = `
+    ${pageHeader('XP and badges', 'Points stay on this device. They are a motivation aid, not a school mark.')}
+    <article class="dashboard-panel"><p class="stat-value">${snapshot.progress.xp} XP</p></article>
+    <div class="card-grid" style="margin-top:16px">
+      ${badges.map(badge => `<article class="feature-card"><h2>${escapeHtml(badge.name)}</h2><p>${escapeHtml(badge.rule)}</p><p>${earned.has(badge.id) ? 'Earned' : 'Not earned yet'}</p></article>`).join('')}
+    </div>
+    <section class="dashboard-panel" style="margin-top:16px">
+      <h2>Recent XP</h2>
+      ${snapshot.progress.events.length ? `<ul>${snapshot.progress.events.slice().reverse().slice(0, 12).map(event => `<li>${escapeHtml(event.ruleId)} · +${event.points}</li>`).join('')}</ul>` : emptyState('No XP yet', 'Finish a focus session, tick a topic, or pass an assessment.')}
+    </section>`;
+}
+
+function renderProgress(view, snapshot) {
+  const ticked = Object.values(snapshot.progress.curriculum).filter(Boolean).length;
+  view.innerHTML = `
+    ${pageHeader('Progress and backup', 'Export a JSON backup, or restore one from this browser. Import replaces the current local ErudAI progress.')}
+    <div class="grid-3">
+      <article class="progress-course"><h2>Lessons done</h2><p class="stat-value">${Object.keys(snapshot.progress.lessons).length}</p></article>
+      <article class="progress-course"><h2>Checklist ticks</h2><p class="stat-value">${ticked}</p></article>
+      <article class="progress-course"><h2>Certificates</h2><p class="stat-value">${snapshot.progress.certificates.length}</p></article>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="primary-button" id="export-backup" type="button">Export backup</button>
+      <label class="outline-button">Import backup <input id="import-backup" type="file" accept="application/json" hidden></label>
+    </div>
+    <p id="backup-status" role="status"></p>`;
+  view.querySelector('#export-backup').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'erudai-backup.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+  view.querySelector('#import-backup').addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    const status = view.querySelector('#backup-status');
+    if (!file) return;
+    try {
+      const payload = JSON.parse(await file.text());
+      importBackup(payload);
+      status.textContent = 'Backup restored.';
+      notify('Backup restored.');
+      renderProgress(view, getSnapshot());
+    } catch (error) {
+      status.textContent = error.message || 'Could not import that file.';
+    }
+  });
+}
+
+function renderGoals(view, snapshot) {
+  view.innerHTML = `
+    ${pageHeader('Goals', 'Keep a short list of learning goals on this device.')}
+    <form id="goal-form" class="tool-card row">
+      <label style="flex:1">New goal <input id="goal-input" maxlength="120" required></label>
+      <button class="primary-button" type="submit">Save goal</button>
+    </form>
+    <div class="stack" id="goal-list" style="margin-top:16px">
+      ${snapshot.progress.goals.length ? snapshot.progress.goals.map((goal, index) => `<article class="goal-card row"><span>${escapeHtml(goal.text)}</span><button class="ghost-button delete-goal" type="button" data-index="${index}">Remove</button></article>`).join('') : emptyState('No goals yet', 'Add one subject target for this week.')}
+    </div>`;
+  view.querySelector('#goal-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const text = cleanLearnerText(view.querySelector('#goal-input').value, 120);
+    if (!text) return;
+    updateProgress(progress => progress.goals.push({ text, at: new Date().toISOString() }));
+    award('goal-set', text);
+    renderGoals(view, getSnapshot());
+  });
+  view.querySelector('#goal-list').addEventListener('click', event => {
+    const button = event.target.closest('.delete-goal');
+    if (!button) return;
+    updateProgress(progress => progress.goals.splice(Number(button.dataset.index), 1));
+    renderGoals(view, getSnapshot());
+  });
+}
+
+function renderPlan(view, snapshot) {
+  view.innerHTML = `
+    ${pageHeader('Weekly plan', 'Name the session, the subject and the day. Keep the plan small enough to finish.')}
+    <form id="plan-form" class="tool-card grid-3">
+      <label>Day <select id="plan-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></label>
+      <label>Subject <input id="plan-subject" maxlength="60" required></label>
+      <label>Session <input id="plan-session" maxlength="80" required placeholder="Quadratic equations"></label>
+      <button class="primary-button" type="submit">Add to plan</button>
+    </form>
+    <div class="stack" style="margin-top:16px">
+      ${snapshot.progress.plan.length ? snapshot.progress.plan.map((item, index) => `<article class="goal-card row"><strong>${escapeHtml(item.day)}</strong><span>${escapeHtml(item.subject)} · ${escapeHtml(item.session)}</span><button class="ghost-button delete-plan" type="button" data-index="${index}">Remove</button></article>`).join('') : emptyState('No sessions planned', 'Add two short sessions for one subject.')}
+    </div>`;
+  view.querySelector('#plan-form').addEventListener('submit', event => {
+    event.preventDefault();
+    updateProgress(progress => progress.plan.push({
+      day: view.querySelector('#plan-day').value,
+      subject: cleanLearnerText(view.querySelector('#plan-subject').value, 60),
+      session: cleanLearnerText(view.querySelector('#plan-session').value, 80)
+    }));
+    award('goal-set', 'plan');
+    renderPlan(view, getSnapshot());
+  });
+  view.querySelectorAll('.delete-plan').forEach(button => button.addEventListener('click', () => {
+    updateProgress(progress => progress.plan.splice(Number(button.dataset.index), 1));
+    renderPlan(view, getSnapshot());
+  }));
+}

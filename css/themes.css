@@ -1,2 +1,39 @@
-html[data-theme="dark"]{color-scheme:dark;--erud-cloud:#071723;--erud-surface:#10283a;--erud-text:#e6f0f2;--erud-muted:#b2c3ca;--erud-border:#28495a;--erud-focus:#f2bf59}
-html[data-theme="dark"] body{background:var(--erud-cloud)}html[data-theme="dark"] .topbar{background:rgb(7 23 35 / 88%)}html[data-theme="dark"] .sidebar{background:linear-gradient(180deg,#071723,#0b2a3c)}html[data-theme="dark"] .brand-word{color:#eef7f7!important}html[data-theme="dark"] .outline-button{background:#123144!important;color:#8cead9!important;border-color:#367061!important}html[data-theme="dark"] .outline-button:hover{background:#194457!important}html[data-theme="dark"] .preview-label{color:#c0d0d5!important;background:#173448!important}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --erud-cloud: #071723;
+  --erud-surface: #10283a;
+  --erud-text: #e6f0f2;
+  --erud-muted: #b2c3ca;
+  --erud-border: #28495a;
+  --erud-focus: #f2bf59;
+}
+
+html[data-theme="dark"] body { background: var(--erud-cloud); }
+html[data-theme="dark"] .topbar { background: #071723; }
+html[data-theme="dark"] .sidebar { background: linear-gradient(180deg, #071723, #0b2a3c); }
+html[data-theme="dark"] .brand-word { color: #eef7f7 !important; }
+html[data-theme="dark"] .outline-button { background: #123144 !important; color: #8cead9 !important; border-color: #367061 !important; }
+html[data-theme="dark"] .outline-button:hover { background: #194457 !important; }
+html[data-theme="dark"] .preview-label { color: #c0d0d5 !important; background: #173448 !important; }
+html[data-theme="dark"] .nav-list a[aria-current="page"] { background: #16384a; color: #b8f3e8; }
+html[data-theme="dark"] .hero-panel,
+html[data-theme="dark"] .academy-banner,
+html[data-theme="dark"] .curriculum-hero { background: linear-gradient(135deg, #06141f, #0d3144); }
+html[data-theme="dark"] .chip { background: #16384a; color: #b8f3e8; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select { background: #0c2232; }
+
+html[data-eye-care="on"] {
+  --erud-cloud: #f3ead7;
+  --erud-surface: #fff8ea;
+  --erud-text: #2b2418;
+  --erud-muted: #6b5c45;
+}
+
+html[data-theme="dark"][data-eye-care="on"] {
+  --erud-cloud: #1a160f;
+  --erud-surface: #261f16;
+  --erud-text: #f3e6cc;
+  --erud-muted: #d2c1a3;
+}
