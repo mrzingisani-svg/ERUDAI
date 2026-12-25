@@ -10,6 +10,8 @@ import { applyLiteMode, isLiteMode, setLiteMode } from '../services/lite.js';
 function applyChrome(snapshot) {
   document.documentElement.dataset.theme = snapshot.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.eyeCare = snapshot.eyeCare === 'on' ? 'on' : 'off';
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.setAttribute('content', snapshot.theme === 'dark' ? '#070707' : '#f4f4f4');
   const xp = document.getElementById('xp-chip');
   if (xp) xp.textContent = `${snapshot.progress.xp} XP`;
   const themeToggle = document.getElementById('theme-toggle');

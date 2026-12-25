@@ -18,7 +18,7 @@
 }
 
 @media (max-width: 700px) {
-  .brand-mark, .brand-mark svg, .brand-mark img { width: 38px; height: 38px; }
+  .brand-mark, .brand-mark svg, .brand-mark img { width: 40px; height: 40px; }
   .top-actions { gap: 8px; }
   .theme-toggle { padding-inline: 8px; }
   .page-content { padding-inline: 18px; }
@@ -49,7 +49,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgb(11 31 51 / 45%);
+    background: rgb(0 0 0 / 45%);
     z-index: 12;
   }
 }

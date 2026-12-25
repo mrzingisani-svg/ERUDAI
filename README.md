@@ -1,6 +1,6 @@
-# ErudAI v2.2.0
+# ErudAI v2.3.0
 
-**ErudAI — Where Intelligence Meets Education.** A local-first study app for South African FET learners in Grades 10–12.
+**ErudAI — Where Intelligence Meets Education.** A local-first study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
 
 ## Run locally
 

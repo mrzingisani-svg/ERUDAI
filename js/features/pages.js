@@ -76,6 +76,9 @@ export function renderPage(route, view) {
     profile: renderProfile
   };
   (renderers[route] || renderOverview)(view, snapshot);
+  view.classList.remove('view-enter');
+  void view.offsetWidth;
+  view.classList.add('view-enter');
 }
 
 function renderOverview(view, snapshot) {

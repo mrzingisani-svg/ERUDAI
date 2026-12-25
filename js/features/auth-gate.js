@@ -1,5 +1,10 @@
 import { getLearner, isLearnerUnlocked, saveLearner, unlockLearner } from '../services/learner.js';
 import { escapeHtml } from '../shared/dom.js';
+import { logoMarkup } from '../components/logo.js';
+
+function authLogo() {
+  return `<div class="auth-logo" aria-hidden="true">${logoMarkup()}</div>`;
+}
 
 export function mountAuthGate(onReady) {
   const gate = document.getElementById('auth-gate');
@@ -17,6 +22,7 @@ export function mountAuthGate(onReady) {
   if (learner) {
     gate.innerHTML = `
       <form class="auth-card stack" id="unlock-form">
+        ${authLogo()}
         <p class="hero-kicker">Welcome back</p>
         <h1>${escapeHtml(learner.name)}</h1>
         <p>Enter the PIN saved on this device to open your ErudAI progress.</p>
@@ -38,6 +44,7 @@ export function mountAuthGate(onReady) {
   }
   gate.innerHTML = `
     <form class="auth-card stack" id="login-form">
+      ${authLogo()}
       <p class="hero-kicker">Learner sign-in</p>
       <h1>Save your details on this device</h1>
       <p>ErudAI does not create an online account. Your name, grade and progress stay in this browser.</p>

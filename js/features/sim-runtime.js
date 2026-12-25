@@ -12,15 +12,15 @@ function resizeCanvas(canvas) {
 }
 
 function drawBackdrop(ctx, width, height) {
-  ctx.fillStyle = '#071723';
+  ctx.fillStyle = '#111111';
   ctx.fillRect(0, 0, width, height);
 }
 
 export function drawSimulation2d(id, canvas, time, params = {}) {
   const { ctx, width, height } = resizeCanvas(canvas);
   drawBackdrop(ctx, width, height);
-  ctx.strokeStyle = '#19bda5';
-  ctx.fillStyle = '#d9ae55';
+  ctx.strokeStyle = '#f2f2f2';
+  ctx.fillStyle = '#cfcfcf';
   ctx.lineWidth = 2;
   const t = time / 1000;
   const amount = Number(params.amount);
@@ -60,7 +60,7 @@ export function drawSimulation2d(id, canvas, time, params = {}) {
   }
 
   if (id === 'waves') {
-    for (const [amp, phase, color] of [[28, 0, '#19bda5'], [18, 1.2, '#d9ae55']]) {
+    for (const [amp, phase, color] of [[28, 0, '#f2f2f2'], [18, 1.2, '#cfcfcf']]) {
       ctx.strokeStyle = color;
       ctx.beginPath();
       for (let x = 0; x <= width; x += 3) {
@@ -75,10 +75,10 @@ export function drawSimulation2d(id, canvas, time, params = {}) {
   if (id === 'bohr') {
     const cx = width / 2;
     const cy = height / 2;
-    ctx.fillStyle = '#d9ae55';
+    ctx.fillStyle = '#cfcfcf';
     ctx.beginPath(); ctx.arc(cx, cy, 10, 0, TWO_PI); ctx.fill();
     [40, 70, 100].forEach((radius, index) => {
-      ctx.strokeStyle = '#19bda5';
+      ctx.strokeStyle = '#f2f2f2';
       ctx.beginPath(); ctx.arc(cx, cy, radius, 0, TWO_PI); ctx.stroke();
       const a = t * (1.4 - index * 0.3);
       ctx.fillStyle = '#fff';
@@ -88,25 +88,25 @@ export function drawSimulation2d(id, canvas, time, params = {}) {
   }
 
   if (id === 'dna-helix') {
-    ctx.strokeStyle = '#19bda5';
+    ctx.strokeStyle = '#f2f2f2';
     ctx.beginPath();
-    ctx.strokeStyle = '#d9ae55';
+    ctx.strokeStyle = '#cfcfcf';
     for (let y = 20; y < height - 20; y += 10) {
       const x1 = width / 2 + Math.sin(y * 0.05 + t) * 50;
       const x2 = width / 2 + Math.sin(y * 0.05 + t + Math.PI) * 50;
-      ctx.strokeStyle = '#7ad7c8';
+      ctx.strokeStyle = '#ffffff';
       ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-      ctx.fillStyle = '#19bda5'; ctx.fillRect(x1 - 3, y - 3, 6, 6);
-      ctx.fillStyle = '#d9ae55'; ctx.fillRect(x2 - 3, y - 3, 6, 6);
+      ctx.fillStyle = '#f2f2f2'; ctx.fillRect(x1 - 3, y - 3, 6, 6);
+      ctx.fillStyle = '#cfcfcf'; ctx.fillRect(x2 - 3, y - 3, 6, 6);
     }
     return;
   }
 
   if (id === 'chloroplast') {
-    ctx.strokeStyle = '#19bda5';
+    ctx.strokeStyle = '#f2f2f2';
     ctx.beginPath(); ctx.ellipse(width / 2, height / 2, 140, 80, 0, 0, TWO_PI); ctx.stroke();
     for (let i = 0; i < 5; i += 1) {
-      ctx.fillStyle = i % 2 ? '#0a9d89' : '#d9ae55';
+      ctx.fillStyle = i % 2 ? '#d0d0d0' : '#cfcfcf';
       ctx.fillRect(width / 2 - 70 + i * 28, height / 2 - 24 + Math.sin(t + i) * 4, 20, 48);
     }
     return;
@@ -116,15 +116,15 @@ export function drawSimulation2d(id, canvas, time, params = {}) {
     ctx.strokeRect(width / 2 - 120, height / 2 - 50, 240, 100);
     ctx.fillStyle = `rgba(217, 174, 85, ${0.45 + Math.sin(t * 4) * 0.25})`;
     ctx.beginPath(); ctx.arc(width / 2 + 120, height / 2, 16, 0, TWO_PI); ctx.fill();
-    ctx.fillStyle = '#19bda5';
+    ctx.fillStyle = '#f2f2f2';
     ctx.fillRect(width / 2 - 130, height / 2 - 16, 16, 32);
     return;
   }
 
   if (id === 'magnet') {
-    ctx.fillStyle = '#c44536'; ctx.fillRect(width / 2 - 70, height / 2 - 20, 70, 40);
-    ctx.fillStyle = '#3b6ea5'; ctx.fillRect(width / 2, height / 2 - 20, 70, 40);
-    ctx.strokeStyle = '#d9ae55';
+    ctx.fillStyle = '#f5f5f5'; ctx.fillRect(width / 2 - 70, height / 2 - 20, 70, 40);
+    ctx.fillStyle = '#8a8a8a'; ctx.fillRect(width / 2, height / 2 - 20, 70, 40);
+    ctx.strokeStyle = '#cfcfcf';
     for (let i = 1; i <= 3; i += 1) {
       ctx.beginPath();
       ctx.ellipse(width / 2, height / 2, 90 + i * 18, 40 + i * 12, 0, Math.PI, TWO_PI);
@@ -134,11 +134,11 @@ export function drawSimulation2d(id, canvas, time, params = {}) {
   }
 
   if (id === 'cell') {
-    ctx.strokeStyle = '#19bda5';
+    ctx.strokeStyle = '#f2f2f2';
     ctx.beginPath(); ctx.ellipse(width / 2, height / 2, 130, 90, 0, 0, TWO_PI); ctx.stroke();
-    ctx.fillStyle = '#d9ae55';
+    ctx.fillStyle = '#cfcfcf';
     ctx.beginPath(); ctx.arc(width / 2 - 10, height / 2, 24, 0, TWO_PI); ctx.fill();
-    ctx.fillStyle = '#7ad7c8';
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(width / 2 + 50, height / 2 + 20, 10, 0, TWO_PI); ctx.fill();
     ctx.beginPath(); ctx.arc(width / 2 - 55, height / 2 + 28, 8, 0, TWO_PI); ctx.fill();
     return;
@@ -147,28 +147,29 @@ export function drawSimulation2d(id, canvas, time, params = {}) {
   if (id === 'orbits') {
     const cx = width / 2;
     const cy = height / 2;
-    ctx.fillStyle = '#d9ae55';
+    ctx.fillStyle = '#cfcfcf';
     ctx.beginPath(); ctx.arc(cx, cy, 16, 0, TWO_PI); ctx.fill();
-    ctx.strokeStyle = '#19bda5';
+    ctx.strokeStyle = '#f2f2f2';
     ctx.beginPath(); ctx.ellipse(cx, cy, 110, 60, 0.3, 0, TWO_PI); ctx.stroke();
     const a = t;
-    ctx.fillStyle = '#7ad7c8';
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 110, cy + Math.sin(a) * 60, 8, 0, TWO_PI); ctx.fill();
     return;
   }
 
   if (id === 'titration') {
     const mix = (Math.sin(t * 0.6) + 1) / 2;
-    ctx.fillStyle = `rgb(${180 + mix * 50}, ${80 + mix * 40}, ${160 - mix * 80})`;
+    const shade = Math.round(70 + mix * 140);
+    ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
     ctx.fillRect(width / 2 - 40, height / 2 - 20, 80, 90);
-    ctx.strokeStyle = '#d9ae55';
+    ctx.strokeStyle = '#cfcfcf';
     ctx.strokeRect(width / 2 - 40, height / 2 - 20, 80, 90);
-    ctx.fillStyle = '#19bda5';
+    ctx.fillStyle = '#f2f2f2';
     ctx.fillRect(width / 2 - 4, 30, 8, 50 + mix * 20);
     return;
   }
 
-  ctx.strokeStyle = '#19bda5';
+  ctx.strokeStyle = '#f2f2f2';
   ctx.beginPath();
   const a = 0.12 + Math.sin(t * 0.4) * 0.04;
   for (let x = 0; x <= width; x += 3) {
@@ -184,7 +185,7 @@ export async function mountSimulation3d(id, canvas, controls = { speed: 1, pause
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#071723');
+  scene.background = new THREE.Color('#111111');
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
   camera.position.set(0, 0.4, 4.2);
   scene.add(new THREE.AmbientLight(0xffffff, 0.7));
@@ -194,8 +195,8 @@ export async function mountSimulation3d(id, canvas, controls = { speed: 1, pause
   const group = new THREE.Group();
   scene.add(group);
 
-  const teal = new THREE.MeshStandardMaterial({ color: 0x19bda5 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xd9ae55 });
+  const teal = new THREE.MeshStandardMaterial({ color: 0xf2f2f2 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xcfcfcf });
   const white = new THREE.MeshStandardMaterial({ color: 0xffffff });
 
   const movers = [];
@@ -225,7 +226,7 @@ export async function mountSimulation3d(id, canvas, controls = { speed: 1, pause
   } else if (id === 'quadratic-fn') {
     const points = [];
     for (let x = -2; x <= 2; x += 0.1) points.push(new THREE.Vector3(x, 0.25 * x * x - 0.4, 0));
-    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0x19bda5 })));
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0xf2f2f2 })));
   } else if (id === 'pendulum') {
     const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), gold);
     pivot.position.y = 1.2;
@@ -246,7 +247,7 @@ export async function mountSimulation3d(id, canvas, controls = { speed: 1, pause
       const u = i / 24;
       path.push(new THREE.Vector3((u - 0.5) * 3.2, Math.sin(u * Math.PI) * 1.3 - 0.6, 0));
     }
-    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path), new THREE.LineBasicMaterial({ color: 0x19bda5 })));
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path), new THREE.LineBasicMaterial({ color: 0xf2f2f2 })));
     movers.push({ type: 'projectile', mesh: ball });
   } else if (id === 'waves') {
     for (let i = 0; i < 18; i += 1) {
@@ -338,9 +339,9 @@ export async function mountSimulation3d(id, canvas, controls = { speed: 1, pause
         item.mesh.position.set((u - 0.5) * 3.2, Math.sin(u * Math.PI) * 1.3 - 0.6, 0);
       }
       if (item.type === 'wave') item.mesh.position.y = Math.sin(t * 3 + item.index * 0.45) * 0.35;
-      if (item.type === 'lamp') item.mesh.material.emissive = new THREE.Color(0xd9ae55);
+      if (item.type === 'lamp') item.mesh.material.emissive = new THREE.Color(0xcfcfcf);
       if (item.type === 'lamp') item.mesh.material.emissiveIntensity = 0.4 + Math.sin(t * 4) * 0.3;
-      if (item.type === 'titration') item.mesh.material.color.setHSL(0.5 - ((Math.sin(t * 0.6) + 1) / 2) * 0.4, 0.6, 0.45);
+      if (item.type === 'titration') item.mesh.material.color.setHSL(0, 0, 0.35 + ((Math.sin(t * 0.6) + 1) / 2) * 0.4);
     });
     renderer.render(scene, camera);
   }
