@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ErudAI — Where Intelligence Meets Education</title>
-  <meta name="description" content="ErudAI is a local-first learning OS for South African FET learners in Grades 10–12, with CAPS checklists, a hybrid tutor, Academy courses and interactive labs.">
+  <meta name="description" content="ErudAI is a local-first learning app for South African FET learners in Grades 10–12, with a live tutor, picture quizzes, CAPS checklists, lite offline study, and sourced bursary dates.">
   <meta name="theme-color" content="#0b1f33">
   <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/reset.css">
@@ -18,8 +19,9 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="auth-gate" id="auth-gate" hidden></div>
   <div class="nav-backdrop" id="nav-backdrop" hidden></div>
-  <div class="app-shell">
+  <div class="app-shell" id="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Primary">
       <a class="brand" href="#/overview">
         <span class="brand-mark" aria-hidden="true">
@@ -41,11 +43,14 @@
           <p class="preview-label" id="route-label">Overview</p>
         </div>
         <div class="top-actions">
+          <span class="learner-chip" id="learner-chip">Learner</span>
           <span class="xp-chip" id="xp-chip">0 XP</span>
+          <button class="ghost-button" id="lite-toggle" type="button" aria-pressed="false">Lite mode</button>
           <button class="ghost-button theme-toggle" id="theme-toggle" type="button">Dark theme</button>
           <button class="ghost-button" id="eye-toggle" type="button">Eye care</button>
         </div>
       </header>
+      <p class="connection-banner" id="connection-banner" hidden></p>
       <main id="main" class="page-content" tabindex="-1">
         <noscript>
           <h1>ErudAI</h1>

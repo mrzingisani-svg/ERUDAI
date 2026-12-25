@@ -13,6 +13,10 @@ import { askTutor, convertUnits, describeStats } from '../services/tutor.js';
 import { searchWikipedia, fetchWikipediaSummary } from '../services/wikipedia.js';
 import { drawSimulation2d, mountSimulation3d } from './sim-runtime.js';
 import { notify } from '../components/notifications.js';
+import { opportunities, opportunitiesCheckedOn } from '../data/opportunities.js';
+import { freeResources } from '../data/resources.js';
+import { getLearner, saveLearner, lockLearner, clearLearner } from '../services/learner.js';
+import { isLiteMode, canUseNetwork } from '../services/lite.js';
 
 const NAV = [
   ['overview', 'Overview'],
@@ -24,10 +28,13 @@ const NAV = [
   ['careers', 'Careers'],
   ['simulations', 'Simulations'],
   ['experiments', 'Labs'],
+  ['opportunities', 'Opportunities'],
+  ['resources', 'Free resources'],
   ['xp', 'XP & badges'],
   ['progress', 'Progress'],
   ['goals', 'Goals'],
-  ['plan', 'Plan']
+  ['plan', 'Plan'],
+  ['profile', 'My profile']
 ];
 
 let cleanup = () => {};
@@ -60,10 +67,13 @@ export function renderPage(route, view) {
     careers: renderCareers,
     simulations: renderSimulations,
     experiments: renderExperiments,
+    opportunities: renderOpportunities,
+    resources: renderResources,
     xp: renderXp,
     progress: renderProgress,
     goals: renderGoals,
-    plan: renderPlan
+    plan: renderPlan,
+    profile: renderProfile
   };
   (renderers[route] || renderOverview)(view, snapshot);
 }
@@ -71,13 +81,15 @@ export function renderPage(route, view) {
 function renderOverview(view, snapshot) {
   const { progress, engagement } = snapshot;
   const lastCourse = courses.find(course => course.id === progress.lastCourseId) || courses[0];
+  const learner = getLearner();
   view.innerHTML = `
     <section class="hero-panel">
-      <p class="hero-kicker">Local-first FET study OS</p>
-      <h1>Where intelligence meets education</h1>
-      <p>CAPS checklists, a hybrid tutor, Academy courses, flashcards and labs. Progress stays in this browser.</p>
+      <p class="hero-kicker">${learner ? `Grade ${escapeHtml(learner.grade)} · ${escapeHtml(learner.name)}` : 'Local-first FET study OS'}</p>
+      <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Where intelligence meets education'}</h1>
+      <p>CAPS checklists, a live tutor when you have data, Academy courses, picture quizzes and labs. Lite mode keeps the saved lessons available offline.</p>
       <div class="row">
         <a class="primary-button" href="#/tutor">Ask the tutor</a>
+        <a class="outline-button" href="#/opportunities">Bursaries and NSFAS</a>
         <a class="outline-button" href="#/curriculum">Open checklists</a>
       </div>
     </section>
@@ -91,6 +103,18 @@ function renderOverview(view, snapshot) {
         <h2>Continue learning</h2>
         <p>${escapeHtml(lastCourse.title)}</p>
         <a class="primary-button" href="#/academy">Open Academy</a>
+      </article>
+      <article class="dashboard-panel">
+        <h2>Open opportunities</h2>
+        ${opportunities.filter(item => item.status === 'open').map(item => `<p><strong>${escapeHtml(item.title)}</strong><br><span class="muted">Closes ${escapeHtml(item.closes)}</span></p>`).join('') || '<p class="muted">No dated opportunity is marked open. Check the official pages.</p>'}
+        <a class="outline-button" href="#/opportunities">See dates and official links</a>
+      </article>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <article class="continue-card">
+        <h2>Picture quiz</h2>
+        <p>Short checks with a diagram, instant feedback, and a saved score.</p>
+        <a class="primary-button" href="#/assessments">Start a quiz</a>
       </article>
       <article class="dashboard-panel">
         <h2>Focus timer</h2>
@@ -151,7 +175,7 @@ function bindTimer() {
 
 function renderKnowledge(view) {
   view.innerHTML = `
-    ${pageHeader('Knowledge', 'Browse a starter encyclopedia, search Wikipedia, and review flashcards. Wikipedia needs a network connection.')}
+    ${pageHeader('Knowledge', canUseNetwork() ? 'Browse a starter encyclopedia, search Wikipedia, and review flashcards. Wikipedia needs a network connection.' : 'Lite or offline mode is on. The saved encyclopedia and flashcards still work. Wikipedia waits until you have a connection and Lite mode is off.')}
     <div class="grid-2">
       <section class="tool-card stack">
         <h2>Encyclopedia</h2>
@@ -161,8 +185,8 @@ function renderKnowledge(view) {
       <section class="tool-card stack">
         <h2>Wikipedia</h2>
         <form id="wiki-form" class="stack">
-          <label>Search <input id="wiki-query" name="q" type="search" required maxlength="120"></label>
-          <button class="primary-button" type="submit">Search</button>
+          <label>Search <input id="wiki-query" name="q" type="search" required maxlength="120" ${canUseNetwork() ? '' : 'disabled'}></label>
+          <button class="primary-button" type="submit" ${canUseNetwork() ? '' : 'disabled'}>Search</button>
         </form>
         <div id="wiki-status" class="muted" role="status"></div>
         <div id="wiki-results" class="stack"></div>
@@ -318,12 +342,13 @@ function renderAcademy(view, snapshot) {
 
 function renderTutor(view) {
   view.innerHTML = `
-    ${pageHeader('Hybrid tutor', 'Linear and quadratic solvers, unit conversion, statistics, a short dictionary, a verified starter knowledge base, and Wikipedia. This is assistive. Verify important claims.')}
+    ${pageHeader('Hybrid tutor', isLiteMode() ? 'Lite mode is on. Solvers, units, stats and saved notes still work. The live AI tutor and Wikipedia wait until you turn lite mode off and have a connection.' : 'Local solvers run first. Other questions go to a free live tutor. No API key is stored in this browser. Answers can be wrong — check important claims.')}
     <form id="tutor-form" class="tool-card stack">
       <label>Question or equation
-        <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: 2x+3=11, x^2-5x+6=0, convert 2 km to m, stats 4 8 8 10"></textarea>
+        <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: explain photosynthesis, 2x+3=11, convert 2 km to m"></textarea>
       </label>
       <button class="primary-button" type="submit">Ask tutor</button>
+      <p class="muted">A live answer is sent to a free external tutor only when Lite mode is off and this device is online. Do not type ID numbers, passwords or NSFAS details.</p>
     </form>
     <div id="tutor-output" style="margin-top:16px"></div>
     <div class="grid-2" style="margin-top:16px">
@@ -396,7 +421,7 @@ function renderCurriculum(view, snapshot) {
         <select id="subject-select">${subjects.map(subject => `<option value="${subject.id}">${escapeHtml(subject.name)}</option>`).join('')}</select>
       </label>
       <label>Grade
-        <select id="grade-select"><option>10</option><option>11</option><option>12</option></select>
+        <select id="grade-select">${['10', '11', '12'].map(grade => `<option ${getLearner()?.grade === grade ? 'selected' : ''}>${grade}</option>`).join('')}</select>
       </label>
     </div>
     <div class="subject-chip-row" id="subject-cards" style="margin-top:16px"></div>
@@ -444,12 +469,19 @@ function renderAssessments(view, snapshot) {
           <h2>${escapeHtml(assessment.title)}</h2>
           ${saved ? `<p>${saved.passed ? 'Passed' : 'Not yet passed'}: ${saved.correct}/${saved.total}</p>` : '<p class="muted">Not attempted yet.</p>'}
           <form class="assessment-form stack" data-id="${assessment.id}">
-            ${assessment.questions.map((item, qi) => `<fieldset><legend>${escapeHtml(item.q)}</legend>${item.options.map((option, oi) => `<label class="choice"><input type="radio" name="q${qi}" value="${oi}" required> ${escapeHtml(option)}</label>`).join('')}</fieldset>`).join('')}
+            ${assessment.questions.map((item, qi) => `<fieldset><legend>${escapeHtml(item.q)}</legend>${item.art ? `<div class="quiz-art">${item.art}</div>` : ''}${item.options.map((option, oi) => `<label class="choice"><input type="radio" name="q${qi}" value="${oi}" required> ${escapeHtml(option)}</label>`).join('')}<button class="ghost-button check-one" type="button" data-q="${qi}" data-answer="${item.answer}">Check this question</button><p class="muted check-result" data-q="${qi}"></p></fieldset>`).join('')}
             <button class="primary-button" type="submit">Mark assessment</button>
           </form>
         </article>`;
       }).join('')}
     </div>`;
+  view.querySelectorAll('.check-one').forEach(button => button.addEventListener('click', () => {
+    const fieldset = button.closest('fieldset');
+    const chosen = fieldset.querySelector('input:checked');
+    const result = fieldset.querySelector('.check-result');
+    if (!chosen) { result.textContent = 'Choose an answer first.'; return; }
+    result.textContent = Number(chosen.value) === Number(button.dataset.answer) ? 'Correct.' : 'Not yet. Look at the picture and try again.';
+  }));
   view.querySelectorAll('.assessment-form').forEach(form => form.addEventListener('submit', event => {
     event.preventDefault();
     const assessment = assessments.find(item => item.id === form.dataset.id);
@@ -490,19 +522,27 @@ function renderCareers(view, snapshot) {
 
 function renderSimulations(view) {
   view.innerHTML = `
-    ${pageHeader('3D simulation labs', 'Twelve interactive labs. ErudAI tries a Three.js view and falls back to a 2D canvas if WebGL is unavailable.')}
+    ${pageHeader('Simulation labs', isLiteMode() ? 'Lite mode is on, so labs use the light 2D canvas and do not download the 3D engine.' : 'Twelve labs. Full mode tries a Three.js view and falls back to 2D canvas if WebGL is unavailable. Turn on Lite mode for low data.')}
     <div class="card-grid">
       ${SIMS.map(sim => `<article class="feature-card"><p class="chip">${escapeHtml(sim.subject)}</p><h2>${escapeHtml(sim.title)}</h2><p>${escapeHtml(sim.blurb)}</p><button class="primary-button open-sim" type="button" data-id="${sim.id}">Open lab</button></article>`).join('')}
     </div>
     <section class="dashboard-panel" id="sim-panel" style="margin-top:16px" hidden>
       <h2 id="sim-title"></h2>
       <canvas class="sim-stage" id="sim-canvas"></canvas>
+      <div class="sim-controls row">
+        <button class="outline-button" id="sim-pause" type="button">Pause</button>
+        <label>Speed <input id="sim-speed" type="range" min="0.25" max="2" step="0.25" value="1"></label>
+        <label>Setting <input id="sim-amount" type="range" min="10" max="90" value="50"></label>
+      </div>
       <p class="muted" id="sim-mode"></p>
       <button class="outline-button" id="sim-complete" type="button">Record lab activity</button>
     </section>`;
   let stop3d = null;
   let frame = 0;
   let active = '';
+  let paused = false;
+  let frozen = 0;
+  const controls = { speed: 1, paused: false };
   const canvas = view.querySelector('#sim-canvas');
   const stop = () => {
     cancelAnimationFrame(frame);
@@ -510,21 +550,49 @@ function renderSimulations(view) {
     stop3d = null;
   };
   cleanup = stop;
+  const speedInput = view.querySelector('#sim-speed');
+  const amountInput = view.querySelector('#sim-amount');
+  const pauseButton = view.querySelector('#sim-pause');
+  speedInput.addEventListener('input', () => { controls.speed = Number(speedInput.value) || 1; });
+  pauseButton.addEventListener('click', () => {
+    paused = !paused;
+    controls.paused = paused;
+    pauseButton.textContent = paused ? 'Play' : 'Pause';
+  });
   view.querySelectorAll('.open-sim').forEach(button => button.addEventListener('click', async () => {
     stop();
+    paused = false;
+    controls.paused = false;
+    frozen = 0;
+    pauseButton.textContent = 'Pause';
     active = button.dataset.id;
     const sim = SIMS.find(item => item.id === active);
-      view.querySelector('#sim-panel').hidden = false;
-      view.querySelector('#sim-title').textContent = sim.title;
-      view.querySelector('#sim-panel').scrollIntoView({ block: 'start' });
+    view.querySelector('#sim-panel').hidden = false;
+    view.querySelector('#sim-title').textContent = sim.title;
+    view.querySelector('#sim-panel').scrollIntoView({ block: 'start' });
     const mode = view.querySelector('#sim-mode');
-    try {
-      stop3d = await mountSimulation3d(sim.id, canvas);
-      mode.textContent = '3D view using local Three.js.';
-    } catch {
-      mode.textContent = '2D canvas fallback.';
-      const loop = time => { drawSimulation2d(sim.id, canvas, time); frame = requestAnimationFrame(loop); };
+    const start2d = note => {
+      mode.textContent = note;
+      const loop = time => {
+        if (!paused) frozen = time * controls.speed;
+        drawSimulation2d(sim.id, canvas, frozen, { amount: Number(amountInput.value) });
+        frame = requestAnimationFrame(loop);
+      };
       frame = requestAnimationFrame(loop);
+    };
+    amountInput.onchange = () => {
+      if (!active) return;
+      stop();
+      start2d('Setting changed. This view uses the light 2D lab so the change is visible.');
+    };
+    if (isLiteMode()) start2d('Lite 2D lab. No 3D download. Pause, speed and the setting stay interactive.');
+    else {
+      try {
+        stop3d = await mountSimulation3d(sim.id, canvas, controls);
+        mode.textContent = '3D view using local Three.js. Move the setting to switch to the adjustable 2D lab.';
+      } catch {
+        start2d('2D canvas fallback.');
+      }
     }
   }));
   view.querySelector('#sim-complete').addEventListener('click', () => {
@@ -661,4 +729,96 @@ function renderPlan(view, snapshot) {
     updateProgress(progress => progress.plan.splice(Number(button.dataset.index), 1));
     renderPlan(view, getSnapshot());
   }));
+}
+
+function statusLabel(status) {
+  if (status === 'open') return 'Open';
+  if (status === 'closed') return 'Closed';
+  return 'Check official dates';
+}
+
+function renderOpportunities(view) {
+  view.innerHTML = `
+    ${pageHeader('Opportunities', `NSFAS, government bursaries and scholarships. Dates were checked on ${opportunitiesCheckedOn}. Always confirm on the official site before you apply. ErudAI never charges a fee and never asks for an NSFAS password.`)}
+    <div class="stack">
+      ${opportunities.map(item => `
+        <article class="feature-card opportunity-card">
+          <p class="status-pill status-${escapeHtml(item.status)}">${escapeHtml(statusLabel(item.status))}</p>
+          <h2>${escapeHtml(item.title)}</h2>
+          <p class="muted">${escapeHtml(item.provider)}</p>
+          <p><strong>Opens:</strong> ${escapeHtml(item.opens)} · <strong>Closes:</strong> ${escapeHtml(item.closes)}</p>
+          <p>${escapeHtml(item.summary)}</p>
+          <p>${escapeHtml(item.who)}</p>
+          <div class="row">
+            <a class="primary-button" href="${escapeHtml(item.applyUrl)}" target="_blank" rel="noopener noreferrer">Official application page</a>
+            <a class="outline-button" href="${escapeHtml(item.source)}" target="_blank" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>`).join('')}
+    </div>`;
+}
+
+function renderResources(view) {
+  view.innerHTML = `
+    ${pageHeader('Free resources', 'Official and free learning sites. External sites need data. The ErudAI shelf works after the app has been opened once, including in lite mode.')}
+    <div class="card-grid">
+      ${freeResources.map(item => `
+        <article class="feature-card">
+          <p class="chip">${escapeHtml(item.kind)}</p>
+          <h2>${escapeHtml(item.title)}</h2>
+          <p>${escapeHtml(item.summary)}</p>
+          <p class="muted">${item.offline ? 'Available offline on this device' : 'Needs a connection'}</p>
+          <a class="outline-button" href="${escapeHtml(item.url)}" ${item.url.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>Open</a>
+        </article>`).join('')}
+    </div>`;
+}
+
+function renderProfile(view) {
+  const learner = getLearner() || { name: '', grade: '10', school: '', province: '', subjects: [] };
+  view.innerHTML = `
+    ${pageHeader('My profile', 'These details stay on this device. ErudAI has no online account and does not send your profile to a school or to NSFAS.')}
+    <form id="profile-form" class="tool-card stack">
+      <label>Full name <input id="profile-name" maxlength="80" required value="${escapeHtml(learner.name)}"></label>
+      <label>Grade
+        <select id="profile-grade">
+          ${['10', '11', '12'].map(grade => `<option ${learner.grade === grade ? 'selected' : ''}>${grade}</option>`).join('')}
+        </select>
+      </label>
+      <label>School <input id="profile-school" maxlength="80" value="${escapeHtml(learner.school || '')}"></label>
+      <label>Province <input id="profile-province" maxlength="40" value="${escapeHtml(learner.province || '')}"></label>
+      <label>Subjects, separated by commas <input id="profile-subjects" value="${escapeHtml((learner.subjects || []).join(', '))}"></label>
+      <label>New PIN, optional <input id="profile-pin" inputmode="numeric" maxlength="8" placeholder="Leave blank to keep the current PIN"></label>
+      <div class="row">
+        <button class="primary-button" type="submit">Save profile</button>
+        <button class="outline-button" id="profile-lock" type="button">Lock this device</button>
+        <button class="ghost-button" id="profile-clear" type="button">Remove profile from this device</button>
+      </div>
+      <p id="profile-status" role="status"></p>
+    </form>`;
+  view.querySelector('#profile-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const status = view.querySelector('#profile-status');
+    try {
+      await saveLearner({
+        name: view.querySelector('#profile-name').value,
+        grade: view.querySelector('#profile-grade').value,
+        school: view.querySelector('#profile-school').value,
+        province: view.querySelector('#profile-province').value,
+        subjects: view.querySelector('#profile-subjects').value.split(','),
+        pin: view.querySelector('#profile-pin').value
+      });
+      status.textContent = 'Profile saved on this device.';
+      notify('Learner profile saved.');
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  view.querySelector('#profile-lock').addEventListener('click', () => {
+    lockLearner();
+    location.reload();
+  });
+  view.querySelector('#profile-clear').addEventListener('click', () => {
+    if (!window.confirm('Remove the learner profile saved on this device?')) return;
+    clearLearner();
+    location.reload();
+  });
 }

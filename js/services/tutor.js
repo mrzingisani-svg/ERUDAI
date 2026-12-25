@@ -3,6 +3,8 @@ import { cleanLearnerText } from '../shared/validation.js';
 import { dictionary } from '../data/knowledge.js';
 import { encyclopedia } from '../data/knowledge.js';
 import { searchWikipedia, fetchWikipediaSummary } from './wikipedia.js';
+import { createAiService } from './ai-service.js';
+import { canUseNetwork } from './lite.js';
 
 const UNITS = {
   length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mile: 1609.344 },
@@ -138,7 +140,7 @@ export async function askTutor(question, { signal } = {}) {
 
   const wantsWiki = /wikipedia|wiki\b/i.test(query);
   const looksLikeTopic = /^[a-z][a-z\s'-]{2,60}$/i.test(query) && query.split(' ').length <= 5;
-  if (wantsWiki || looksLikeTopic) {
+  if ((wantsWiki || looksLikeTopic) && canUseNetwork()) {
     const topic = query.replace(/wikipedia|wiki/ig, '').trim() || query;
     try {
       const results = await searchWikipedia(topic, { signal });
@@ -157,11 +159,20 @@ export async function askTutor(question, { signal } = {}) {
     }
   }
 
-  return {
-    title: 'Local tutor',
-    body: 'No local solver, dictionary or knowledge-base match. Try an equation, convert 2 km to m, stats 4 8 8 10, a known term, or wikipedia followed by a topic. This tutor is assistive — verify important claims.',
-    source: 'local'
-  };
+  try {
+    const live = await createAiService().ask(query, { signal, live: canUseNetwork() });
+    return {
+      title: live.mode === 'live' ? 'Live tutor' : 'Lite tutor',
+      body: live.answer,
+      source: live.mode === 'live' ? 'live-ai' : 'lite'
+    };
+  } catch (error) {
+    return {
+      title: 'Local tutor',
+      body: `${error.message} You can still use an equation, convert 2 km to m, stats 4 8 8 10, a known term, or wikipedia followed by a topic.`,
+      source: 'local'
+    };
+  }
 }
 
 export { safeEval };

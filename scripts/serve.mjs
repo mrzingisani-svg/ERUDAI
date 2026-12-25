@@ -15,7 +15,8 @@ const types = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
-  '.map': 'application/json; charset=utf-8'
+  '.map': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
 function safeFile(urlPath) {
@@ -49,7 +50,8 @@ createServer((request, response) => {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'DENY',
-    'Cache-Control': file.endsWith('index.html') ? 'no-cache' : 'public, max-age=300'
+    'Cache-Control': file.endsWith('index.html') || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=300',
+    ...(file.endsWith('sw.js') ? { 'Service-Worker-Allowed': '/' } : {})
   });
   if (request.method === 'HEAD') {
     response.end();

@@ -150,3 +150,70 @@ input[type="radio"], input[type="checkbox"] {
 }
 
 .wiki-thumb { width: 120px; height: auto; border-radius: 8px; float: right; margin: 0 0 8px 12px; }
+
+.auth-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at top left, rgb(10 157 137 / 28%), transparent 36%),
+    linear-gradient(160deg, #0b1f33, #123b4a 55%, #0a3d38);
+}
+.auth-gate[hidden] { display: none; }
+.auth-card {
+  width: min(460px, 100%);
+  background: #fff;
+  color: #142b3d;
+  border-radius: 1.25rem;
+  padding: 28px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 28%);
+}
+.auth-card h1 { margin: 0; font-family: var(--erud-font-display); }
+.learner-chip {
+  border: 1px solid #a8d5cd;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-weight: 700;
+  color: #08584e;
+  background: #e8f7f3;
+}
+.connection-banner {
+  margin: 0;
+  padding: 10px 22px;
+  background: #fff3d8;
+  color: #5c430c;
+  border-bottom: 1px solid #e4d2a4;
+}
+.quiz-art { margin: 4px 0 8px; }
+.quiz-art svg { width: 100%; max-width: 320px; height: auto; display: block; border-radius: 12px; }
+.status-pill {
+  display: inline-flex;
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.status-open { background: #e5f7ef; color: #0d6b45; }
+.status-closed { background: #fdecec; color: #8d2d2d; }
+.status-check { background: #fff3d8; color: #7a560d; }
+.opportunity-card h2 { margin-top: 0; }
+.sim-controls label { min-width: 140px; font-weight: 600; }
+.sim-controls input[type="range"] { padding: 0; }
+#tutor-output p { white-space: pre-wrap; }
+.hero-panel h1, .academy-banner h1, .curriculum-hero h1 { letter-spacing: -0.03em; }
+.hero-panel .outline-button,
+.academy-banner .outline-button,
+.curriculum-hero .outline-button {
+  color: #f4fffc !important;
+  border-color: #8cead9 !important;
+  background: rgb(255 255 255 / 8%) !important;
+}
+fieldset .ghost-button, fieldset .outline-button, fieldset .primary-button { justify-self: start; width: auto; }
+.feature-card, .academy-course, .dashboard-panel { transition: transform .15s ease, box-shadow .15s ease; }
+.feature-card:hover, .academy-course:hover { transform: translateY(-2px); }
+html[data-lite="on"] .feature-card,
+html[data-lite="on"] .academy-course,
+html[data-lite="on"] .dashboard-panel { box-shadow: none; }
+html[data-lite="on"] .hero-panel { background: #0b1f33; }

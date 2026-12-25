@@ -6,6 +6,8 @@ import { escapeHtml } from '../js/shared/dom.js';
 import { safeEval } from '../js/shared/safe-eval.js';
 import { createAiService } from '../js/services/ai-service.js';
 import { convertUnits, describeStats } from '../js/services/tutor.js';
+import { opportunities } from '../js/data/opportunities.js';
+import { assessments } from '../js/data/assessments.js';
 
 test('route normalisation prevents unknown pages', () => {
   assert.equal(normaliseRoute('unknown', ['overview']), 'overview');
@@ -35,9 +37,31 @@ test('unit conversion and stats helpers stay local', () => {
   assert.equal(stats.median, 8);
 });
 
-test('AI service remains explicitly demo-only without an endpoint', async () => {
-  const result = await createAiService().ask('Explain photosynthesis');
+test('AI service stays local when live mode is off', async () => {
+  const result = await createAiService().ask('Explain photosynthesis', { live: false });
   assert.equal(result.mode, 'demo');
+  assert.match(result.answer, /Lite mode/);
+});
+
+test('opportunity cards keep official https sources and dated windows', () => {
+  assert.ok(opportunities.length >= 4);
+  for (const item of opportunities) {
+    assert.match(item.source, /^https:\/\//);
+    assert.match(item.applyUrl, /^https:\/\//);
+    assert.ok(item.opens);
+    assert.ok(item.closes);
+  }
+  const nsfas = opportunities.find(item => item.id === 'nsfas-2027');
+  assert.equal(nsfas.opens, '18 September 2026');
+  assert.equal(nsfas.closes, '31 October 2026 at 23:59 SAST');
+});
+
+test('assessments include a picture for each question', () => {
+  for (const assessment of assessments) {
+    for (const question of assessment.questions) {
+      assert.match(question.art, /<svg /);
+    }
+  }
 });
 
 test('hash reader falls back when location is missing a route', () => {

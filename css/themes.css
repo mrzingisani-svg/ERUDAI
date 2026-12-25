@@ -23,6 +23,11 @@ html[data-theme="dark"] .chip { background: #16384a; color: #b8f3e8; }
 html[data-theme="dark"] input,
 html[data-theme="dark"] textarea,
 html[data-theme="dark"] select { background: #0c2232; }
+html[data-theme="dark"] .learner-chip { background: #16384a; color: #b8f3e8; border-color: #367061; }
+html[data-theme="dark"] .connection-banner { background: #3a2d12; color: #f3e6cc; border-color: #6a5424; }
+html[data-theme="dark"] .status-open { background: #123528; color: #b8f3d4; }
+html[data-theme="dark"] .status-closed { background: #3a1c1c; color: #f0c2c2; }
+html[data-theme="dark"] .auth-card { background: #10283a; color: #e6f0f2; }
 
 html[data-eye-care="on"] {
   --erud-cloud: #f3ead7;

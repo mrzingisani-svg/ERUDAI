@@ -1,0 +1,12 @@
+export const freeResources = Object.freeze([
+  { id: 'dbe', title: 'Department of Basic Education', kind: 'Official curriculum', offline: false, url: 'https://www.education.gov.za/', summary: 'Official CAPS documents, exam guidelines and circulars. Use this when a checklist on ErudAI is not enough.' },
+  { id: 'thaca', title: 'DBE past papers', kind: 'Exam practice', offline: false, url: 'https://www.education.gov.za/Curriculum/NationalSeniorCertificate(NSC)Examinations.aspx', summary: 'Start from the department site for NSC examination information and past-paper links.' },
+  { id: 'siyavula', title: 'Siyavula', kind: 'Maths and science practice', offline: false, url: 'https://www.siyavula.com/', summary: 'Free practice for South African maths and science. Needs a connection while you work.' },
+  { id: 'khan', title: 'Khan Academy', kind: 'Lessons and practice', offline: false, url: 'https://www.khanacademy.org/', summary: 'Free lessons across maths and science. Useful for a second explanation after class.' },
+  { id: 'phet', title: 'PhET simulations', kind: 'Interactive science', offline: false, url: 'https://phet.colorado.edu/', summary: 'University of Colorado simulations. Heavier than ErudAI lite labs, so use them when you have data.' },
+  { id: 'wikipedia', title: 'Wikipedia', kind: 'Encyclopedia', offline: false, url: 'https://www.wikipedia.org/', summary: 'A starting point for a topic. Check important claims against your textbook or teacher.' },
+  { id: 'nsfas', title: 'NSFAS', kind: 'Official funding', offline: false, url: 'https://www.nsfas.org.za/content/', summary: 'Official NSFAS information. Applying is free. NSFAS says it will never ask for your password or OTP.' },
+  { id: 'funza', title: 'Funza Lushaka applications', kind: 'Official bursary', offline: false, url: 'https://www.eservices.gov.za/', summary: 'The official online application portal named by the Department of Basic Education for Funza Lushaka.' },
+  { id: 'dhet-scholarships', title: 'DHET international scholarships', kind: 'Official scholarships', offline: false, url: 'https://www.internationalscholarships.dhet.gov.za/', summary: 'The DHET listing of current scholarships. Each opportunity has its own dates.' },
+  { id: 'erudai-local', title: 'ErudAI offline shelf', kind: 'On this device', offline: true, url: '#/knowledge', summary: 'Encyclopedia notes, flashcards, CAPS starter checklists, quizzes and lite labs stay on this device after the first visit.' }
+]);

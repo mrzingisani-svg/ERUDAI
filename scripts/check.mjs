@@ -30,6 +30,12 @@ const required = [
   'docs/ARCHITECTURE.md',
   'docs/SECURITY.md',
   'tests/core.test.js',
+  'sw.js',
+  'manifest.webmanifest',
+  'js/services/learner.js',
+  'js/services/lite.js',
+  'js/data/opportunities.js',
+  'js/features/auth-gate.js',
 ];
 
 let failed = 0;
@@ -63,6 +69,9 @@ const checks = [
   ['safeEval present', /export function safeEval/.test(safeEval)],
   ['3D lab mounts', /SIMS\s*=/.test(sims)],
   ['local progress keys', /erudaiProgress/.test(progress)],
+  ['learner gate', /auth-gate/.test(index)],
+  ['lite mode control', /lite-toggle/.test(index)],
+  ['live tutor boundary', /createAiService/.test(tutor)],
 ];
 for (const [label, ok] of checks) {
   if (!ok) {

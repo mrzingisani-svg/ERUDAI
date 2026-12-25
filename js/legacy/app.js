@@ -4,6 +4,8 @@ import { loadLearnerState, getSnapshot, subscribe, setTheme, setEyeCare, updateP
 import { renderNav, renderPage } from '../features/pages.js';
 import { toggleNavigation, closeNavigation, syncNavigationMode } from '../components/navigation.js';
 import { notify } from '../components/notifications.js';
+import { getLearner } from '../services/learner.js';
+import { applyLiteMode, isLiteMode, setLiteMode } from '../services/lite.js';
 
 function applyChrome(snapshot) {
   document.documentElement.dataset.theme = snapshot.theme === 'dark' ? 'dark' : 'light';
@@ -29,9 +31,34 @@ function currentRoute() {
 const ROUTE_LABELS = {
   overview: 'Overview', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor',
   curriculum: 'Curriculum', assessments: 'Assessments', careers: 'Careers',
-  simulations: 'Simulations', experiments: 'Labs', xp: 'XP & badges',
-  progress: 'Progress', goals: 'Goals', plan: 'Plan'
+  simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
+  resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',
+  goals: 'Goals', plan: 'Plan', profile: 'My profile'
 };
+
+function paintLite() {
+  const on = applyLiteMode();
+  const button = document.getElementById('lite-toggle');
+  if (button) {
+    button.textContent = on ? 'Lite mode on' : 'Lite mode';
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  const chip = document.getElementById('learner-chip');
+  const learner = getLearner();
+  if (chip) chip.textContent = learner ? `${learner.name.split(' ')[0]} · Gr ${learner.grade}` : 'Learner';
+  const banner = document.getElementById('connection-banner');
+  if (!banner) return;
+  if (navigator.onLine === false) {
+    banner.hidden = false;
+    banner.textContent = 'You are offline. Saved lessons, quizzes, checklists and lite labs still work on this device.';
+  } else if (on) {
+    banner.hidden = false;
+    banner.textContent = 'Lite mode is on. Live tutor, Wikipedia and 3D labs stay paused so studying uses less data.';
+  } else {
+    banner.hidden = true;
+    banner.textContent = '';
+  }
+}
 
 function showRoute() {
   const route = currentRoute();
@@ -79,6 +106,13 @@ export function startApp() {
   });
   if (!location.hash.startsWith('#/')) writeHashRoute(getSnapshot().progress.lastRoute || 'overview');
   showRoute();
+  paintLite();
+  document.getElementById('lite-toggle')?.addEventListener('click', () => {
+    setLiteMode(isLiteMode() ? 'off' : 'on');
+    paintLite();
+    notify(isLiteMode() ? 'Lite mode is on. Saved study tools stay available.' : 'Lite mode is off.');
+    showRoute();
+  });
+  window.addEventListener('online', () => { paintLite(); notify('Connection restored.'); });
+  window.addEventListener('offline', () => { paintLite(); notify('You are offline. Saved lessons still work.'); showRoute(); });
 }
-
-startApp();

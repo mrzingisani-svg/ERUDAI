@@ -26,6 +26,8 @@
   .grid-2, .grid-3, .card-grid { grid-template-columns: 1fr; }
   .topbar { align-items: center; flex-wrap: wrap; }
   .preview-label { margin: 0; }
+  .learner-chip { display: none; }
+  .top-actions .ghost-button { padding-inline: 8px; }
 }
 
 @media (min-width: 1600px) { .page-content { max-width: 1540px; } }

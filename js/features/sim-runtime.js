@@ -16,25 +16,28 @@ function drawBackdrop(ctx, width, height) {
   ctx.fillRect(0, 0, width, height);
 }
 
-export function drawSimulation2d(id, canvas, time) {
+export function drawSimulation2d(id, canvas, time, params = {}) {
   const { ctx, width, height } = resizeCanvas(canvas);
   drawBackdrop(ctx, width, height);
   ctx.strokeStyle = '#19bda5';
   ctx.fillStyle = '#d9ae55';
   ctx.lineWidth = 2;
   const t = time / 1000;
+  const amount = Number(params.amount);
+  const level = Number.isFinite(amount) ? amount : 50;
 
   if (id === 'projectile') {
+    const lift = 0.7 + (level / 100) * 1.2;
     ctx.beginPath();
     for (let x = 0; x <= width; x += 4) {
       const u = x / width;
-      const y = height - 30 - (u * (1 - u) * height * 1.4);
+      const y = height - 30 - (u * (1 - u) * height * lift);
       x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.stroke();
     const u = (t * 0.25) % 1;
     ctx.beginPath();
-    ctx.arc(u * width, height - 30 - (u * (1 - u) * height * 1.4), 8, 0, TWO_PI);
+    ctx.arc(u * width, height - 30 - (u * (1 - u) * height * lift), 8, 0, TWO_PI);
     ctx.fill();
     return;
   }
@@ -43,7 +46,7 @@ export function drawSimulation2d(id, canvas, time) {
     const angle = Math.sin(t * 2) * 0.7;
     const ox = width / 2;
     const oy = 36;
-    const length = Math.min(height - 70, 180);
+    const length = Math.min(height - 70, 70 + level * 1.2);
     const x = ox + Math.sin(angle) * length;
     const y = oy + Math.cos(angle) * length;
     ctx.beginPath();
@@ -176,7 +179,7 @@ export function drawSimulation2d(id, canvas, time) {
   ctx.stroke();
 }
 
-export async function mountSimulation3d(id, canvas) {
+export async function mountSimulation3d(id, canvas, controls = { speed: 1, paused: false }) {
   const THREE = await import('../../assets/vendor/three.module.min.js');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -307,7 +310,8 @@ export async function mountSimulation3d(id, canvas) {
 
   let frame = 0;
   let running = true;
-  const started = performance.now();
+  let last = performance.now();
+  let elapsed = 0;
   function resize() {
     const width = canvas.clientWidth || 640;
     const height = canvas.clientHeight || 280;
@@ -318,8 +322,12 @@ export async function mountSimulation3d(id, canvas) {
   function tick(now) {
     if (!running) return;
     frame = requestAnimationFrame(tick);
-    const t = (now - started) / 1000;
-    if (id === 'dna-helix' || id === 'chloroplast' || id === 'cell' || id === 'magnet') group.rotation.y += 0.008;
+    const speed = Number(controls.speed) || 1;
+    const dt = (now - last) / 1000;
+    last = now;
+    if (!controls.paused) elapsed += dt * speed;
+    const t = elapsed;
+    if (!controls.paused && (id === 'dna-helix' || id === 'chloroplast' || id === 'cell' || id === 'magnet')) group.rotation.y += 0.008 * speed;
     movers.forEach(item => {
       if (item.type === 'pendulum') item.mesh.rotation.z = Math.sin(t * 2) * 0.7;
       if (item.type === 'orbit') {
