@@ -1,6 +1,6 @@
 export const APP_CONFIG = Object.freeze({
   name: 'ErudAI',
-  version: '2.3.0',
+  version: '2.4.0',
   market: 'South Africa',
   locale: 'en-ZA',
   storage: Object.freeze({

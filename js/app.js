@@ -7,6 +7,8 @@ import { notify } from './components/notifications.js';
 import { applyLiteMode } from './services/lite.js';
 import { mountAuthGate } from './features/auth-gate.js';
 import { readText } from './core/storage.js';
+import { restoreSession } from './services/learner.js';
+import { hydrateProgressFromServer, loadLearnerState } from './services/progress.js';
 
 document.documentElement.dataset.app = 'erudai';
 document.documentElement.dataset.appVersion = APP_CONFIG.version;
@@ -22,11 +24,24 @@ if (hasLegacyLearnerData()) document.documentElement.dataset.legacyLearnerData =
 
 const shell = document.getElementById('app-shell');
 if (shell) shell.hidden = true;
-mountAuthGate(async () => {
+
+async function startSignedInApp() {
   if (shell) shell.hidden = false;
+  loadLearnerState();
+  await hydrateProgressFromServer();
   const legacy = await import('./legacy/app.js');
   legacy.startApp();
-});
+}
+
+try {
+  const learner = await restoreSession();
+  if (learner) await startSignedInApp();
+  else mountAuthGate(startSignedInApp);
+} catch {
+  mountAuthGate(startSignedInApp);
+  const status = document.querySelector('#auth-status');
+  if (status) status.textContent = 'The ErudAI server is not reachable. Start it with node scripts/serve.mjs, then refresh.';
+}
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {

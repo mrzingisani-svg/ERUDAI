@@ -1,8 +1,10 @@
-import { readJson, writeJson, readText, writeText } from '../core/storage.js';
+import { readJson, writeJson } from '../core/storage.js';
 import { cleanLearnerText, isPlainObject } from '../shared/validation.js';
+import { api } from './api.js';
 
-const PROFILE_KEY = 'erudaiLearner';
-const SESSION_KEY = 'erudaiLearnerSession';
+const CACHE_KEY = 'erudaiLearnerCache';
+let current = null;
+let offline = false;
 
 function asProfile(value) {
   if (!isPlainObject(value)) return null;
@@ -10,62 +12,93 @@ function asProfile(value) {
   const grade = ['10', '11', '12'].includes(String(value.grade)) ? String(value.grade) : '';
   if (!name || !grade) return null;
   return {
+    id: value.id ?? null,
+    username: cleanLearnerText(value.username, 32),
     name,
     grade,
     school: cleanLearnerText(value.school, 80),
     province: cleanLearnerText(value.province, 40),
-    subjects: Array.isArray(value.subjects) ? value.subjects.map(item => cleanLearnerText(item, 40)).filter(Boolean).slice(0, 8) : [],
-    pinHash: typeof value.pinHash === 'string' ? value.pinHash : ''
+    subjects: Array.isArray(value.subjects) ? value.subjects.map(item => cleanLearnerText(item, 40)).filter(Boolean).slice(0, 8) : []
   };
 }
 
-async function hashPin(pin) {
-  const data = new TextEncoder().encode(`erudai:${pin}`);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+function remember(learner) {
+  current = asProfile(learner);
+  if (current) writeJson(CACHE_KEY, current);
+  return current;
 }
 
 export function getLearner() {
-  return asProfile(readJson(PROFILE_KEY, null));
+  return current;
 }
 
-export function isLearnerUnlocked() {
-  const learner = getLearner();
-  if (!learner) return false;
-  if (!learner.pinHash) return true;
-  return readText(SESSION_KEY, '') === 'unlocked';
+export function isOfflineSession() {
+  return offline;
+}
+
+export async function restoreSession() {
+  try {
+    const data = await api('/api/me');
+    offline = false;
+    return remember(data.learner);
+  } catch (error) {
+    if (error.status === 401) {
+      current = null;
+      return null;
+    }
+    const cached = asProfile(readJson(CACHE_KEY, null));
+    if (cached && navigator.onLine === false) {
+      current = cached;
+      offline = true;
+      return cached;
+    }
+    throw error;
+  }
+}
+
+export async function registerLearner(input) {
+  const data = await api('/api/register', {
+    method: 'POST',
+    body: {
+      username: input.username,
+      password: input.password,
+      name: input.name,
+      grade: input.grade,
+      school: input.school,
+      province: input.province,
+      subjects: input.subjects
+    }
+  });
+  offline = false;
+  return remember(data.learner);
+}
+
+export async function loginLearner(input) {
+  const data = await api('/api/login', {
+    method: 'POST',
+    body: { username: input.username, password: input.password }
+  });
+  offline = false;
+  return remember(data.learner);
 }
 
 export async function saveLearner(input) {
-  const pin = String(input.pin ?? '').trim();
-  if (pin && !/^\d{4,8}$/.test(pin)) throw new Error('Use a PIN of 4 to 8 digits, or leave it blank.');
-  const profile = asProfile({
-    ...input,
-    pinHash: pin ? await hashPin(pin) : (getLearner()?.pinHash || '')
+  const data = await api('/api/profile', {
+    method: 'PUT',
+    body: {
+      name: input.name,
+      grade: input.grade,
+      school: input.school,
+      province: input.province,
+      subjects: input.subjects
+    }
   });
-  if (!profile) throw new Error('Enter your name and choose Grade 10, 11 or 12.');
-  writeJson(PROFILE_KEY, profile);
-  writeText(SESSION_KEY, 'unlocked');
-  return profile;
+  return remember(data.learner);
 }
 
-export async function unlockLearner(pin) {
-  const learner = getLearner();
-  if (!learner) throw new Error('No learner profile is saved on this device.');
-  if (!learner.pinHash) {
-    writeText(SESSION_KEY, 'unlocked');
-    return learner;
-  }
-  if (await hashPin(String(pin ?? '').trim()) !== learner.pinHash) throw new Error('That PIN does not match.');
-  writeText(SESSION_KEY, 'unlocked');
-  return learner;
-}
-
-export function lockLearner() {
-  writeText(SESSION_KEY, '');
-}
-
-export function clearLearner() {
-  localStorage.removeItem(PROFILE_KEY);
-  localStorage.removeItem(SESSION_KEY);
+export async function signOutLearner() {
+  try { await api('/api/logout', { method: 'POST', body: {} }); } catch { /* Cookie may already be gone. */ }
+  current = null;
+  offline = false;
+  localStorage.removeItem(CACHE_KEY);
 }

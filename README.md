@@ -1,6 +1,8 @@
-# ErudAI v2.3.0
+# ErudAI v2.4.0
 
-**ErudAI — Where Intelligence Meets Education.** A local-first study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
+**ErudAI — Where Intelligence Meets Education.** A study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
+
+The Node server stores learner accounts and study progress, and it proxies the live tutor. Lite mode still keeps saved lessons available when the connection is poor.
 
 ## Run locally
 
@@ -8,34 +10,36 @@
 node ./scripts/serve.mjs
 ```
 
-Open **http://localhost:4173**. Use the local server rather than `file://` so modules, the service worker and 3D assets load.
+Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load.
+
+The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use another path, or `PORT` to change the port.
 
 ## What runs
 
-- Learner sign-in saved on this device. There is no online account. An optional PIN locks the profile on a shared device.
-- Overview, focus timer, XP and badges
+- Learner accounts with a username and password. The session is an HttpOnly cookie.
+- Overview, focus timer, XP and badges, saved to the signed-in account
 - Encyclopedia, flashcards, and Wikipedia when Lite mode is off
 - Academy courses, picture quizzes with instant feedback, and local certificates
-- Hybrid tutor: local solvers first, then a free live tutor when Lite mode is off and the device is online
+- Hybrid tutor: local solvers first, then a free live tutor through `/api/tutor` when Lite mode is off and the device is online
 - CAPS starter checklists for 14 subjects
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
 - Opportunities with NSFAS, Funza Lushaka, DSAC heritage bursary and DHET scholarship dates, each linked to an official source
 - Free official and open learning sites, plus an offline shelf
 - Goals, weekly plan, theme, eye care and local JSON backup
 
-After the first visit, the service worker keeps the study shell available offline. Lite mode also pauses the live tutor and Wikipedia.
+After the first visit, the service worker keeps the study shell available offline. It does not cache `/api/` responses. Lite mode also pauses the live tutor and Wikipedia.
 
-Progress stays in the browser under `erudaiProgress`, `erudaiEngagement`, `erudaiTheme`, `erudaiEyeCare`, `erudaiLearner`, `erudaiLearnerSession` and `erudaiLiteMode`. Legacy `qonda*` keys are migrated without being deleted.
+While online, the server is the source of truth for the account profile and progress. The browser keeps a local copy under `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode` so a signed-in learner can keep studying offline. Legacy `qonda*` keys are migrated without being deleted.
 
 ## Checks
 
 ```bash
 node ./scripts/check.mjs
-node --test ./tests/core.test.js
+node --test ./tests/core.test.js ./tests/api.test.js
 ```
 
 ## Privacy
 
-The learner profile is not sent to a school or to NSFAS. A live tutor question is sent to the free Pollinations text service only when Lite mode is off. Do not type passwords, ID numbers or application secrets into the tutor. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md`.
+The learner profile is stored by this ErudAI server. It is not sent to a school or to NSFAS. A live tutor question is sent from the server to the free Pollinations text service only when Lite mode is off. No API key is placed in the browser. Do not type passwords, ID numbers or application secrets into the tutor. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md`.
 
 Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licence.

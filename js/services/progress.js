@@ -2,6 +2,8 @@ import { APP_CONFIG } from '../core/config.js';
 import { readJson, writeJson, readText, writeText, hasLegacyLearnerData } from '../core/storage.js';
 import { isPlainObject } from '../shared/validation.js';
 import { achievementRules } from '../data/achievements.js';
+import { api } from './api.js';
+import { getLearner, isOfflineSession } from './learner.js';
 
 const defaultProgress = () => ({
   version: 1,
@@ -87,19 +89,69 @@ function badgeIds(progress, engagement) {
 let progress = defaultProgress();
 let engagement = defaultEngagement();
 const listeners = new Set();
+let hydrating = false;
+let syncTimer = 0;
+
+function progressKey() {
+  const id = getLearner()?.id;
+  return id ? `${APP_CONFIG.storage.progress}:${id}` : APP_CONFIG.storage.progress;
+}
+
+function engagementKey() {
+  const id = getLearner()?.id;
+  return id ? `${APP_CONFIG.storage.engagement}:${id}` : APP_CONFIG.storage.engagement;
+}
+
+function persistLocal() {
+  progress.badges = badgeIds(progress, engagement);
+  writeJson(progressKey(), progress);
+  writeJson(engagementKey(), engagement);
+  listeners.forEach(listener => listener(getSnapshot()));
+}
+
+function scheduleSync() {
+  if (hydrating || isOfflineSession() || !getLearner()?.id || navigator.onLine === false) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    api('/api/progress', {
+      method: 'PUT',
+      body: { progress, engagement }
+    }).catch(() => {});
+  }, 400);
+}
 
 function persist() {
-  progress.badges = badgeIds(progress, engagement);
-  writeJson(APP_CONFIG.storage.progress, progress);
-  writeJson(APP_CONFIG.storage.engagement, engagement);
-  listeners.forEach(listener => listener(getSnapshot()));
+  persistLocal();
+  scheduleSync();
 }
 
 export function loadLearnerState() {
   migrateLegacy();
-  progress = asProgress(readJson(APP_CONFIG.storage.progress, defaultProgress()));
-  engagement = asEngagement(readJson(APP_CONFIG.storage.engagement, defaultEngagement()));
-  persist();
+  const storedProgress = readJson(progressKey(), null) ?? readJson(APP_CONFIG.storage.progress, defaultProgress());
+  const storedEngagement = readJson(engagementKey(), null) ?? readJson(APP_CONFIG.storage.engagement, defaultEngagement());
+  progress = asProgress(storedProgress);
+  engagement = asEngagement(storedEngagement);
+  persistLocal();
+  return getSnapshot();
+}
+
+export async function hydrateProgressFromServer() {
+  if (isOfflineSession() || !getLearner()?.id) return getSnapshot();
+  hydrating = true;
+  try {
+    const remote = await api('/api/progress');
+    if (remote.progress) {
+      progress = asProgress(remote.progress);
+      engagement = asEngagement(remote.engagement);
+      persistLocal();
+    } else {
+      await api('/api/progress', { method: 'PUT', body: { progress, engagement } });
+    }
+  } catch {
+    // Keep the local cache when the server cannot be reached.
+  } finally {
+    hydrating = false;
+  }
   return getSnapshot();
 }
 
