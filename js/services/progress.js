@@ -19,6 +19,7 @@ const defaultProgress = () => ({
   careers: [],
   goals: [],
   plan: [],
+  practice: {},
   lastRoute: 'overview',
   lastCourseId: ''
 });
@@ -62,7 +63,8 @@ function asProgress(value) {
     labs: Array.isArray(value.labs) ? value.labs : [],
     careers: Array.isArray(value.careers) ? value.careers : [],
     goals: Array.isArray(value.goals) ? value.goals : [],
-    plan: Array.isArray(value.plan) ? value.plan : []
+    plan: Array.isArray(value.plan) ? value.plan : [],
+    practice: isPlainObject(value.practice) ? value.practice : {}
   };
 }
 

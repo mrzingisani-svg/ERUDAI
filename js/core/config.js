@@ -1,6 +1,6 @@
 export const APP_CONFIG = Object.freeze({
   name: 'ErudAI',
-  version: '2.4.0',
+  version: '2.5.0',
   market: 'South Africa',
   locale: 'en-ZA',
   storage: Object.freeze({
@@ -11,7 +11,7 @@ export const APP_CONFIG = Object.freeze({
   }),
   legacyStorageKeys: Object.freeze(['qondaProgress', 'qondaTheme', 'qondaEngagement']),
   routes: Object.freeze([
-    'overview', 'knowledge', 'academy', 'tutor', 'curriculum', 'assessments',
+    'overview', 'knowledge', 'academy', 'tutor', 'practice', 'curriculum', 'assessments',
     'careers', 'simulations', 'experiments', 'opportunities', 'resources',
     'xp', 'progress', 'goals', 'plan', 'profile'
   ])

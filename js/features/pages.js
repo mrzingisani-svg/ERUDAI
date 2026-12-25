@@ -17,12 +17,14 @@ import { opportunities, opportunitiesCheckedOn } from '../data/opportunities.js'
 import { freeResources } from '../data/resources.js';
 import { getLearner, saveLearner, signOutLearner } from '../services/learner.js';
 import { isLiteMode, canUseNetwork } from '../services/lite.js';
+import { practiceSets, normalisePracticeAnswer } from '../data/practice.js';
 
 const NAV = [
   ['overview', 'Overview'],
   ['knowledge', 'Knowledge'],
   ['academy', 'Academy'],
   ['tutor', 'Tutor'],
+  ['practice', 'Practice'],
   ['curriculum', 'Curriculum'],
   ['assessments', 'Assessments'],
   ['careers', 'Careers'],
@@ -62,6 +64,7 @@ export function renderPage(route, view) {
     knowledge: renderKnowledge,
     academy: renderAcademy,
     tutor: renderTutor,
+    practice: renderPractice,
     curriculum: renderCurriculum,
     assessments: renderAssessments,
     careers: renderCareers,
@@ -81,25 +84,38 @@ export function renderPage(route, view) {
   view.classList.add('view-enter');
 }
 
+function masteryStars(stars) {
+  const filled = Math.max(0, Math.min(3, Number(stars) || 0));
+  return `${'★'.repeat(filled)}${'☆'.repeat(3 - filled)}`;
+}
+
+function practiceSummary(progress) {
+  const records = Object.values(progress.practice || {});
+  const mastered = records.filter(item => (item.stars || 0) >= 3).length;
+  const started = records.length;
+  return { mastered, started };
+}
+
 function renderOverview(view, snapshot) {
   const { progress, engagement } = snapshot;
   const lastCourse = courses.find(course => course.id === progress.lastCourseId) || courses[0];
   const learner = getLearner();
+  const mastery = practiceSummary(progress);
   view.innerHTML = `
     <section class="hero-panel">
-      <p class="hero-kicker">${learner ? `Grade ${escapeHtml(learner.grade)} · ${escapeHtml(learner.name)}` : 'Local-first FET study OS'}</p>
+      <p class="hero-kicker">${learner ? `Grade ${escapeHtml(learner.grade)} · ${escapeHtml(learner.name)}` : 'FET study'}</p>
       <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Where intelligence meets education'}</h1>
-      <p>CAPS checklists, a live tutor when you have data, Academy courses, picture quizzes and labs. Lite mode keeps the saved lessons available offline.</p>
+      <p>Practise a skill, get a hint when you are stuck, then check the worked solution. Lite mode keeps the saved lessons available offline.</p>
       <div class="row">
-        <a class="primary-button" href="#/tutor">Ask the tutor</a>
-        <a class="outline-button" href="#/opportunities">Bursaries and NSFAS</a>
-        <a class="outline-button" href="#/curriculum">Open checklists</a>
+        <a class="primary-button" href="#/practice">Start practice</a>
+        <a class="outline-button" href="#/tutor">Ask the tutor</a>
+        <a class="outline-button" href="#/academy">Continue ${escapeHtml(lastCourse.title)}</a>
       </div>
     </section>
     <div class="grid-3">
+      <article class="dashboard-panel"><p class="muted">Mastered skills</p><p class="stat-value">${mastery.mastered}</p><p class="muted">${mastery.started} started</p></article>
       <article class="dashboard-panel"><p class="muted">XP</p><p class="stat-value">${progress.xp}</p></article>
       <article class="dashboard-panel"><p class="muted">Focus sessions</p><p class="stat-value">${engagement.focusSessions}</p></article>
-      <article class="dashboard-panel"><p class="muted">Badges</p><p class="stat-value">${progress.badges.length}</p></article>
     </div>
     <div class="grid-2" style="margin-top:16px">
       <article class="continue-card">
@@ -350,8 +366,14 @@ function renderTutor(view) {
       <label>Question or equation
         <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: explain photosynthesis, 2x+3=11, convert 2 km to m"></textarea>
       </label>
+      <label>Help style
+        <select id="tutor-mode">
+          <option value="hint">Guide me with a hint</option>
+          <option value="explain">Explain fully</option>
+        </select>
+      </label>
       <button class="primary-button" type="submit">Ask tutor</button>
-      <p class="muted">A live answer goes through the ErudAI server to a free external tutor only when Lite mode is off and this device is online. Do not type ID numbers, passwords or NSFAS details.</p>
+      <p class="muted">A live answer goes through the ErudAI server. Guide me asks for a hint before the full explanation. Do not type ID numbers or passwords.</p>
     </form>
     <div id="tutor-output" style="margin-top:16px"></div>
     <div class="grid-2" style="margin-top:16px">
@@ -384,7 +406,7 @@ function renderTutor(view) {
     const output = view.querySelector('#tutor-output');
     output.innerHTML = '<p class="muted">Working…</p>';
     try {
-      const result = await askTutor(view.querySelector('#tutor-input').value);
+      const result = await askTutor(view.querySelector('#tutor-input').value, { mode: view.querySelector('#tutor-mode').value });
       output.innerHTML = `<article class="dashboard-panel"><p class="chip">${escapeHtml(result.source)}</p><h2>${escapeHtml(result.title)}</h2><p>${escapeHtml(result.body)}</p>${result.url ? `<a class="outline-button" href="${escapeHtml(result.url)}" target="_blank" rel="noopener noreferrer">Open source</a>` : ''}</article>`;
     } catch (error) {
       output.innerHTML = `<div class="error-state"><p>${escapeHtml(error.message)}</p></div>`;
@@ -460,6 +482,73 @@ function renderCurriculum(view, snapshot) {
     if (box.checked) award('curriculum-check', box.dataset.key);
     snapshot = getSnapshot();
   });
+}
+
+function renderPractice(view, snapshot) {
+  const set = practiceSets[0];
+  view.innerHTML = `
+    ${pageHeader('Practice', 'Work one question at a time. A hint comes before the answer, and a correct answer adds a mastery star.')}
+    <div class="subject-chip-row" id="practice-sets">
+      ${practiceSets.map(item => `<button class="subject-card" type="button" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><span class="muted">${escapeHtml(item.subject)}</span></button>`).join('')}
+    </div>
+    <article class="tool-card stack practice-card" id="practice-card" style="margin-top:16px"></article>`;
+  let current = set;
+  let index = 0;
+  const paint = () => {
+    const question = current.questions[index];
+    const record = snapshot.progress.practice[question.id] || { stars: 0, attempts: 0 };
+    view.querySelector('#practice-card').innerHTML = `
+      <p class="hero-kicker">${escapeHtml(current.subject)} · ${escapeHtml(current.title)}</p>
+      <h2>${escapeHtml(question.prompt)}</h2>
+      <p class="mastery-stars" aria-label="${record.stars || 0} of 3 mastery stars">${masteryStars(record.stars)}</p>
+      <label>Your answer <input id="practice-answer" maxlength="80" autocomplete="off"></label>
+      <div class="row">
+        <button class="primary-button" id="practice-check" type="button">Check answer</button>
+        <button class="outline-button" id="practice-hint" type="button">Show hint</button>
+        <button class="ghost-button" id="practice-next" type="button">Next question</button>
+      </div>
+      <p id="practice-feedback" role="status"></p>
+      <p class="muted" id="practice-solution" hidden></p>`;
+    view.querySelector('#practice-check').addEventListener('click', () => {
+      const given = normalisePracticeAnswer(view.querySelector('#practice-answer').value);
+      const feedback = view.querySelector('#practice-feedback');
+      const solution = view.querySelector('#practice-solution');
+      if (!given) {
+        feedback.textContent = 'Type an answer first.';
+        return;
+      }
+      const correct = given === normalisePracticeAnswer(question.answer);
+      updateProgress(progress => {
+        const previous = progress.practice[question.id] || { stars: 0, attempts: 0, correct: 0 };
+        progress.practice[question.id] = {
+          attempts: previous.attempts + 1,
+          correct: previous.correct + (correct ? 1 : 0),
+          stars: correct ? Math.min(3, (previous.stars || 0) + 1) : previous.stars || 0
+        };
+      });
+      if (correct) award('practice-correct', question.id);
+      snapshot = getSnapshot();
+      feedback.textContent = correct ? 'Correct. A mastery star was added.' : 'Not yet. Read the worked solution, then try again.';
+      solution.hidden = false;
+      solution.textContent = question.solution;
+      view.querySelector('.mastery-stars').textContent = masteryStars(snapshot.progress.practice[question.id].stars);
+    });
+    view.querySelector('#practice-hint').addEventListener('click', () => {
+      view.querySelector('#practice-feedback').textContent = question.hint;
+    });
+    view.querySelector('#practice-next').addEventListener('click', () => {
+      index = (index + 1) % current.questions.length;
+      paint();
+    });
+  };
+  view.querySelector('#practice-sets').addEventListener('click', event => {
+    const button = event.target.closest('[data-id]');
+    if (!button) return;
+    current = practiceSets.find(item => item.id === button.dataset.id) || practiceSets[0];
+    index = 0;
+    paint();
+  });
+  paint();
 }
 
 function renderAssessments(view, snapshot) {

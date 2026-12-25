@@ -56,8 +56,12 @@ button:hover, .primary-button:hover, .outline-button:hover, .ghost-button:hover 
   padding: 16px;
 }
 
+.mastery-stars { letter-spacing: 0.18em; font-size: 1.2rem; margin: 0; }
+.practice-card h2 { margin: 0; font-family: var(--erud-font-display); }
+.hero-panel h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.05; margin: 0 0 12px; }
+
 .hero-panel, .academy-banner, .curriculum-hero {
-  background: linear-gradient(145deg, rgb(255 255 255 / 72%), rgb(255 255 255 / 42%));
+  background: linear-gradient(145deg, rgb(255 255 255 / 94%), rgb(255 255 255 / 78%));
   color: var(--erud-text);
   border: 1px solid var(--erud-border);
   box-shadow: var(--erud-shadow), inset 0 1px 0 var(--erud-highlight);

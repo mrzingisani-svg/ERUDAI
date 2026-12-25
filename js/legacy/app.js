@@ -32,7 +32,7 @@ function currentRoute() {
 
 const ROUTE_LABELS = {
   overview: 'Overview', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor',
-  curriculum: 'Curriculum', assessments: 'Assessments', careers: 'Careers',
+  practice: 'Practice', curriculum: 'Curriculum', assessments: 'Assessments', careers: 'Careers',
   simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
   resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',
   goals: 'Goals', plan: 'Plan', profile: 'My profile'

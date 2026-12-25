@@ -6,8 +6,8 @@ html[data-theme="dark"] {
   --erud-muted: #c8c8c8;
   --erud-border: rgb(255 255 255 / 16%);
   --erud-focus: #f5f5f5;
-  --erud-glass: rgb(255 255 255 / 8%);
-  --erud-glass-strong: rgb(255 255 255 / 12%);
+  --erud-glass: rgb(22 22 22 / 88%);
+  --erud-glass-strong: rgb(28 28 28 / 94%);
   --erud-highlight: rgb(255 255 255 / 10%);
   --erud-shadow: 0 18px 50px rgb(0 0 0 / 45%);
   --erud-gold-soft: #1a1a1a;
@@ -34,7 +34,7 @@ html[data-theme="dark"] .preview-label { color: #f5f5f5 !important; background: 
 html[data-theme="dark"] .hero-panel,
 html[data-theme="dark"] .academy-banner,
 html[data-theme="dark"] .curriculum-hero {
-  background: linear-gradient(145deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 4%));
+  background: linear-gradient(145deg, #1a1a1a, #101010);
   color: #f5f5f5;
 }
 html[data-theme="dark"] .hero-kicker { color: #f5f5f5 !important; }

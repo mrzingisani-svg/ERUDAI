@@ -67,7 +67,9 @@ test('account, progress and tutor proxy work on the local server', async () => {
       body: JSON.stringify({ question: 'What is photosynthesis?' })
     });
     assert.equal(tutor.status, 200);
-    assert.match((await tutor.json()).answer, /Photosynthesis/);
+    const tutorBody = await tutor.json();
+    assert.match(tutorBody.answer, /Photosynthesis/);
+    assert.equal(tutorBody.provider, 'ovh');
 
     const hidden = await fetch(`${base}/server/db.mjs`);
     assert.equal(hidden.status, 404);
@@ -82,6 +84,38 @@ test('account, progress and tutor proxy work on the local server', async () => {
       body: JSON.stringify({ username: 'thandi_10', password: 'study-pass' })
     });
     assert.equal(login.status, 200);
+  } finally {
+    await new Promise(resolve => started.server.close(resolve));
+    started.db.close();
+  }
+});
+
+test('live tutor falls back when the first free API is busy', async () => {
+  const started = await startServer({
+    port: 0,
+    dbPath: ':memory:',
+    tutorFetch: async url => {
+      if (String(url).includes('ovh.net')) return new Response('busy', { status: 429 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'Start by naming the inputs.' } }] }), { status: 200 });
+    }
+  });
+  const base = `http://127.0.0.1:${started.port}`;
+  try {
+    const registered = await fetch(`${base}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'fallback_1', password: 'study-pass', name: 'Lebo', grade: '12' })
+    });
+    const cookie = cookieFrom(registered);
+    const tutor = await fetch(`${base}/api/tutor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ question: 'Help me start a photosynthesis answer', mode: 'hint' })
+    });
+    assert.equal(tutor.status, 200);
+    const body = await tutor.json();
+    assert.equal(body.provider, 'pollinations');
+    assert.match(body.answer, /inputs/);
   } finally {
     await new Promise(resolve => started.server.close(resolve));
     started.db.close();
