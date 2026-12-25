@@ -1,0 +1,2 @@
+*,*::before,*::after{box-sizing:border-box}html{font-synthesis:none}body{min-width:320px}button,input,textarea,select{font:inherit}img,svg{max-width:100%}button{touch-action:manipulation}a{color:inherit}
+:focus-visible{outline:3px solid var(--erud-focus)!important;outline-offset:3px!important}

@@ -1,0 +1,4 @@
+body{background:var(--erud-cloud);color:var(--erud-text);font-family:var(--erud-font-body)}
+.page-content{max-width:1400px}.topbar{border-bottom-color:var(--erud-border)}.sidebar{border-right-color:var(--erud-border)}
+.brand{gap:12px}.brand-lockup{line-height:1}.brand-name{font-family:var(--erud-font-display)}
+.brand-mark{background:transparent!important;width:42px;height:42px;border-radius:0;overflow:visible}.brand-mark svg{display:block;width:42px;height:42px}
