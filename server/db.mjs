@@ -48,6 +48,64 @@ export function openDatabase(dbPath = process.env.ERUDAI_DB || resolve(root, 'da
       payload TEXT NOT NULL,
       PRIMARY KEY (learner_id, mutation_id)
     );
+    CREATE TABLE IF NOT EXISTS parent_invites (
+      learner_id INTEGER PRIMARY KEY REFERENCES learners(id) ON DELETE CASCADE,
+      code_hash TEXT NOT NULL UNIQUE,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS parent_links (
+      parent_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (parent_id, learner_id)
+    );
+    CREATE TABLE IF NOT EXISTS study_rooms (
+      id INTEGER PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      owner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      module_id TEXT NOT NULL,
+      locked INTEGER NOT NULL DEFAULT 0,
+      focus_ends_at INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS room_members (
+      room_id INTEGER NOT NULL REFERENCES study_rooms(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'reading',
+      last_seen INTEGER NOT NULL DEFAULT 0,
+      joined_at TEXT NOT NULL,
+      PRIMARY KEY (room_id, learner_id)
+    );
+    CREATE TABLE IF NOT EXISTS room_bans (
+      room_id INTEGER NOT NULL REFERENCES study_rooms(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      PRIMARY KEY (room_id, learner_id)
+    );
+    CREATE TABLE IF NOT EXISTS room_messages (
+      id INTEGER PRIMARY KEY,
+      room_id INTEGER NOT NULL REFERENCES study_rooms(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      hidden INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS room_reports (
+      message_id INTEGER PRIMARY KEY REFERENCES room_messages(id) ON DELETE CASCADE,
+      reporter_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS issued_certificates (
+      id TEXT PRIMARY KEY,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      program_id TEXT NOT NULL,
+      learner_name TEXT NOT NULL,
+      title TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      issued_at TEXT NOT NULL,
+      UNIQUE (learner_id, program_id)
+    );
     CREATE TABLE IF NOT EXISTS ai_usage (
       learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
       day TEXT NOT NULL,
@@ -55,5 +113,9 @@ export function openDatabase(dbPath = process.env.ERUDAI_DB || resolve(root, 'da
       PRIMARY KEY (learner_id, day)
     );
   `);
+  const columns = db.prepare('PRAGMA table_info(learners)').all();
+  if (!columns.some(column => column.name === 'role')) {
+    db.exec("ALTER TABLE learners ADD COLUMN role TEXT NOT NULL DEFAULT 'learner'");
+  }
   return db;
 }

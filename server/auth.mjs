@@ -47,6 +47,7 @@ export function publicLearner(row) {
     grade: row.grade,
     school: row.school,
     province: row.province,
-    subjects: Array.isArray(subjects) ? subjects : []
+    subjects: Array.isArray(subjects) ? subjects : [],
+    ...(row.role === 'parent' ? { role: 'parent' } : {})
   };
 }
