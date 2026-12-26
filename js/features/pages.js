@@ -1,4 +1,5 @@
 import { escapeHtml } from '../shared/dom.js';
+import { dayKey } from '../services/learning.js';
 import { cleanLearnerText } from '../shared/validation.js';
 import { courses } from '../data/courses.js';
 import { encyclopedia, flashcards } from '../data/knowledge.js';
@@ -18,9 +19,16 @@ import { freeResources } from '../data/resources.js';
 import { getLearner, saveLearner, signOutLearner } from '../services/learner.js';
 import { isLiteMode, canUseNetwork } from '../services/lite.js';
 import { practiceSets, normalisePracticeAnswer } from '../data/practice.js';
+import { renderWelcome, renderStudy, renderCreate, renderReview, overviewStudyMarkup, dashboardMarkup, bindOffline, renderPersonalPlan, statsMarkup } from './study.js';
+import { renderGuidedTutor } from './guided-tutor.js';
+import { alignmentMarkup, stopSpeech } from './study-ui.js';
+import { recordActivity, getSyncStatus, syncProgress } from '../services/progress.js';
 
 const NAV = [
   ['overview', 'Overview'],
+  ['study', 'Short lessons'],
+  ['create', 'Create study set'],
+  ['review', 'Flashcard review'],
   ['knowledge', 'Knowledge'],
   ['academy', 'Academy'],
   ['tutor', 'Tutor'],
@@ -45,6 +53,12 @@ let pomodoro = { remaining: 25 * 60, running: false, timer: 0, mode: 'focus' };
 export function renderNav(active) {
   const list = document.getElementById('nav-list');
   list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a></li>`).join('');
+  const mobile = document.getElementById('mobile-nav');
+  if (mobile) {
+    mobile.innerHTML = [
+      ['overview', 'Home'], ['study', 'Lessons'], ['tutor', 'Tutor'], ['review', 'Review'], ['progress', 'Progress']
+    ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+  }
 }
 
 function tutorBody(text) {
@@ -61,10 +75,15 @@ function emptyState(title, body) {
 
 export function renderPage(route, view) {
   cleanup();
+  stopSpeech();
   cleanup = () => {};
   const snapshot = getSnapshot();
   const renderers = {
     overview: renderOverview,
+    welcome: renderWelcome,
+    study: renderStudy,
+    create: renderCreate,
+    review: renderReview,
     knowledge: renderKnowledge,
     academy: renderAcademy,
     tutor: renderTutor,
@@ -82,7 +101,8 @@ export function renderPage(route, view) {
     plan: renderPlan,
     profile: renderProfile
   };
-  (renderers[route] || renderOverview)(view, snapshot);
+  const result = (renderers[route] || renderOverview)(view, snapshot);
+  if (typeof result === 'function') cleanup = result;
   view.classList.remove('view-enter');
   void view.offsetWidth;
   view.classList.add('view-enter');
@@ -109,18 +129,14 @@ function renderOverview(view, snapshot) {
     <section class="hero-panel">
       <p class="hero-kicker">${learner ? `Grade ${escapeHtml(learner.grade)} · ${escapeHtml(learner.name)}` : 'FET study'}</p>
       <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Where intelligence meets education'}</h1>
-      <p>Practise a skill, get a hint when you are stuck, then check the worked solution. Lite mode keeps the saved lessons available offline.</p>
+      <p>Take a short lesson, review your flashcards, or work through a question with your tutor.</p>
       <div class="row">
-        <a class="primary-button" href="#/practice">Start practice</a>
+        <a class="primary-button" href="#/study">Start a short lesson</a>
         <a class="outline-button" href="#/tutor">Ask the tutor</a>
         <a class="outline-button" href="#/academy">Continue ${escapeHtml(lastCourse.title)}</a>
       </div>
     </section>
-    <div class="grid-3">
-      <article class="dashboard-panel"><p class="muted">Mastered skills</p><p class="stat-value">${mastery.mastered}</p><p class="muted">${mastery.started} started</p></article>
-      <article class="dashboard-panel"><p class="muted">XP</p><p class="stat-value">${progress.xp}</p></article>
-      <article class="dashboard-panel"><p class="muted">Focus sessions</p><p class="stat-value">${engagement.focusSessions}</p></article>
-    </div>
+    ${overviewStudyMarkup(progress)}
     <div class="grid-2" style="margin-top:16px">
       <article class="continue-card">
         <h2>Continue learning</h2>
@@ -217,7 +233,7 @@ function renderKnowledge(view) {
     </div>
     <section class="dashboard-panel" style="margin-top:16px">
       <h2>Flashcards</h2>
-      <p class="muted">Try to recall the answer, then flip the card.</p>
+      <p class="muted">Try to recall the answer, then flip the card. <a href="#/review">Open spaced-repetition review</a></p>
       <div class="flashcard" id="flashcard" tabindex="0"></div>
       <div class="row">
         <button class="outline-button" id="card-flip" type="button">Flip</button>
@@ -235,6 +251,7 @@ function renderKnowledge(view) {
         <h3>${escapeHtml(entry.title)}</h3>
         <p>${escapeHtml(entry.summary)}</p>
         <p>${escapeHtml(entry.body)}</p>
+          <a href="#/create?lesson=${encodeURIComponent(`knowledge:${entry.id}`)}">Create quiz and flashcards</a>
       </article>`).join('') : emptyState('No matching articles', 'Try a broader word, or search Wikipedia.');
   };
   drawList();
@@ -309,6 +326,7 @@ function renderAcademy(view, snapshot) {
         <article class="academy-course">
           <p class="chip">${escapeHtml(course.level)}</p>
           <h2>${escapeHtml(course.title)}</h2>
+          ${alignmentMarkup(null)}
           <p>${escapeHtml(course.summary)}</p>
           <button class="primary-button open-course" type="button" data-id="${escapeHtml(course.id)}">Open course</button>
         </article>`).join('')}
@@ -323,7 +341,7 @@ function renderAcademy(view, snapshot) {
       <div class="grid-2">
         <article class="lesson-main stack">
           <h2>${escapeHtml(course.title)}</h2>
-          ${course.lessons.map(lesson => `<section><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.body)}</p><button class="outline-button mark-lesson" type="button" data-lesson="${escapeHtml(lesson.id)}">${getSnapshot().progress.lessons[lesson.id] ? 'Completed' : 'Mark lesson done'}</button></section>`).join('')}
+          ${course.lessons.map(lesson => `<section><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.body)}</p><div class="row"><button class="outline-button mark-lesson" type="button" data-lesson="${escapeHtml(lesson.id)}">${getSnapshot().progress.lessons[lesson.id] ? 'Completed' : 'Mark lesson done'}</button><a class="ghost-button" href="#/create?lesson=${encodeURIComponent(`course:${lesson.id}`)}">Create quiz and flashcards</a></div></section>`).join('')}
         </article>
         <aside class="lesson-sidebar stack">
           <h2>Quiz</h2>
@@ -340,7 +358,9 @@ function renderAcademy(view, snapshot) {
         </aside>
       </div>`;
     detail.querySelectorAll('.mark-lesson').forEach(button => button.addEventListener('click', () => {
+      const first = !getSnapshot().progress.lessons[button.dataset.lesson];
       updateProgress(progress => { progress.lessons[button.dataset.lesson] = true; });
+      if (first) recordActivity(5, 'lesson-complete');
       button.textContent = 'Completed';
     }));
     detail.querySelector('#course-quiz').addEventListener('submit', event => {
@@ -365,21 +385,9 @@ function renderAcademy(view, snapshot) {
 
 function renderTutor(view) {
   view.innerHTML = `
-    ${pageHeader('Hybrid tutor', isLiteMode() ? 'Lite mode is on. Solvers, units, stats and saved notes still work. The live AI tutor and Wikipedia wait until you turn lite mode off and have a connection.' : 'Local solvers run first. Other questions go to a free live tutor. No API key is stored in this browser. Answers can be wrong — check important claims.')}
-    <form id="tutor-form" class="tool-card stack">
-      <label>Question or equation
-        <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: explain photosynthesis, 2x+3=11, convert 2 km to m"></textarea>
-      </label>
-      <label>Help style
-        <select id="tutor-mode">
-          <option value="hint">Guide me with a hint</option>
-          <option value="explain">Explain fully</option>
-        </select>
-      </label>
-      <button class="primary-button" type="submit">Ask tutor</button>
-      <p class="muted">A live answer goes through the ErudAI server. Guide me asks for a hint before the full explanation. Do not type ID numbers or passwords.</p>
-    </form>
-    <div id="tutor-output" style="margin-top:16px"></div>
+    ${pageHeader('Tutor', isLiteMode() ? 'Lite mode is on. Guided questions, solvers and saved notes still work offline.' : 'Work through a question with the tutor. Socratic mode asks you questions before giving the answer.')}
+    <div id="guided-tutor"></div>
+    <details class="study-gap"><summary>Unit converter and statistics</summary>
     <div class="grid-2" style="margin-top:16px">
       <form id="convert-form" class="tool-card stack">
         <h2>Unit converter</h2>
@@ -403,19 +411,9 @@ function renderTutor(view) {
         <button class="outline-button" type="submit">Calculate</button>
         <p id="stats-out" role="status"></p>
       </form>
-    </div>`;
+    </div></details>`;
 
-  view.querySelector('#tutor-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    const output = view.querySelector('#tutor-output');
-    output.innerHTML = '<p class="muted">Working…</p>';
-    try {
-      const result = await askTutor(view.querySelector('#tutor-input').value, { mode: view.querySelector('#tutor-mode').value });
-      output.innerHTML = `<article class="dashboard-panel"><p class="chip">${escapeHtml(result.source)}</p><h2>${escapeHtml(result.title)}</h2><p>${tutorBody(result.body)}</p>${result.url ? `<a class="outline-button" href="${escapeHtml(result.url)}" target="_blank" rel="noopener noreferrer">Open source</a>` : ''}</article>`;
-    } catch (error) {
-      output.innerHTML = `<div class="error-state"><p>${escapeHtml(error.message)}</p></div>`;
-    }
-  });
+  const stopTutor = renderGuidedTutor(view);
   view.querySelector('#convert-form').addEventListener('submit', event => {
     event.preventDefault();
     const out = view.querySelector('#convert-out');
@@ -436,6 +434,7 @@ function renderTutor(view) {
       out.textContent = error.message;
     }
   });
+  return stopTutor;
 }
 
 function renderCurriculum(view, snapshot) {
@@ -463,6 +462,7 @@ function renderCurriculum(view, snapshot) {
     const done = snapshot.progress.curriculum;
     view.querySelector('#curriculum-detail').innerHTML = `
       <h2>${escapeHtml(subject.name)} · Grade ${escapeHtml(grade)}</h2>
+      <div class="alignment"><span class="chip">CAPS topic checklist · ${escapeHtml(subject.name)} · Grade ${escapeHtml(grade)}</span>${grade === '12' ? '<span class="chip">Revision for Grade 12 exams, including the National Senior Certificate (NSC)</span>' : ''}<small>Starter checklist. Alignment has not been independently verified. <a href="https://www.education.gov.za/" target="_blank" rel="noopener noreferrer">Official Department of Basic Education website</a></small></div>
       <ul class="checklist">
         ${topics.map(topic => {
           const key = `${subject.id}:${grade}:${topic}`;
@@ -488,6 +488,18 @@ function renderCurriculum(view, snapshot) {
   });
 }
 
+function practiceAlignment(id) {
+  const map = {
+    'linear-1': { curriculum: 'CAPS', grade: '10', topic: 'Equations and inequalities' },
+    'linear-2': { curriculum: 'CAPS', grade: '10', topic: 'Equations and inequalities' },
+    'quad-1': { curriculum: 'CAPS', grade: '11', topic: 'Quadratic equations', exam: 'National Senior Certificate (NSC)' },
+    'newton-1': { curriculum: 'CAPS', grade: '11', topic: 'Newton’s laws' },
+    'ohm-1': { curriculum: 'CAPS', grade: '11', topic: 'Electric circuits' },
+    'photo-1': { curriculum: 'CAPS', grade: '11', topic: 'Energy transformations' }
+  };
+  return map[id] || null;
+}
+
 function renderPractice(view, snapshot) {
   const set = practiceSets[0];
   view.innerHTML = `
@@ -503,6 +515,7 @@ function renderPractice(view, snapshot) {
     const record = snapshot.progress.practice[question.id] || { stars: 0, attempts: 0 };
     view.querySelector('#practice-card').innerHTML = `
       <p class="hero-kicker">${escapeHtml(current.subject)} · ${escapeHtml(current.title)}</p>
+      ${alignmentMarkup(practiceAlignment(question.id))}
       <h2>${escapeHtml(question.prompt)}</h2>
       <p class="mastery-stars" aria-label="${record.stars || 0} of 3 mastery stars">${masteryStars(record.stars)}</p>
       <label>Your answer <input id="practice-answer" maxlength="80" autocomplete="off"></label>
@@ -531,6 +544,7 @@ function renderPractice(view, snapshot) {
         };
       });
       if (correct) award('practice-correct', question.id);
+      else recordActivity();
       snapshot = getSnapshot();
       feedback.textContent = correct ? 'Correct. A mastery star was added.' : 'Not yet. Read the worked solution, then try again.';
       solution.hidden = false;
@@ -724,7 +738,7 @@ function renderXp(view, snapshot) {
   const earned = new Set(snapshot.progress.badges);
   view.innerHTML = `
     ${pageHeader('XP and badges', 'Points are saved to your ErudAI account. They are a motivation aid, not a school mark.')}
-    <article class="dashboard-panel"><p class="stat-value">${snapshot.progress.xp} XP</p></article>
+    ${statsMarkup(snapshot.progress)}
     <div class="card-grid" style="margin-top:16px">
       ${badges.map(badge => `<article class="feature-card"><h2>${escapeHtml(badge.name)}</h2><p>${escapeHtml(badge.rule)}</p><p>${earned.has(badge.id) ? 'Earned' : 'Not earned yet'}</p></article>`).join('')}
     </div>
@@ -737,7 +751,9 @@ function renderXp(view, snapshot) {
 function renderProgress(view, snapshot) {
   const ticked = Object.values(snapshot.progress.curriculum).filter(Boolean).length;
   view.innerHTML = `
-    ${pageHeader('Progress and backup', 'Export a JSON backup, or restore one from this browser. Import replaces the current local ErudAI progress.')}
+    ${pageHeader('Progress and mastery', 'See what you have learned and which topics need more practice.')}
+    ${dashboardMarkup(snapshot.progress)}
+    <h2 class="study-gap">Courses and backup</h2>
     <div class="grid-3">
       <article class="progress-course"><h2>Lessons done</h2><p class="stat-value">${Object.keys(snapshot.progress.lessons).length}</p></article>
       <article class="progress-course"><h2>Checklist ticks</h2><p class="stat-value">${ticked}</p></article>
@@ -748,6 +764,7 @@ function renderProgress(view, snapshot) {
       <label class="outline-button">Import backup <input id="import-backup" type="file" accept="application/json" hidden></label>
     </div>
     <p id="backup-status" role="status"></p>`;
+  bindOffline(view);
   view.querySelector('#export-backup').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -776,6 +793,14 @@ function renderProgress(view, snapshot) {
 function renderGoals(view, snapshot) {
   view.innerHTML = `
     ${pageHeader('Goals', 'Keep a short list of learning goals on your account.')}
+    <form id="daily-goal-form" class="tool-card stack study-gap">
+      <h2>Daily goal</h2>
+      <p>${snapshot.progress.learning.days[dayKey()]?.xp || 0} of ${snapshot.progress.learning.onboarding.dailyGoal} XP earned today.</p>
+      <div class="row">
+        <label>Daily XP target <select id="daily-goal">${[10, 20, 40, 60].map(value => `<option value="${value}" ${snapshot.progress.learning.onboarding.dailyGoal === value ? 'selected' : ''}>${value} XP</option>`).join('')}</select></label>
+        <button class="outline-button" type="submit">Save daily goal</button>
+      </div>
+    </form>
     <form id="goal-form" class="tool-card row">
       <label style="flex:1">New goal <input id="goal-input" maxlength="120" required></label>
       <button class="primary-button" type="submit">Save goal</button>
@@ -783,6 +808,12 @@ function renderGoals(view, snapshot) {
     <div class="stack" id="goal-list" style="margin-top:16px">
       ${snapshot.progress.goals.length ? snapshot.progress.goals.map((goal, index) => `<article class="goal-card row"><span>${escapeHtml(goal.text)}</span><button class="ghost-button delete-goal" type="button" data-index="${index}">Remove</button></article>`).join('') : emptyState('No goals yet', 'Add one subject target for this week.')}
     </div>`;
+  view.querySelector('#daily-goal-form').addEventListener('submit', event => {
+    event.preventDefault();
+    updateProgress(p => { p.learning.onboarding.dailyGoal = Number(view.querySelector('#daily-goal').value); });
+    notify('Daily goal saved.');
+    renderGoals(view, getSnapshot());
+  });
   view.querySelector('#goal-form').addEventListener('submit', event => {
     event.preventDefault();
     const text = cleanLearnerText(view.querySelector('#goal-input').value, 120);
@@ -825,6 +856,7 @@ function renderPlan(view, snapshot) {
     updateProgress(progress => progress.plan.splice(Number(button.dataset.index), 1));
     renderPlan(view, getSnapshot());
   }));
+  renderPersonalPlan(view);
 }
 
 function statusLabel(status) {
@@ -887,6 +919,7 @@ function renderProfile(view) {
         <button class="primary-button" type="submit">Save profile</button>
         <button class="outline-button" id="profile-signout" type="button">Sign out</button>
       </div>
+      <a class="outline-button" href="#/welcome">Edit study preferences</a>
       <p id="profile-status" role="status"></p>
     </form>`;
   view.querySelector('#profile-form').addEventListener('submit', async event => {
@@ -907,6 +940,7 @@ function renderProfile(view) {
     }
   });
   view.querySelector('#profile-signout').addEventListener('click', async () => {
+    if (getSyncStatus().pending && navigator.onLine !== false) await syncProgress();
     await signOutLearner();
     location.reload();
   });

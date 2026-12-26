@@ -1,10 +1,10 @@
 import { APP_CONFIG } from '../core/config.js';
 import { readHashRoute, writeHashRoute } from '../core/router.js';
-import { loadLearnerState, getSnapshot, subscribe, setTheme, setEyeCare, updateProgress } from '../services/progress.js';
+import { loadLearnerState, getSnapshot, subscribe, setTheme, setEyeCare, updateProgress, syncProgress, getSyncStatus } from '../services/progress.js';
 import { renderNav, renderPage } from '../features/pages.js';
 import { toggleNavigation, closeNavigation, syncNavigationMode } from '../components/navigation.js';
 import { notify } from '../components/notifications.js';
-import { getLearner } from '../services/learner.js';
+import { getLearner, saveLearner } from '../services/learner.js';
 import { applyLiteMode, isLiteMode, setLiteMode } from '../services/lite.js';
 
 function applyChrome(snapshot) {
@@ -31,7 +31,7 @@ function currentRoute() {
 }
 
 const ROUTE_LABELS = {
-  overview: 'Overview', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor',
+  overview: 'Overview', welcome: 'Get started', study: 'Short lessons', create: 'Create study set', review: 'Flashcard review', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor',
   practice: 'Practice', curriculum: 'Curriculum', assessments: 'Assessments', careers: 'Careers',
   simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
   resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',
@@ -70,7 +70,8 @@ function showRoute() {
   if (label) label.textContent = ROUTE_LABELS[route] || 'Overview';
   renderNav(route);
   renderPage(route, view);
-  updateProgress(progress => { progress.lastRoute = route; });
+  window.scrollTo(0, 0);
+  if (getSnapshot().progress.lastRoute !== route) updateProgress(progress => { progress.lastRoute = route; });
   closeNavigation();
   if (document.body.dataset.routed === 'true') document.getElementById('main')?.focus({ preventScroll: true });
   document.body.dataset.routed = 'true';
@@ -118,6 +119,29 @@ export function startApp() {
     notify(isLiteMode() ? 'Lite mode is on. Saved study tools stay available.' : 'Lite mode is off.');
     showRoute();
   });
-  window.addEventListener('online', () => { paintLite(); notify('Connection restored.'); });
-  window.addEventListener('offline', () => { paintLite(); notify('You are offline. Saved lessons still work.'); showRoute(); });
+  window.addEventListener('online', async () => {
+    paintLite();
+    const ok = getSyncStatus().pending ? await syncProgress() : true;
+    const settings = getSnapshot().progress.learning.onboarding;
+    const learner = getLearner();
+    if (ok && learner && settings.pendingGrade) {
+      try {
+        await saveLearner({ ...learner, grade: settings.pendingGrade, subjects: settings.subjects });
+        updateProgress(p => { delete p.learning.onboarding.pendingGrade; });
+        paintLite();
+      } catch {
+        // Keep the pending grade for the next connection.
+      }
+    }
+    notify(ok ? 'Connection restored. Progress synced.' : 'Connection restored.');
+  });
+  window.addEventListener('offline', () => { paintLite(); notify('You are offline. Saved lessons still work.'); });
+  window.addEventListener('erudai-storage-error', () => notify('This device could not save your progress. Delete a study set to free up space.'));
+  const retry = () => {
+    if (navigator.onLine !== false && getSyncStatus().pending) syncProgress();
+  };
+  window.setInterval(retry, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') retry();
+  });
 }

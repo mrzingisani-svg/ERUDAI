@@ -1,5 +1,5 @@
 import { hashPassword, hashToken, createSessionToken, normaliseUsername, publicLearner, validPassword, validUsername, verifyPassword } from './auth.mjs';
-import { askLiveTutor } from './tutor.mjs';
+import { askLiveTutor, cleanContext, cleanHistory, TUTOR_MODES } from './tutor.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -188,7 +188,7 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
       }
 
       if (request.method === 'PUT' && url.pathname === '/api/progress') {
-        const body = await readBody(request, 100_000);
+        const body = await readBody(request, 500_000);
         if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Send a progress object.'), { status: 400 });
         const payload = JSON.stringify({
           progress: body.progress && typeof body.progress === 'object' ? body.progress : null,
@@ -203,11 +203,19 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
       }
 
       if (request.method === 'POST' && url.pathname === '/api/tutor') {
-        const body = await readBody(request, 4_000);
-        const question = cleanText(body.question, 1200);
-        const mode = body.mode === 'hint' ? 'hint' : 'explain';
+        const body = await readBody(request, 32_000);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Ask a question.'), { status: 400 });
+        const mode = TUTOR_MODES.includes(body.mode) ? body.mode : 'explain';
+        const question = cleanText(body.question, mode === 'generate' ? 6000 : 1200);
         if (!question) throw Object.assign(new Error('Ask a question.'), { status: 400 });
-        const result = await askLiveTutor({ question, mode, tutorFetch });
+        const history = mode === 'generate' ? [] : cleanHistory(body.history);
+        if (mode === 'reveal' && !history.some(item => item.role === 'assistant')) {
+          throw Object.assign(new Error('Try a guided question before asking for the answer.'), { status: 400 });
+        }
+        const context = body.context || ['socratic', 'adaptive', 'reveal'].includes(mode)
+          ? cleanContext(body.context, learner.grade)
+          : null;
+        const result = await askLiveTutor({ question, mode, tutorFetch, context, history });
         json(response, 200, result);
         return true;
       }

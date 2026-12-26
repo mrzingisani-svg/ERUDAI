@@ -43,6 +43,16 @@ const required = [
   'tests/api.test.js',
   'js/data/practice.js',
   'server/tutor.mjs',
+  'js/data/modules.js',
+  'js/services/learning.js',
+  'js/services/generate.js',
+  'js/services/files.js',
+  'js/features/study.js',
+  'js/features/study-ui.js',
+  'js/features/guided-tutor.js',
+  'css/study.css',
+  'assets/vendor/pdfjs/pdf.min.mjs',
+  'assets/vendor/pdfjs/pdf.worker.min.mjs',
 ];
 
 let failed = 0;

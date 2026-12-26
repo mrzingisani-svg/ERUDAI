@@ -23,11 +23,11 @@ ErudAI is an ES-module application served by a Node HTTP server. React is not us
 - `GET /api/progress`, `PUT /api/progress`
 - `POST /api/tutor`
 
-The session cookie identifies the learner. While the browser is online, the server copy of profile and progress is authoritative. The local cache is used for offline study and is uploaded when a new account has no server progress yet.
+The session cookie identifies the learner. Study preferences, generated study sets, review schedules, daily activity and topic mastery are stored in `progress.learning`. Changes waiting to sync are marked with `erudaiPending:<learnerId>` and uploaded when the connection returns. If several devices write progress, the most recent upload replaces the stored copy.
 
 ## Live tutor
 
-Local solvers, the dictionary and the starter knowledge base run first. Other questions are posted to `/api/tutor` only when Lite mode is off, the learner is signed in, and the browser is online. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode: "hint"` asks for a hint instead of the full answer. No API key is stored in the page. Lite mode returns a local message instead of making that request.
+Local solvers, the dictionary and the starter knowledge base run first. Other questions are posted to `/api/tutor` only when Lite mode is off, the learner is signed in, and the browser is online. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode` supports `hint`, `explain`, `socratic`, `adaptive`, `reveal` and `generate`. Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to the server only when the learner chooses AI generation. No API key is stored in the page. Lite mode returns a local message instead of making that request.
 
 ## Storage
 
@@ -37,4 +37,8 @@ Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `er
 
 ## Product routes
 
-`overview`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `profile`.
+`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `profile`.
+
+## Loading and offline files
+
+The server compresses text assets with gzip and supports ETag revalidation. The service worker precaches core study files. Three.js and PDF.js are cached when first used; the learner can also save the PDF reader for offline use from the Progress page.
