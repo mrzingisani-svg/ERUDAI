@@ -14,7 +14,7 @@ function summaryMarkup(data) {
       <p class="muted">${data.updatedAt ? `Last synced ${e(dateTime(data.updatedAt))} (SAST).` : 'No study progress has synced yet.'} Offline study appears here after the learner reconnects.</p>
       <div class="study-stats">
         <div class="dashboard-panel"><p>Total XP</p><p class="stat-value">${e(data.xp)}</p></div>
-        <div class="dashboard-panel"><p>Current streak</p><p class="stat-value">${e(data.streak.current)} <small>days</small></p></div>
+        <div class="dashboard-panel"><p>Current streak</p><p class="stat-value">${e(data.streak.current)} <small>${data.streak.current === 1 ? 'day' : 'days'}</small></p></div>
         <div class="dashboard-panel"><p>Short lessons done</p><p class="stat-value">${data.completedModules.length}<small> / ${e(data.totalModules)}</small></p></div>
       </div>
       <div class="grid-2">
@@ -70,22 +70,21 @@ export function renderFamily(view) {
         let summary = null;
         if (selected !== null) summary = await api(`/api/family/${selected}`);
         if (disposed) return;
-        content.innerHTML = `
-          <section class="tool-card stack">
-            <h2>Link a learner</h2>
+        const linkForm = `
             <p>Ask your learner to open <strong>Share with a parent</strong> in their account and create an invitation code.</p>
             <form id="family-link" class="community-inline">
               <label>Invitation code <input id="family-code" required maxlength="20" autocomplete="off" autocapitalize="characters"></label>
               <button class="primary-button" type="submit">Link learner</button>
-            </form>
-          </section>
+            </form>`;
+        content.innerHTML = `
           ${data.learners.length ? `
             <section class="dashboard-panel stack study-gap">
               <h2>Linked learners</h2>
               <div class="row">${data.learners.map(learner => `<button type="button" class="${learner.id === selected ? 'primary-button' : 'outline-button'}" data-family-select="${learner.id}" aria-pressed="${learner.id === selected}">${e(learner.name)}</button>`).join('')}</div>
               <div class="row"><button class="outline-button" type="button" id="family-refresh">Refresh progress</button><button class="ghost-button" type="button" data-family-remove="${selected}">Unlink this learner</button></div>
-            </section>` : '<p class="dashboard-panel study-gap">No learners are linked yet.</p>'}
-          ${summary ? summaryMarkup(summary) : ''}`;
+            </section>`               : `<section class="tool-card stack"><h2>Link a learner</h2>${linkForm}<p class="muted">No learners are linked yet.</p></section>`}
+          ${summary ? summaryMarkup(summary) : ''}
+          ${data.learners.length ? `<details class="dashboard-panel study-gap"><summary>Link another learner</summary><div class="stack study-gap">${linkForm}</div></details>` : ''}`;
       } else {
         content.innerHTML = `
           <section class="tool-card stack">

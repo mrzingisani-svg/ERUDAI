@@ -15,7 +15,10 @@ function applyChrome(snapshot) {
   const themeColor = document.querySelector('meta[name="theme-color"]');
   if (themeColor) themeColor.setAttribute('content', snapshot.theme === 'dark' ? '#070707' : '#f4f4f4');
   const xp = document.getElementById('xp-chip');
-  if (xp) xp.textContent = `${snapshot.progress.xp} XP`;
+  if (xp) {
+    xp.textContent = `${snapshot.progress.xp} XP`;
+    xp.hidden = getLearner()?.role === 'parent';
+  }
   const themeToggle = document.getElementById('theme-toggle');
   if (themeToggle) {
     themeToggle.textContent = snapshot.theme === 'dark' ? 'Light theme' : 'Dark theme';

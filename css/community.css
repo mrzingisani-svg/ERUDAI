@@ -59,3 +59,5 @@
     break-inside: avoid; print-color-adjust: exact;
   }
 }
+
+#xp-chip[hidden] { display: none !important; }

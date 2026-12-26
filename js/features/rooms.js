@@ -203,10 +203,13 @@ function renderRoom(view, roomId) {
     $('#room-messages').addEventListener('submit', event => {
       event.preventDefault();
       const form = event.target.closest('[data-report-form]');
-      if (form) act('/report', 'POST', {
-        messageId: Number(form.dataset.reportForm),
-        reason: form.querySelector('select').value
-      });
+      if (form) {
+        form.hidden = true;
+        act('/report', 'POST', {
+          messageId: Number(form.dataset.reportForm),
+          reason: form.querySelector('select').value
+        });
+      }
     });
   }
 
