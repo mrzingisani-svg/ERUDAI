@@ -1,5 +1,7 @@
 import { hashPassword, hashToken, createSessionToken, normaliseUsername, publicLearner, validPassword, validUsername, verifyPassword } from './auth.mjs';
 import { askLiveTutor, cleanContext, cleanHistory, TUTOR_MODES } from './tutor.mjs';
+import { planStatus, setLearnerPlan, reserveAi } from './plans.mjs';
+import { readProgress, writeProgress } from './progress-sync.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -181,24 +183,27 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
         return true;
       }
 
+      if (request.method === 'GET' && url.pathname === '/api/plan') {
+        json(response, 200, planStatus(db, learner.id));
+        return true;
+      }
+
+      if (request.method === 'PUT' && url.pathname === '/api/plan') {
+        const body = await readBody(request, 2_000);
+        json(response, 200, setLearnerPlan(db, learner.id, body?.plan));
+        return true;
+      }
+
       if (request.method === 'GET' && url.pathname === '/api/progress') {
-        const row = db.prepare('SELECT payload FROM progress WHERE learner_id = ?').get(learner.id);
-        json(response, 200, row ? JSON.parse(row.payload) : { progress: null, engagement: null });
+        const current = readProgress(db, learner.id);
+        json(response, 200, { ...current.data, revision: current.revision });
         return true;
       }
 
       if (request.method === 'PUT' && url.pathname === '/api/progress') {
-        const body = await readBody(request, 500_000);
+        const body = await readBody(request, 1_100_000);
         if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Send a progress object.'), { status: 400 });
-        const payload = JSON.stringify({
-          progress: body.progress && typeof body.progress === 'object' ? body.progress : null,
-          engagement: body.engagement && typeof body.engagement === 'object' ? body.engagement : null
-        });
-        db.prepare(`
-          INSERT INTO progress (learner_id, payload, updated_at) VALUES (?, ?, ?)
-          ON CONFLICT(learner_id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at
-        `).run(learner.id, payload, new Date().toISOString());
-        json(response, 200, { ok: true });
+        json(response, 200, writeProgress(db, learner.id, body));
         return true;
       }
 
@@ -215,8 +220,15 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
         const context = body.context || ['socratic', 'adaptive', 'reveal'].includes(mode)
           ? cleanContext(body.context, learner.grade)
           : null;
-        const result = await askLiveTutor({ question, mode, tutorFetch, context, history });
-        json(response, 200, result);
+        const refund = reserveAi(db, learner.id, mode);
+        let result;
+        try {
+          result = await askLiveTutor({ question, mode, tutorFetch, context, history });
+        } catch (error) {
+          refund();
+          throw error;
+        }
+        json(response, 200, { ...result, usage: planStatus(db, learner.id).usage });
         return true;
       }
 

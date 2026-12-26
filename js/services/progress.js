@@ -3,6 +3,7 @@ import { readJson, writeJson, readText, writeText, hasLegacyLearnerData } from '
 import { isPlainObject } from '../shared/validation.js';
 import { achievementRules } from '../data/achievements.js';
 import { api } from './api.js';
+import { mergeProgress } from './merge-progress.js';
 import { getLearner, isOfflineSession, restoreSession } from './learner.js';
 import { defaultLearning, normaliseLearning, recordDay, learningBadges, dayKey } from './learning.js';
 
@@ -135,9 +136,24 @@ function persistLocal() {
 
 let syncing = null;
 let syncError = '';
+let retryDelay = 0;
+let retryAfter = 0;
 
 function pendingKey(id = getLearner()?.id) {
   return `erudaiPending:${id}`;
+}
+
+function syncKey(id = getLearner()?.id) {
+  return `erudaiSync:${id}`;
+}
+
+function syncMeta(id = getLearner()?.id) {
+  const value = readJson(syncKey(id), null);
+  return isPlainObject(value) ? value : { revision: '', unconfirmed: [], lastSynced: 0, conflicts: [] };
+}
+
+function saveSyncMeta(id, meta) {
+  writeJson(syncKey(id), meta);
 }
 
 function markPending() {
@@ -149,9 +165,14 @@ function markPending() {
 
 export function getSyncStatus() {
   const id = getLearner()?.id;
+  const meta = id ? syncMeta(id) : {};
   return {
     pending: Boolean(id && readText(pendingKey(id), '')),
-    error: syncError
+    error: syncError,
+    syncing: Boolean(syncing),
+    lastSynced: meta.lastSynced || 0,
+    conflicts: meta.conflicts || [],
+    mergedAt: meta.mergedAt || 0
   };
 }
 
@@ -159,11 +180,65 @@ function notifyListeners() {
   listeners.forEach(listener => listener(getSnapshot()));
 }
 
-export async function syncProgress() {
+async function uploadProgress(id) {
+  const revision = readText(pendingKey(id), '');
+  const meta = syncMeta(id);
+  const sent = { progress: structuredClone(progress), engagement: structuredClone(engagement) };
+  const mutationId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  const unconfirmed = Array.isArray(meta.unconfirmed) ? meta.unconfirmed.slice(-10) : [];
+  saveSyncMeta(id, { ...meta, unconfirmed: [...unconfirmed, mutationId] });
+
+  const result = await api('/api/progress', {
+    method: 'PUT',
+    body: {
+      ...sent,
+      sync: {
+        baseRevision: meta.revision || '',
+        mutationId,
+        unconfirmed,
+        ...(!meta.revision && meta.base ? { base: meta.base } : {})
+      }
+    }
+  });
+  if (getLearner()?.id !== id) return false;
+
+  if (result.merged && result.progress) {
+    const changedDuringSync = readText(pendingKey(id), '') !== revision;
+    let combined = { progress: result.progress, engagement: result.engagement };
+    if (changedDuringSync) {
+      combined = mergeProgress(sent, { progress, engagement }, combined);
+    }
+    progress = asProgress(combined.progress);
+    engagement = asEngagement(combined.engagement);
+    persistLocal();
+  }
+
+  saveSyncMeta(id, {
+    revision: result.revision || '',
+    unconfirmed: [],
+    lastSynced: Date.now(),
+    conflicts: result.merged ? (result.conflicts || []).slice(0, 20) : (meta.conflicts || []),
+    mergedAt: result.merged ? Date.now() : (meta.mergedAt || 0)
+  });
+  if (readText(pendingKey(id), '') === revision) localStorage.removeItem(pendingKey(id));
+  if (result.merged && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('erudai-progress-merged'));
+  }
+  return true;
+}
+
+export function dismissSyncNotice() {
+  const id = getLearner()?.id;
+  if (!id) return;
+  saveSyncMeta(id, { ...syncMeta(id), conflicts: [], mergedAt: 0 });
+}
+
+export async function syncProgress({ pull = false } = {}) {
   clearTimeout(syncTimer);
   if (syncing) {
     await syncing;
-    if (!getSyncStatus().pending) return true;
+    if (!getSyncStatus().pending && !pull) return !syncError;
+    if (syncing) return false;
   }
   if (hydrating || !getLearner()?.id || navigator.onLine === false) return false;
   const id = getLearner().id;
@@ -173,12 +248,32 @@ export async function syncProgress() {
         const learner = await restoreSession();
         if (!learner || learner.id !== id) return false;
       }
-      const revision = readText(pendingKey(id), '');
-      await api('/api/progress', { method: 'PUT', body: { progress, engagement } });
-      if (readText(pendingKey(id), '') === revision) localStorage.removeItem(pendingKey(id));
+      if (pull && !getSyncStatus().pending) {
+        const remote = await api('/api/progress');
+        if (getLearner()?.id !== id) return false;
+        if (!getSyncStatus().pending) {
+          const meta = syncMeta(id);
+          if (remote.progress) {
+            if (remote.revision !== meta.revision) {
+              progress = asProgress(remote.progress);
+              engagement = asEngagement(remote.engagement);
+              persistLocal();
+              window.dispatchEvent(new CustomEvent('erudai-progress-merged'));
+            }
+            saveSyncMeta(id, { ...meta, revision: remote.revision || '', lastSynced: Date.now() });
+            syncError = '';
+            return true;
+          }
+        }
+      }
+      await uploadProgress(id);
       syncError = '';
+      retryDelay = 0;
+      retryAfter = 0;
       return true;
     } catch (error) {
+      retryDelay = Math.min(retryDelay ? retryDelay * 2 : 5000, 60000);
+      retryAfter = Date.now() + retryDelay;
       syncError = error.status === 401
         ? 'Sign in again to sync your saved progress.'
         : error.status === 413
@@ -197,17 +292,30 @@ export async function syncProgress() {
   return result;
 }
 
+export function retryPendingSync() {
+  if (getSyncStatus().pending && Date.now() >= retryAfter && navigator.onLine !== false) {
+    return syncProgress();
+  }
+  return Promise.resolve(false);
+}
+
 function scheduleSync() {
   if (hydrating || !getLearner()?.id) return;
   markPending();
   if (navigator.onLine === false) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { syncProgress(); }, 400);
+  syncTimer = setTimeout(() => { syncProgress(); }, 700);
 }
 
 function persist() {
   persistLocal();
   scheduleSync();
+}
+
+export function rememberRoute(route) {
+  if (progress.lastRoute === route) return;
+  progress.lastRoute = route;
+  writeJson(progressKey(), progress);
 }
 
 export function loadLearnerState() {
@@ -222,22 +330,21 @@ export function loadLearnerState() {
 
 export async function hydrateProgressFromServer() {
   if (isOfflineSession() || !getLearner()?.id) return getSnapshot();
+  const id = getLearner().id;
   hydrating = true;
   try {
     if (getSyncStatus().pending) {
-      const id = getLearner().id;
-      const revision = readText(pendingKey(id), '');
-      await api('/api/progress', { method: 'PUT', body: { progress, engagement } });
-      if (readText(pendingKey(id), '') === revision) localStorage.removeItem(pendingKey(id));
+      await uploadProgress(id);
       return getSnapshot();
     }
-    const remote = await api('/api/progress');
+    const remote = await api('/api/progress', { timeout: 6000 });
     if (remote.progress) {
       progress = asProgress(remote.progress);
       engagement = asEngagement(remote.engagement);
       persistLocal();
+      saveSyncMeta(id, { ...syncMeta(id), revision: remote.revision || '', unconfirmed: [], lastSynced: Date.now() });
     } else {
-      await api('/api/progress', { method: 'PUT', body: { progress, engagement } });
+      await uploadProgress(id);
     }
   } catch {
     // Keep the local cache when the server cannot be reached.
