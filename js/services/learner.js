@@ -37,8 +37,16 @@ export function isOfflineSession() {
 }
 
 export async function restoreSession() {
+  if (navigator.onLine === false) {
+    const cached = asProfile(readJson(CACHE_KEY, null));
+    if (cached) {
+      current = cached;
+      offline = true;
+      return cached;
+    }
+  }
   try {
-    const data = await api('/api/me');
+    const data = await api('/api/me', { timeout: 6000 });
     offline = false;
     return remember(data.learner);
   } catch (error) {

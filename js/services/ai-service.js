@@ -1,3 +1,6 @@
+import { updateUsage } from './plans.js';
+import { updateProgress } from './progress.js';
+
 export function createAiService({ endpoint = '/api/tutor' } = {}) {
   return {
     async ask(prompt, { signal, live = true, mode = 'explain', context, history } = {}) {
@@ -24,7 +27,7 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
           question: question.slice(0, mode === 'generate' ? 6000 : 1200),
-          mode: ['hint', 'explain', 'socratic', 'adaptive', 'reveal', 'generate'].includes(mode) ? mode : 'explain',
+          mode: ['hint', 'explain', 'socratic', 'adaptive', 'reveal', 'generate', 'career'].includes(mode) ? mode : 'explain',
           ...(context ? { context } : {}),
           ...(history ? { history } : {})
         })
@@ -44,6 +47,19 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
       if (!response.ok) throw new Error(data.error || 'The live tutor could not answer just now.');
       const answer = String(data.answer ?? '').trim();
       if (!answer) throw new Error('The live tutor returned an empty answer.');
+      updateUsage(data.usage);
+      if (['explain', 'adaptive', 'reveal'].includes(mode)) {
+        const original = mode === 'reveal'
+          ? (history?.find(item => item.role === 'user')?.content || question)
+          : question;
+        updateProgress(progress => {
+          const previous = Array.isArray(progress.learning.savedTutor) ? progress.learning.savedTutor : [];
+          progress.learning.savedTutor = [
+            { question: original.slice(0, 300), answer: answer.slice(0, 2000), at: Date.now() },
+            ...previous.filter(item => item.question !== original.slice(0, 300))
+          ].slice(0, 10);
+        });
+      }
       return { mode: data.mode || 'live', answer: answer.slice(0, 4000), ...(data.material ? { material: data.material } : {}) };
     }
   };

@@ -11,6 +11,9 @@ import { restoreSession } from './services/learner.js';
 import { hydrateProgressFromServer, loadLearnerState } from './services/progress.js';
 
 document.documentElement.dataset.app = 'erudai';
+if ((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) {
+  document.documentElement.dataset.device = 'low';
+}
 document.documentElement.dataset.appVersion = APP_CONFIG.version;
 const savedTheme = readText(APP_CONFIG.storage.theme, 'light') === 'dark' ? 'dark' : 'light';
 document.documentElement.dataset.theme = savedTheme;

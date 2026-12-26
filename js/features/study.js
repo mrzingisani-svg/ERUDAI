@@ -7,6 +7,7 @@ import { badges } from '../data/achievements.js';
 import { getSnapshot, updateProgress, award, recordActivity, syncProgress, getSyncStatus } from '../services/progress.js';
 import { getLearner, saveLearner } from '../services/learner.js';
 import { canUseNetwork } from '../services/lite.js';
+import { currentPlan, hasFeature } from '../services/plans.js';
 import { createAiService } from '../services/ai-service.js';
 import { generateLocal, MAX_SOURCE } from '../services/generate.js';
 import { readStudyFile } from '../services/files.js';
@@ -68,7 +69,8 @@ export function overviewStudyMarkup(progress) {
       <a class="study-shortcut" href="#/review"><strong>Review flashcards</strong><span>${due} ${due === 1 ? 'card' : 'cards'} ready</span></a>
       <a class="study-shortcut" href="#/progress"><strong>My mastery</strong><span>See your progress</span></a>
     </div>
-    <section class="dashboard-panel study-gap"><div class="row study-between"><h2>Your study path</h2><a href="#/plan">View full path</a></div>${pathMarkup(progress, 3)}</section>`;
+    <section class="dashboard-panel study-gap"><div class="row study-between"><h2>Your study path</h2><a href="#/plan">View full path</a></div>${pathMarkup(progress, 3)}</section>
+    <div class="row study-gap study-between"><a href="#/offline">Offline study and syncing</a><a href="#/plans">Plan: ${e(currentPlan().name)}</a></div>`;
 }
 
 export function renderWelcome(view) {
@@ -211,6 +213,7 @@ export function renderStudy(view) {
         <a class="outline-button" href="#/review?deck=${encodeURIComponent(`module:${module.id}`)}">Practise flashcards</a>
         <a class="outline-button" href="#/create?lesson=${encodeURIComponent(`module:${module.id}`)}">Create another study set</a>
         <a class="outline-button" href="#/tutor?topic=${encodeURIComponent(module.title)}">Ask the tutor</a>
+        <a class="outline-button" href="#/premium?feature=revision&source=${encodeURIComponent(`module:${module.id}`)}">Revision sheet${hasFeature('revision') ? '' : ' · Student Pass'}</a>
       </div>
     </article>
     <section class="dashboard-panel study-gap"><h2>Check your understanding</h2><div id="module-quiz"></div><div id="module-next"></div></section>`;
@@ -369,8 +372,9 @@ export function renderCreate(view) {
       return;
     }
     const current = progressNow();
-    if (normaliseLearning(current.learning).decks.length >= 20) {
-      status.textContent = 'You have 20 saved study sets. Delete one before creating another.';
+    const plan = currentPlan();
+    if (normaliseLearning(current.learning).decks.length >= plan.decks) {
+      status.innerHTML = `Your ${e(plan.name)} plan includes ${plan.decks} saved study sets. Delete one to create another, or <a href="#/plans">compare plans</a>. Your existing study sets remain available.`;
       return;
     }
     submit.disabled = true;
@@ -463,6 +467,7 @@ function renderDeck(view, id) {
       ${materialMarkup(deck, learningNow().onboarding.preference)}
       <div class="row">
         <a class="primary-button" href="#/review?deck=${encodeURIComponent(`deck:${deck.id}`)}">Study ${deck.cards.length} flashcards</a>
+        <a class="outline-button" href="#/premium?feature=revision&source=${encodeURIComponent(`deck:${deck.id}`)}">Revision sheet${hasFeature('revision') ? '' : ' · Student Pass'}</a>
         <button class="ghost-button" type="button" id="delete-deck">Delete study set</button>
       </div>
     </article>
@@ -672,7 +677,7 @@ export function bindOffline(view) {
   view.querySelector('#sync-now')?.addEventListener('click', async () => {
     const syncStatus = view.querySelector('#sync-status');
     syncStatus.textContent = 'Syncing…';
-    const ok = await syncProgress();
+    const ok = await syncProgress({ pull: true });
     syncStatus.textContent = ok ? 'Your progress is saved to your account.' : (getSyncStatus().error || 'You are offline. Progress remains saved on this device.');
   });
 }

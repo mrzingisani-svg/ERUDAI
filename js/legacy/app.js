@@ -1,6 +1,8 @@
+import { refreshPlan } from '../services/plans.js';
+import { renderAd } from '../features/plans.js';
 import { APP_CONFIG } from '../core/config.js';
 import { readHashRoute, writeHashRoute } from '../core/router.js';
-import { loadLearnerState, getSnapshot, subscribe, setTheme, setEyeCare, updateProgress, syncProgress, getSyncStatus } from '../services/progress.js';
+import { loadLearnerState, getSnapshot, subscribe, setTheme, setEyeCare, updateProgress, syncProgress, getSyncStatus, rememberRoute, retryPendingSync } from '../services/progress.js';
 import { renderNav, renderPage } from '../features/pages.js';
 import { toggleNavigation, closeNavigation, syncNavigationMode } from '../components/navigation.js';
 import { notify } from '../components/notifications.js';
@@ -35,7 +37,7 @@ const ROUTE_LABELS = {
   practice: 'Practice', curriculum: 'Curriculum', assessments: 'Assessments', careers: 'Careers',
   simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
   resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',
-  goals: 'Goals', plan: 'Plan', profile: 'My profile'
+  goals: 'Goals', plan: 'Plan', profile: 'My profile', offline: 'Offline study', premium: 'Extra study tools', plans: 'Plans'
 };
 
 function paintLite() {
@@ -48,11 +50,14 @@ function paintLite() {
   const chip = document.getElementById('learner-chip');
   const learner = getLearner();
   if (chip) chip.textContent = learner ? `${learner.name.split(' ')[0]} · Gr ${learner.grade}` : 'Learner';
+  const lite = isLiteMode();
+  navigator.serviceWorker?.controller?.postMessage({ type: 'SET_LOW_DATA', enabled: Boolean(lite && navigator.onLine !== false) });
+  renderAd(currentRoute());
   const banner = document.getElementById('connection-banner');
   if (!banner) return;
   if (navigator.onLine === false) {
     banner.hidden = false;
-    banner.textContent = 'You are offline. Saved lessons, quizzes, checklists and lite labs still work on this device.';
+    banner.innerHTML = 'You are offline. Your saved study tools still work. <a href="#/offline">Open offline study</a>';
   } else if (on) {
     banner.hidden = false;
     banner.textContent = 'Lite mode is on. Live tutor, Wikipedia and 3D labs stay paused so studying uses less data.';
@@ -71,7 +76,7 @@ function showRoute() {
   renderNav(route);
   renderPage(route, view);
   window.scrollTo(0, 0);
-  if (getSnapshot().progress.lastRoute !== route) updateProgress(progress => { progress.lastRoute = route; });
+  rememberRoute(route);
   closeNavigation();
   if (document.body.dataset.routed === 'true') document.getElementById('main')?.focus({ preventScroll: true });
   document.body.dataset.routed = 'true';
@@ -119,9 +124,10 @@ export function startApp() {
     notify(isLiteMode() ? 'Lite mode is on. Saved study tools stay available.' : 'Lite mode is off.');
     showRoute();
   });
-  window.addEventListener('online', async () => {
+  const reconnect = async (announce = false) => {
     paintLite();
-    const ok = getSyncStatus().pending ? await syncProgress() : true;
+    const ok = await syncProgress({ pull: true });
+    await refreshPlan();
     const settings = getSnapshot().progress.learning.onboarding;
     const learner = getLearner();
     if (ok && learner && settings.pendingGrade) {
@@ -133,15 +139,38 @@ export function startApp() {
         // Keep the pending grade for the next connection.
       }
     }
-    notify(ok ? 'Connection restored. Progress synced.' : 'Connection restored.');
-  });
+    if (announce) notify(ok ? 'Connection restored. Progress synced.' : 'Connection restored. Progress will sync shortly.');
+  };
+  window.addEventListener('online', () => { reconnect(true); });
   window.addEventListener('offline', () => { paintLite(); notify('You are offline. Saved lessons still work.'); });
   window.addEventListener('erudai-storage-error', () => notify('This device could not save your progress. Delete a study set to free up space.'));
-  const retry = () => {
-    if (navigator.onLine !== false && getSyncStatus().pending) syncProgress();
-  };
-  window.setInterval(retry, 30000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') retry();
+  window.addEventListener('erudai-lite-changed', paintLite);
+  window.addEventListener('erudai-plan-changed', () => {
+    renderAd(currentRoute());
+    // The plans page updates itself after switching.
+    if (currentRoute() !== 'plans') showRoute();
   });
+  window.addEventListener('erudai-progress-merged', () => {
+    // Refresh read-only summaries without interrupting an active lesson or form.
+    if (['overview', 'progress', 'xp', 'plan'].includes(currentRoute())) {
+      const active = document.activeElement;
+      if (!active || !['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+        const y = window.scrollY;
+        showRoute();
+        window.scrollTo(0, y);
+      }
+    }
+  });
+  window.setInterval(() => { retryPendingSync(); }, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+      if (getSyncStatus().pending) syncProgress();
+      else if (!isLiteMode()) reconnect(false);
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (getSyncStatus().pending && navigator.onLine !== false) syncProgress();
+  });
+  navigator.serviceWorker?.addEventListener('controllerchange', paintLite);
+  refreshPlan();
 }
