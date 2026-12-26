@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.5.0';
+const CACHE = 'erudai-shell-v2.6.0';
 const SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const SHELL = [
   './css/themes.css',
   './css/responsive.css',
   './css/legacy.css',
+  './css/study.css',
   './assets/branding/favicon.svg',
   './assets/branding/erudai-symbol.svg',
   './js/app.js',
@@ -47,15 +48,51 @@ const SHELL = [
   './js/features/auth-gate.js',
   './js/features/pages.js',
   './js/features/sim-runtime.js',
-  './assets/vendor/three.module.min.js'
+  './js/data/modules.js',
+  './js/services/learning.js',
+  './js/services/generate.js',
+  './js/services/files.js',
+  './js/features/study.js',
+  './js/features/study-ui.js',
+  './js/features/guided-tutor.js'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' })));
+    // Keep previously downloaded optional tools, such as the PDF reader.
+    for (const key of await caches.keys()) {
+      if (key === CACHE) continue;
+      const old = await caches.open(key);
+      for (const request of await old.keys()) {
+        if (new URL(request.url).pathname.includes('/assets/vendor/')) {
+          const response = await old.match(request);
+          if (response) await cache.put(request, response);
+        }
+      }
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'SAVE_OFFLINE') return;
+  const port = event.ports?.[0];
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE);
+      const optional = ['./assets/vendor/pdfjs/pdf.min.mjs', './assets/vendor/pdfjs/pdf.worker.min.mjs'];
+      await cache.addAll([...SHELL, ...optional]);
+      port?.postMessage({ ok: true });
+    } catch {
+      port?.postMessage({ ok: false });
+    }
+  })());
 });
 
 self.addEventListener('fetch', event => {
@@ -65,16 +102,25 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    try {
-      const fresh = await fetch(request);
-      const cache = await caches.open(CACHE);
-      cache.put(request, fresh.clone());
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request, { ignoreSearch: true });
+    const network = fetch(request).then(async fresh => {
+      if (fresh.ok) await cache.put(request, fresh.clone());
       return fresh;
+    });
+    if (cached) {
+      event.waitUntil(network.catch(() => {}));
+      // Use saved files if a weak connection takes too long.
+      return Promise.race([
+        network.then(fresh => fresh.ok ? fresh : cached).catch(() => cached),
+        new Promise(resolve => setTimeout(() => resolve(cached), 3500))
+      ]);
+    }
+    try {
+      return await network;
     } catch {
-      if (cached) return cached;
-      if (request.mode === 'navigate') return caches.match('./index.html');
-      throw new Error('Offline');
+      if (request.mode === 'navigate') return cache.match('./index.html');
+      return new Response('Offline', { status: 503, statusText: 'Offline' });
     }
   })());
 });

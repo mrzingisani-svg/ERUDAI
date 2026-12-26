@@ -188,3 +188,22 @@ export async function askTutor(question, { signal, mode = 'explain' } = {}) {
 }
 
 export { safeEval };
+
+export async function askLocalExplanation(question) {
+  const query = cleanLearnerText(question, 240);
+  try {
+    const value = safeEval(query);
+    return `${query} = ${Number(value.toPrecision(10))}`;
+  } catch {
+    // Continue with saved solvers.
+  }
+  const linear = parseLinear(query);
+  if (linear) return linear.text;
+  const quadratic = parseQuadratic(query);
+  if (quadratic) return quadratic.text;
+  const dict = lookupDictionary(query);
+  if (dict) return `${dict.term}: ${dict.definition}`;
+  const kb = lookupKb(query);
+  if (kb) return `${kb.summary} ${kb.body}`;
+  return 'A full explanation is not available offline for this question. Check your saved lessons or notes, then try again when you are connected.';
+}

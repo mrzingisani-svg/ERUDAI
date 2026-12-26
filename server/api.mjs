@@ -188,7 +188,7 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
       }
 
       if (request.method === 'PUT' && url.pathname === '/api/progress') {
-        const body = await readBody(request, 100_000);
+        const body = await readBody(request, 500_000);
         if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Send a progress object.'), { status: 400 });
         const payload = JSON.stringify({
           progress: body.progress && typeof body.progress === 'object' ? body.progress : null,

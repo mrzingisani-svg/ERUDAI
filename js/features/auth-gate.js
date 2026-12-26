@@ -22,7 +22,7 @@ export function mountAuthGate(onReady) {
         <label>Username <input id="login-username" maxlength="32" required autocomplete="username"></label>
         <label>Password <input id="login-password" type="password" maxlength="72" required autocomplete="current-password"></label>
         <button class="primary-button" type="submit">Sign in</button>
-        <button class="outline-button" id="show-register" type="button">Create an account</button>
+        <button class="outline-button" id="show-register" type="button">Start learning for free</button>
         <p id="auth-status" role="status">${message}</p>
       </form>`;
     gate.querySelector('#show-register').addEventListener('click', () => showRegister());
@@ -45,8 +45,8 @@ export function mountAuthGate(onReady) {
     gate.innerHTML = `
       <form class="auth-card stack" id="register-form">
         ${authLogo()}
-        <p class="hero-kicker">New learner</p>
-        <h1>Create your ErudAI account</h1>
+        <p class="hero-kicker">Free to start</p>
+        <h1>Create your free ErudAI account</h1>
         <p>Choose a username and password. Your name, grade and progress stay with this account.</p>
         <label>Full name <input id="register-name" maxlength="80" required autocomplete="name"></label>
         <label>Username <input id="register-username" maxlength="32" required autocomplete="username"></label>
@@ -58,9 +58,14 @@ export function mountAuthGate(onReady) {
             <option value="12">Grade 12</option>
           </select>
         </label>
-        <label>School, optional <input id="register-school" maxlength="80"></label>
-        <label>Province, optional <input id="register-province" maxlength="40"></label>
-        <button class="primary-button" type="submit">Create account</button>
+        <details>
+          <summary>Optional details</summary>
+          <div class="stack">
+            <label>School, optional <input id="register-school" maxlength="80"></label>
+            <label>Province, optional <input id="register-province" maxlength="40"></label>
+          </div>
+        </details>
+        <button class="primary-button" type="submit">Create free account</button>
         <button class="outline-button" id="show-login" type="button">I already have an account</button>
         <p id="auth-status" role="status"></p>
       </form>`;
@@ -78,6 +83,7 @@ export function mountAuthGate(onReady) {
           province: gate.querySelector('#register-province').value
         });
         gate.hidden = true;
+        history.replaceState(null, '', '#/welcome');
         onReady();
       } catch (error) {
         status.textContent = error.message;

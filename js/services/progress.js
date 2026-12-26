@@ -3,7 +3,8 @@ import { readJson, writeJson, readText, writeText, hasLegacyLearnerData } from '
 import { isPlainObject } from '../shared/validation.js';
 import { achievementRules } from '../data/achievements.js';
 import { api } from './api.js';
-import { getLearner, isOfflineSession } from './learner.js';
+import { getLearner, isOfflineSession, restoreSession } from './learner.js';
+import { defaultLearning, normaliseLearning, recordDay, learningBadges, dayKey } from './learning.js';
 
 const defaultProgress = () => ({
   version: 1,
@@ -20,6 +21,7 @@ const defaultProgress = () => ({
   goals: [],
   plan: [],
   practice: {},
+  learning: defaultLearning(),
   lastRoute: 'overview',
   lastCourseId: ''
 });
@@ -64,8 +66,24 @@ function asProgress(value) {
     careers: Array.isArray(value.careers) ? value.careers : [],
     goals: Array.isArray(value.goals) ? value.goals : [],
     plan: Array.isArray(value.plan) ? value.plan : [],
-    practice: isPlainObject(value.practice) ? value.practice : {}
+    practice: isPlainObject(value.practice) ? value.practice : {},
+    learning: normaliseLearning(value.learning ?? learningFromEvents(value.events))
   };
+}
+
+function learningFromEvents(events) {
+  const learning = defaultLearning();
+  if (!Array.isArray(events)) return learning;
+  for (const event of events) {
+    const date = new Date(event?.at);
+    if (Number.isNaN(date.getTime())) continue;
+    const key = dayKey(date);
+    const day = learning.days[key] || { xp: 0, activities: 0 };
+    day.xp += Number(event.points) || 0;
+    day.activities += 1;
+    learning.days[key] = day;
+  }
+  return learning;
 }
 
 function asEngagement(value) {
@@ -85,6 +103,7 @@ function badgeIds(progress, engagement) {
   if (Object.values(progress.quizzes).some(score => score?.passed)) ids.add('scholar');
   if (progress.labs.length) ids.add('lab-hand');
   if (progress.goals.length || progress.plan.length) ids.add('planner');
+  for (const id of learningBadges(progress)) ids.add(id);
   return [...ids];
 }
 
@@ -106,20 +125,84 @@ function engagementKey() {
 
 function persistLocal() {
   progress.badges = badgeIds(progress, engagement);
-  writeJson(progressKey(), progress);
+  const saved = writeJson(progressKey(), progress);
   writeJson(engagementKey(), engagement);
+  if (!saved && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('erudai-storage-error'));
+  }
   listeners.forEach(listener => listener(getSnapshot()));
 }
 
-function scheduleSync() {
-  if (hydrating || isOfflineSession() || !getLearner()?.id || navigator.onLine === false) return;
+let syncing = null;
+let syncError = '';
+
+function pendingKey(id = getLearner()?.id) {
+  return `erudaiPending:${id}`;
+}
+
+function markPending() {
+  const id = getLearner()?.id;
+  if (!id) return;
+  const revision = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  writeText(pendingKey(id), revision);
+}
+
+export function getSyncStatus() {
+  const id = getLearner()?.id;
+  return {
+    pending: Boolean(id && readText(pendingKey(id), '')),
+    error: syncError
+  };
+}
+
+function notifyListeners() {
+  listeners.forEach(listener => listener(getSnapshot()));
+}
+
+export async function syncProgress() {
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    api('/api/progress', {
-      method: 'PUT',
-      body: { progress, engagement }
-    }).catch(() => {});
-  }, 400);
+  if (syncing) {
+    await syncing;
+    if (!getSyncStatus().pending) return true;
+  }
+  if (hydrating || !getLearner()?.id || navigator.onLine === false) return false;
+  const id = getLearner().id;
+  syncing = (async () => {
+    try {
+      if (isOfflineSession()) {
+        const learner = await restoreSession();
+        if (!learner || learner.id !== id) return false;
+      }
+      const revision = readText(pendingKey(id), '');
+      await api('/api/progress', { method: 'PUT', body: { progress, engagement } });
+      if (readText(pendingKey(id), '') === revision) localStorage.removeItem(pendingKey(id));
+      syncError = '';
+      return true;
+    } catch (error) {
+      syncError = error.status === 401
+        ? 'Sign in again to sync your saved progress.'
+        : error.status === 413
+          ? 'Your saved study sets are too large to sync. Delete a study set you no longer need.'
+          : 'Progress is saved on this device and will sync when the connection returns.';
+      return false;
+    } finally {
+      syncing = null;
+      notifyListeners();
+    }
+  })();
+  const result = await syncing;
+  if (result && getLearner()?.id === id && getSyncStatus().pending) {
+    syncTimer = setTimeout(() => { syncProgress(); }, 400);
+  }
+  return result;
+}
+
+function scheduleSync() {
+  if (hydrating || !getLearner()?.id) return;
+  markPending();
+  if (navigator.onLine === false) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { syncProgress(); }, 400);
 }
 
 function persist() {
@@ -141,6 +224,13 @@ export async function hydrateProgressFromServer() {
   if (isOfflineSession() || !getLearner()?.id) return getSnapshot();
   hydrating = true;
   try {
+    if (getSyncStatus().pending) {
+      const id = getLearner().id;
+      const revision = readText(pendingKey(id), '');
+      await api('/api/progress', { method: 'PUT', body: { progress, engagement } });
+      if (readText(pendingKey(id), '') === revision) localStorage.removeItem(pendingKey(id));
+      return getSnapshot();
+    }
     const remote = await api('/api/progress');
     if (remote.progress) {
       progress = asProgress(remote.progress);
@@ -176,6 +266,19 @@ export function award(ruleId, detail = '') {
   if (!rule) return getSnapshot();
   progress.xp += rule.points;
   progress.events.push({ at: new Date().toISOString(), ruleId, points: rule.points, detail });
+  progress.events = progress.events.slice(-80);
+  recordDay(progress, rule.points);
+  persist();
+  return getSnapshot();
+}
+
+export function recordActivity(points = 0, ruleId = 'study') {
+  if (points > 0) {
+    progress.xp += points;
+    progress.events.push({ at: new Date().toISOString(), ruleId, points, detail: '' });
+    progress.events = progress.events.slice(-80);
+  }
+  recordDay(progress, points);
   persist();
   return getSnapshot();
 }

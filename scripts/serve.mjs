@@ -1,4 +1,6 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -35,6 +37,24 @@ function safeFile(urlPath) {
   return file;
 }
 
+const compressedFiles = new Map();
+
+function fileMetadata(file) {
+  const stat = statSync(file);
+  const key = `${stat.mtimeMs}-${stat.size}`;
+  let entry = compressedFiles.get(file);
+  if (!entry || entry.key !== key) {
+    const data = readFileSync(file);
+    entry = {
+      key,
+      etag: `"${createHash('sha1').update(data).digest('base64url')}"`,
+      gzip: null
+    };
+    compressedFiles.set(file, entry);
+  }
+  return entry;
+}
+
 export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch } = {}) {
   const db = openDatabase(dbPath);
   const handleApi = createApi(db, tutorFetch ? { tutorFetch } : {});
@@ -54,14 +74,32 @@ export function startServer({ port = Number(process.env.PORT || 4173), dbPath, t
       response.end('Not found');
       return;
     }
-    response.writeHead(200, {
-      'Content-Type': types[extname(file)] || 'application/octet-stream',
+    const extension = extname(file);
+    const compressible = ['.css', '.html', '.js', '.mjs', '.json', '.svg', '.txt', '.webmanifest', '.map'].includes(extension);
+    const metadata = compressible ? fileMetadata(file) : null;
+    const headers = {
+      'Content-Type': types[extension] || 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'X-Frame-Options': 'DENY',
-      'Cache-Control': file.endsWith('index.html') || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=300',
-      ...(file.endsWith('sw.js') ? { 'Service-Worker-Allowed': '/' } : {})
-    });
+      'Cache-Control': 'no-cache',
+      ...(file.endsWith('sw.js') ? { 'Service-Worker-Allowed': '/' } : {}),
+      ...(metadata ? { ETag: metadata.etag, Vary: 'Accept-Encoding' } : {})
+    };
+    if (metadata && request.headers['if-none-match'] === metadata.etag) {
+      response.writeHead(304, headers);
+      response.end();
+      return;
+    }
+    const acceptsGzip = /(?:^|,)\s*gzip\s*(?:,|;|$)/i.test(request.headers['accept-encoding'] || '')
+      && !/gzip\s*;\s*q=0(?:\.0*)?\s*(?:,|$)/i.test(request.headers['accept-encoding'] || '');
+    if (metadata && acceptsGzip) {
+      if (!metadata.gzip) metadata.gzip = gzipSync(readFileSync(file));
+      response.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': metadata.gzip.length });
+      response.end(request.method === 'HEAD' ? undefined : metadata.gzip);
+      return;
+    }
+    response.writeHead(200, headers);
     if (request.method === 'HEAD') {
       response.end();
       return;

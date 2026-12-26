@@ -14,5 +14,6 @@ export function readHashRoute(allowed, fallback = 'overview') {
 
 export function writeHashRoute(route) {
   const next = `#/${route}`;
+  if (location.hash.startsWith(`${next}?`)) return;
   if (location.hash !== next) history.replaceState(null, '', next);
 }

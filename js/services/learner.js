@@ -47,7 +47,7 @@ export async function restoreSession() {
       return null;
     }
     const cached = asProfile(readJson(CACHE_KEY, null));
-    if (cached && navigator.onLine === false) {
+    if (cached && (!error.status || error.status >= 500)) {
       current = cached;
       offline = true;
       return cached;
