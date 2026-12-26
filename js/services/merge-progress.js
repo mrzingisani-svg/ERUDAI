@@ -92,6 +92,10 @@ export function mergeProgress(base, local, remote) {
       return clone(lv === undefined ? rv : lv);
     }
 
+    if (/^progress\.learning\.reviews\.[^.]+$/.test(p) && isObject(lv) && isObject(rv)) {
+      return clone(timestamp(lv) >= timestamp(rv) ? lv : rv);
+    }
+
     if (isObject(lv) && isObject(rv)) {
       const bo = isObject(bv) ? bv : {};
       const result = {};

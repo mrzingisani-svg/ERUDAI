@@ -89,6 +89,11 @@ self.addEventListener('activate', event => {
 
 const PDF_FILES = ['./assets/vendor/pdfjs/pdf.min.mjs', './assets/vendor/pdfjs/pdf.worker.min.mjs'];
 let lowData = false;
+let unavailableUntil = 0;
+const lowEndDevice = Boolean(
+  (self.navigator.deviceMemory && self.navigator.deviceMemory <= 2)
+  || (self.navigator.hardwareConcurrency && self.navigator.hardwareConcurrency <= 2)
+);
 
 self.addEventListener('message', event => {
   const type = event.data?.type;
@@ -150,19 +155,29 @@ self.addEventListener('fetch', event => {
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached && self.navigator.onLine === false) return cached;
     await loadSettings();
-    if (cached && lowData) return cached;
+    if (cached && (lowData || lowEndDevice || Date.now() < unavailableUntil)) return cached;
 
     const network = fetch(request).then(async fresh => {
+      unavailableUntil = 0;
       if (fresh.ok) await cache.put(request, fresh.clone());
       return fresh;
+    }).catch(error => {
+      unavailableUntil = Date.now() + 5000;
+      throw error;
     });
     if (cached) {
       event.waitUntil(network.catch(() => {}));
       // Use saved files if a weak connection takes too long.
+      let timer;
       return Promise.race([
         network.then(fresh => fresh.ok ? fresh : cached).catch(() => cached),
-        new Promise(resolve => setTimeout(() => resolve(cached), 2000))
-      ]);
+        new Promise(resolve => {
+          timer = setTimeout(() => {
+            unavailableUntil = Date.now() + 5000;
+            resolve(cached);
+          }, 2000);
+        })
+      ]).finally(() => clearTimeout(timer));
     }
     try {
       return await network;

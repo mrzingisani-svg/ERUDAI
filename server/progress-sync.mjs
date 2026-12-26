@@ -20,7 +20,7 @@ function remember(db, learnerId, revision, payload) {
   `).run(learnerId, revision, payload);
   db.prepare(`
     DELETE FROM progress_history WHERE learner_id = ? AND rowid NOT IN (
-      SELECT rowid FROM progress_history WHERE learner_id = ? ORDER BY rowid DESC LIMIT 12
+      SELECT rowid FROM progress_history WHERE learner_id = ? ORDER BY rowid DESC LIMIT 40
     )
   `).run(learnerId, learnerId);
 }
@@ -74,7 +74,7 @@ export function writeProgress(db, learnerId, body) {
       `).run(learnerId, sync.mutationId.slice(0, 100), JSON.stringify(incoming));
       db.prepare(`
         DELETE FROM progress_mutations WHERE learner_id = ? AND rowid NOT IN (
-          SELECT rowid FROM progress_mutations WHERE learner_id = ? ORDER BY rowid DESC LIMIT 12
+          SELECT rowid FROM progress_mutations WHERE learner_id = ? ORDER BY rowid DESC LIMIT 40
         )
       `).run(learnerId, learnerId);
     }
