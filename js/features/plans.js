@@ -3,7 +3,7 @@ import { plans, requiredPlan } from '../data/plans.js';
 import { currentPlan, currentPlanStatus, refreshPlan, switchPlan, hasFeature } from '../services/plans.js';
 import { getSnapshot } from '../services/progress.js';
 import { header } from './study-ui.js';
-import { isOffline } from '../services/learner.js';
+import { isOffline, getLearner } from '../services/learner.js';
 
 export function lockedMarkup(feature, title) {
   const required = requiredPlan(feature);
@@ -88,7 +88,7 @@ export function renderAd(route) {
   const slot = document.getElementById('ad-slot');
   if (!slot) return;
   const allowed = ['overview', 'knowledge', 'academy', 'careers', 'resources', 'progress'].includes(route);
-  if (!allowed || !currentPlan().ads || isOffline()) {
+  if (!allowed || !currentPlan().ads || isOffline() || getLearner()?.role === 'parent') {
     slot.hidden = true;
     slot.innerHTML = '';
     return;

@@ -16,16 +16,18 @@ export function mountAuthGate(onReady) {
     gate.innerHTML = `
       <form class="auth-card stack" id="login-form">
         ${authLogo()}
-        <p class="hero-kicker">Learner sign-in</p>
+        <p class="hero-kicker">Learner and parent sign-in</p>
         <h1>Sign in to your ErudAI account</h1>
         <p>Your account and study progress are saved on the ErudAI server.</p>
         <label>Username <input id="login-username" maxlength="32" required autocomplete="username"></label>
         <label>Password <input id="login-password" type="password" maxlength="72" required autocomplete="current-password"></label>
         <button class="primary-button" type="submit">Sign in</button>
         <button class="outline-button" id="show-register" type="button">Start learning for free</button>
+        <button class="ghost-button" id="show-parent-register" type="button">Create a parent account</button>
         <p id="auth-status" role="status">${message}</p>
       </form>`;
     gate.querySelector('#show-register').addEventListener('click', () => showRegister());
+    gate.querySelector('#show-parent-register').addEventListener('click', () => showRegister(true));
     gate.querySelector('#login-form').addEventListener('submit', async event => {
       event.preventDefault();
       const status = gate.querySelector('#auth-status');
@@ -41,17 +43,17 @@ export function mountAuthGate(onReady) {
       }
     });
   };
-  const showRegister = () => {
+  const showRegister = (isParent = false) => {
     gate.innerHTML = `
       <form class="auth-card stack" id="register-form">
         ${authLogo()}
         <p class="hero-kicker">Free to start</p>
-        <h1>Create your free ErudAI account</h1>
-        <p>Choose a username and password. Your name, grade and progress stay with this account.</p>
+        <h1>${isParent ? 'Create a parent account' : 'Create your free ErudAI account'}</h1>
+        <p>${isParent ? 'Use your own account to follow a learner who invites you.' : 'Choose a username and password. Your name, grade and progress stay with this account.'}</p>
         <label>Full name <input id="register-name" maxlength="80" required autocomplete="name"></label>
         <label>Username <input id="register-username" maxlength="32" required autocomplete="username"></label>
         <label>Password <input id="register-password" type="password" minlength="8" maxlength="72" required autocomplete="new-password"></label>
-        <label>Grade
+        ${isParent ? '' : `<label>Grade
           <select id="register-grade" required>
             <option value="10">Grade 10</option>
             <option value="11">Grade 11</option>
@@ -64,7 +66,7 @@ export function mountAuthGate(onReady) {
             <label>School, optional <input id="register-school" maxlength="80"></label>
             <label>Province, optional <input id="register-province" maxlength="40"></label>
           </div>
-        </details>
+        </details>`}
         <button class="primary-button" type="submit">Create free account</button>
         <button class="outline-button" id="show-login" type="button">I already have an account</button>
         <p id="auth-status" role="status"></p>
@@ -78,12 +80,13 @@ export function mountAuthGate(onReady) {
           name: gate.querySelector('#register-name').value,
           username: gate.querySelector('#register-username').value,
           password: gate.querySelector('#register-password').value,
-          grade: gate.querySelector('#register-grade').value,
-          school: gate.querySelector('#register-school').value,
-          province: gate.querySelector('#register-province').value
+          grade: isParent ? '' : gate.querySelector('#register-grade').value,
+          school: isParent ? '' : gate.querySelector('#register-school').value,
+          province: isParent ? '' : gate.querySelector('#register-province').value,
+          ...(isParent ? { role: 'parent' } : {})
         });
         gate.hidden = true;
-        history.replaceState(null, '', '#/welcome');
+        history.replaceState(null, '', isParent ? '#/family' : '#/welcome');
         onReady();
       } catch (error) {
         status.textContent = error.message;

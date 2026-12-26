@@ -37,7 +37,8 @@ const ROUTE_LABELS = {
   practice: 'Practice', curriculum: 'Curriculum', assessments: 'Assessments', careers: 'Careers',
   simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
   resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',
-  goals: 'Goals', plan: 'Plan', profile: 'My profile', offline: 'Offline study', premium: 'Extra study tools', plans: 'Plans'
+  goals: 'Goals', plan: 'Plan', profile: 'My profile', offline: 'Offline study', premium: 'Extra study tools', plans: 'Plans',
+  family: 'Family sharing', rooms: 'Study rooms', certificates: 'Certificates'
 };
 
 function paintLite() {
@@ -49,7 +50,7 @@ function paintLite() {
   }
   const chip = document.getElementById('learner-chip');
   const learner = getLearner();
-  if (chip) chip.textContent = learner ? `${learner.name.split(' ')[0]} · Gr ${learner.grade}` : 'Learner';
+  if (chip) chip.textContent = learner ? `${learner.name.split(' ')[0]} · ${learner.role === 'parent' ? 'Parent' : `Gr ${learner.grade}`}` : 'Learner';
   const lite = isLiteMode();
   navigator.serviceWorker?.controller?.postMessage({ type: 'SET_LOW_DATA', enabled: Boolean(lite && navigator.onLine !== false) });
   renderAd(currentRoute());
@@ -72,7 +73,10 @@ function showRoute() {
   writeHashRoute(route);
   const view = document.getElementById('view');
   const label = document.getElementById('route-label');
-  if (label) label.textContent = ROUTE_LABELS[route] || 'Overview';
+  if (label) {
+    label.textContent = getLearner()?.role === 'parent' && ['overview', 'welcome', 'family'].includes(route)
+      ? 'Parent dashboard' : ROUTE_LABELS[route] || 'Overview';
+  }
   renderNav(route);
   renderPage(route, view);
   window.scrollTo(0, 0);

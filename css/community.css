@@ -1,0 +1,61 @@
+.community { display: grid; gap: 0; min-width: 0; overflow-wrap: anywhere; }
+.community > * { min-width: 0; }
+.community .stack > *, .community .grid-2 > *, .community .card-grid > * { min-width: 0; }
+.community h2, .community h3, .community p { margin-top: 0; }
+.community h2, .community h3 { margin-bottom: 0; }
+.community p { margin-bottom: 0; }
+.community ul { padding-left: 20px; margin: 0; }
+.community-list, .community-messages { list-style: none; padding: 0 !important; display: grid; gap: 8px; }
+.community-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--erud-border); flex-wrap: wrap; }
+.community-list li > div { min-width: 0; flex: 1 1 140px; }
+.community-list .muted { font-size: .85rem; margin-top: 3px; }
+.community-inline { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+.community-inline > label { flex: 1 1 200px; min-width: 0; }
+.community-check { display: flex !important; align-items: flex-start; gap: 10px; font-weight: 500 !important; }
+.community-check input { margin-top: 4px; flex: none; }
+.community-code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; }
+.community-code-box { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--erud-border); border-radius: var(--erud-radius-sm); }
+.community-room { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.community-messages li { padding: 12px; border: 1px solid var(--erud-border); border-radius: var(--erud-radius-sm); display: grid; gap: 8px; }
+.community-messages li > p { white-space: pre-wrap; }
+.community-messages .muted { font-size: .8rem; }
+.community-program { align-content: start; }
+.community-program > :last-child { margin-top: auto; }
+.community-requirements { margin-top: 8px !important; display: grid; gap: 8px; }
+.community-requirements a { color: var(--erud-text); }
+.certificate-intro { margin-bottom: 4px; }
+.completion-certificate {
+  background: #fff; color: #111; text-align: center;
+  border: 8px double #111; outline: 1px solid #111; outline-offset: -15px;
+  padding: 48px 36px; margin-top: 8px; display: grid; gap: 16px;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.completion-certificate h2 { color: #111; font-size: clamp(1.6rem, 4vw, 2.5rem); }
+.completion-certificate h3 { color: #111; font-size: clamp(1.3rem, 3vw, 1.9rem); }
+.completion-certificate .certificate-brand { font-family: inherit; font-size: 1.2rem; letter-spacing: .16em; text-transform: uppercase; }
+.completion-certificate .certificate-name { font-size: clamp(1.8rem, 5vw, 3rem); font-style: italic; }
+.certificate-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px 40px; margin-top: 12px; }
+.completion-certificate .certificate-notice { border-top: 1px solid #111; padding-top: 16px; font: .9rem/1.5 Arial, sans-serif; }
+.parent-mobile-nav { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+#family-status:empty, #rooms-status:empty, #room-status:empty, #certificate-status:empty { display: none; }
+#family-status, #rooms-status, #room-status, #certificate-status { margin: 12px 0 0; }
+
+@media (min-width: 701px) {
+  .community-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .community-room { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .community-inline { display: grid; }
+  .completion-certificate { padding: 32px 20px; border-width: 5px; }
+}
+@media print {
+  body.printing-certificate * { visibility: hidden !important; }
+  body.printing-certificate #completion-certificate,
+  body.printing-certificate #completion-certificate * { visibility: visible !important; }
+  body.printing-certificate #completion-certificate {
+    position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0;
+    break-inside: avoid; print-color-adjust: exact;
+  }
+}
