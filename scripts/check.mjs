@@ -41,6 +41,8 @@ const required = [
   'server/auth.mjs',
   'server/api.mjs',
   'tests/api.test.js',
+  'js/data/practice.js',
+  'server/tutor.mjs',
 ];
 
 let failed = 0;
@@ -83,6 +85,8 @@ const checks = [
   ['account API', /\/api\/register/.test(serve) || /createApi/.test(serve)],
   ['service worker skips API cache', /\/api\//.test(worker)],
   ['tutor uses server proxy', /\/api\/tutor/.test(ai)],
+  ['free tutor fallback', /askLiveTutor/.test(existsSync(resolve(root, 'server/api.mjs')) ? readFileSync(resolve(root, 'server/api.mjs'), 'utf8') : '')],
+  ['practice route', /practice/.test(progress)],
 ];
 for (const [label, ok] of checks) {
   if (!ok) {

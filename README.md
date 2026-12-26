@@ -1,4 +1,4 @@
-# ErudAI v2.4.0
+# ErudAI v2.5.0
 
 **ErudAI — Where Intelligence Meets Education.** A study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
 
@@ -20,7 +20,8 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 - Overview, focus timer, XP and badges, saved to the signed-in account
 - Encyclopedia, flashcards, and Wikipedia when Lite mode is off
 - Academy courses, picture quizzes with instant feedback, and local certificates
-- Hybrid tutor: local solvers first, then a free live tutor through `/api/tutor` when Lite mode is off and the device is online
+- Practice with mastery stars, hints and worked solutions
+- Hybrid tutor: local solvers first, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
 - CAPS starter checklists for 14 subjects
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
 - Opportunities with NSFAS, Funza Lushaka, DSAC heritage bursary and DHET scholarship dates, each linked to an official source

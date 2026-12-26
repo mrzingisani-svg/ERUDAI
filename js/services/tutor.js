@@ -97,9 +97,21 @@ function lookupKb(query) {
   return encyclopedia.find(entry => needle.includes(entry.title.toLowerCase()) || entry.title.toLowerCase().includes(needle)) || null;
 }
 
-export async function askTutor(question, { signal } = {}) {
+export async function askTutor(question, { signal, mode = 'explain' } = {}) {
   const query = cleanLearnerText(question, 240);
   if (!query) return { title: 'Tutor', body: 'Type a question, an equation, or a unit conversion.', source: 'local' };
+  if (mode === 'hint') {
+    try {
+      const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode: 'hint' });
+      return {
+        title: live.mode === 'live' ? 'Hint' : 'Lite tutor',
+        body: live.answer,
+        source: live.mode === 'live' ? 'live-ai' : 'lite'
+      };
+    } catch (error) {
+      return { title: 'Local tutor', body: `${error.message} Try the practice page for a saved hint.`, source: 'local' };
+    }
+  }
 
   try {
     const value = safeEval(query);
@@ -160,7 +172,7 @@ export async function askTutor(question, { signal } = {}) {
   }
 
   try {
-    const live = await createAiService().ask(query, { signal, live: canUseNetwork() });
+    const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode });
     return {
       title: live.mode === 'live' ? 'Live tutor' : 'Lite tutor',
       body: live.answer,

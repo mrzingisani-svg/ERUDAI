@@ -1,6 +1,6 @@
 # ErudAI architecture
 
-**Live entry point (v2.4.0):** `index.html` is the product shell. `js/app.js` restores the server session or shows the account gate, then loads `js/legacy/app.js`.
+**Live entry point (v2.5.0):** `index.html` is the product shell. `js/app.js` restores the server session or shows the account gate, then loads `js/legacy/app.js`.
 
 ErudAI is an ES-module application served by a Node HTTP server. React is not used. `scripts/serve.mjs` serves the static app and the JSON API. Learner records live in SQLite through `node:sqlite`.
 
@@ -27,7 +27,7 @@ The session cookie identifies the learner. While the browser is online, the serv
 
 ## Live tutor
 
-Local solvers, the dictionary and the starter knowledge base run first. Other questions are posted to `/api/tutor` only when Lite mode is off, the learner is signed in, and the browser is online. The server then calls `https://text.pollinations.ai/`. No API key is stored in the page. Lite mode returns a local message instead of making that request.
+Local solvers, the dictionary and the starter knowledge base run first. Other questions are posted to `/api/tutor` only when Lite mode is off, the learner is signed in, and the browser is online. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode: "hint"` asks for a hint instead of the full answer. No API key is stored in the page. Lite mode returns a local message instead of making that request.
 
 ## Storage
 
@@ -37,4 +37,4 @@ Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `er
 
 ## Product routes
 
-`overview`, `knowledge`, `academy`, `tutor`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `profile`.
+`overview`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `profile`.

@@ -6,7 +6,8 @@ export const achievementRules = Object.freeze([
   { id: 'curriculum-check', points: 8, action: 'Tick a curriculum topic' },
   { id: 'course-complete', points: 40, action: 'Complete an Academy course' },
   { id: 'flashcard-review', points: 4, action: 'Review a flashcard' },
-  { id: 'goal-set', points: 6, action: 'Save a learning goal' }
+  { id: 'goal-set', points: 6, action: 'Save a learning goal' },
+  { id: 'practice-correct', points: 8, action: 'Answer a practice question correctly' }
 ]);
 
 export const badges = Object.freeze([

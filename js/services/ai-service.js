@@ -1,6 +1,6 @@
 export function createAiService({ endpoint = '/api/tutor' } = {}) {
   return {
-    async ask(prompt, { signal, live = true } = {}) {
+    async ask(prompt, { signal, live = true, mode = 'explain' } = {}) {
       const question = String(prompt ?? '').trim();
       if (!question) {
         return { mode: 'demo', answer: 'Ask a question to get a study explanation.' };
@@ -12,7 +12,7 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
         };
       }
       const timeout = new AbortController();
-      const timer = setTimeout(() => timeout.abort(), 20000);
+      const timer = setTimeout(() => timeout.abort(), 35000);
       const onAbort = () => timeout.abort();
       signal?.addEventListener('abort', onAbort, { once: true });
       let response;
@@ -22,7 +22,7 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
           credentials: 'same-origin',
           signal: timeout.signal,
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ question: question.slice(0, 1200) })
+          body: JSON.stringify({ question: question.slice(0, 1200), mode: mode === 'hint' ? 'hint' : 'explain' })
         });
       } catch (error) {
         if (error?.name === 'AbortError') throw new Error('The live tutor took too long. Try again, or use the local tools.');

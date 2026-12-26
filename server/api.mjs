@@ -1,4 +1,5 @@
 import { hashPassword, hashToken, createSessionToken, normaliseUsername, publicLearner, validPassword, validUsername, verifyPassword } from './auth.mjs';
+import { askLiveTutor } from './tutor.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -204,22 +205,10 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
       if (request.method === 'POST' && url.pathname === '/api/tutor') {
         const body = await readBody(request, 4_000);
         const question = cleanText(body.question, 1200);
+        const mode = body.mode === 'hint' ? 'hint' : 'explain';
         if (!question) throw Object.assign(new Error('Ask a question.'), { status: 400 });
-        const upstream = await tutorFetch('https://text.pollinations.ai/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'text/plain' },
-          body: JSON.stringify({
-            messages: [
-              { role: 'system', content: 'You are ErudAI Tutor for South African Grades 10 to 12. Explain clearly, show working, stay at school level, and do not invent NSFAS dates or official curriculum quotations.' },
-              { role: 'user', content: question }
-            ]
-          })
-        });
-        if (upstream.status === 402 || upstream.status === 429) throw Object.assign(new Error('The free tutor is busy. Try again later.'), { status: 503 });
-        if (!upstream.ok) throw Object.assign(new Error('The live tutor could not answer just now.'), { status: 502 });
-        const answer = (await upstream.text()).trim().slice(0, 4000);
-        if (!answer) throw Object.assign(new Error('The live tutor returned an empty answer.'), { status: 502 });
-        json(response, 200, { mode: 'live', answer });
+        const result = await askLiveTutor({ question, mode, tutorFetch });
+        json(response, 200, result);
         return true;
       }
 

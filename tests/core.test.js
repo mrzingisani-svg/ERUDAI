@@ -8,6 +8,7 @@ import { createAiService } from '../js/services/ai-service.js';
 import { convertUnits, describeStats } from '../js/services/tutor.js';
 import { opportunities } from '../js/data/opportunities.js';
 import { assessments } from '../js/data/assessments.js';
+import { practiceSets, normalisePracticeAnswer } from '../js/data/practice.js';
 
 test('route normalisation prevents unknown pages', () => {
   assert.equal(normaliseRoute('unknown', ['overview']), 'overview');
@@ -60,6 +61,17 @@ test('assessments include a picture for each question', () => {
   for (const assessment of assessments) {
     for (const question of assessment.questions) {
       assert.match(question.art, /<svg /);
+    }
+  }
+});
+
+test('practice sets include a worked solution and a checkable answer', () => {
+  assert.ok(practiceSets.length >= 2);
+  for (const set of practiceSets) {
+    for (const question of set.questions) {
+      assert.ok(question.hint);
+      assert.ok(question.solution);
+      assert.equal(normalisePracticeAnswer(` ${question.answer} `), normalisePracticeAnswer(question.answer));
     }
   }
 });

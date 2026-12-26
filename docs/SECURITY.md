@@ -24,7 +24,7 @@ Theme, eye care and Lite mode stay in `localStorage`. After sign-in, the browser
 
 ## Live tutor
 
-When Lite mode is off and the device is online, a signed-in question that the local tools cannot answer is posted to `/api/tutor`. The server calls the free Pollinations text endpoint. No API key is placed in the browser. The question leaves the learner's device and the ErudAI server. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip that request.
+When Lite mode is off and the device is online, a signed-in question that the local tools cannot answer is posted to `/api/tutor`. The server calls free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. No API key is placed in the browser. The question leaves the learner's device and the ErudAI server. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip that request.
 
 Tutor answers are assistive. They can be incomplete or wrong. Verify important claims against class notes, a textbook or a teacher.
 
