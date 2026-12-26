@@ -1,0 +1,233 @@
+import { hashPassword, hashToken, createSessionToken, normaliseUsername, publicLearner, validPassword, validUsername, verifyPassword } from './auth.mjs';
+
+const COOKIE = 'erudai_session';
+const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
+const loginAttempts = new Map();
+
+function json(response, status, body, headers = {}) {
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-Frame-Options': 'DENY',
+    'Cache-Control': 'no-store',
+    ...headers
+  });
+  response.end(JSON.stringify(body));
+}
+
+function readCookie(request, name) {
+  const raw = request.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const [key, ...rest] = part.trim().split('=');
+    if (key === name) return decodeURIComponent(rest.join('='));
+  }
+  return '';
+}
+
+function cookieHeader(token, maxAge) {
+  return `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+}
+
+function cleanText(value, max) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function cleanSubjects(value) {
+  const list = Array.isArray(value) ? value : String(value ?? '').split(',');
+  return list.map(item => cleanText(item, 40)).filter(Boolean).slice(0, 8);
+}
+
+async function readBody(request, limit = 100_000) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > limit) {
+      const error = new Error('Request is too large.');
+      error.status = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    const error = new Error('Send JSON.');
+    error.status = 400;
+    throw error;
+  }
+}
+
+function tooManyLogins(key) {
+  const now = Date.now();
+  const recent = (loginAttempts.get(key) || []).filter(time => now - time < 15 * 60 * 1000);
+  loginAttempts.set(key, recent);
+  return recent.length >= 8;
+}
+
+function noteLoginFailure(key) {
+  const recent = loginAttempts.get(key) || [];
+  recent.push(Date.now());
+  loginAttempts.set(key, recent);
+}
+
+function currentLearner(db, request) {
+  const token = readCookie(request, COOKIE);
+  if (!token) return null;
+  const session = db.prepare('SELECT learner_id, expires_at FROM sessions WHERE token_hash = ?').get(hashToken(token));
+  if (!session || session.expires_at < Date.now()) {
+    if (session) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+    return null;
+  }
+  return db.prepare('SELECT * FROM learners WHERE id = ?').get(session.learner_id) || null;
+}
+
+function startSession(db, learnerId) {
+  const token = createSessionToken();
+  db.prepare('INSERT INTO sessions (token_hash, learner_id, expires_at) VALUES (?, ?, ?)').run(hashToken(token), learnerId, Date.now() + SESSION_MS);
+  return token;
+}
+
+function sameOrigin(request) {
+  const origin = request.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === request.headers.host;
+  } catch {
+    return false;
+  }
+}
+
+export function createApi(db, { tutorFetch = fetch } = {}) {
+  return async function handleApi(request, response) {
+    const url = new URL(request.url, 'http://localhost');
+    if (!url.pathname.startsWith('/api/')) return false;
+    if (!sameOrigin(request)) {
+      json(response, 403, { error: 'This request was blocked.' });
+      return true;
+    }
+
+    try {
+      if (request.method === 'GET' && url.pathname === '/api/health') {
+        json(response, 200, { ok: true, service: 'erudai' });
+        return true;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/register') {
+        const body = await readBody(request, 8_000);
+        const username = normaliseUsername(body.username);
+        const name = cleanText(body.name, 80);
+        const grade = ['10', '11', '12'].includes(String(body.grade)) ? String(body.grade) : '';
+        if (!validUsername(username)) throw Object.assign(new Error('Use a username of 3 to 32 letters, numbers or underscores.'), { status: 400 });
+        if (!validPassword(body.password)) throw Object.assign(new Error('Use a password of at least 8 characters.'), { status: 400 });
+        if (!name || !grade) throw Object.assign(new Error('Enter your name and choose Grade 10, 11 or 12.'), { status: 400 });
+        const exists = db.prepare('SELECT id FROM learners WHERE username = ?').get(username);
+        if (exists) throw Object.assign(new Error('That username is already taken.'), { status: 409 });
+        const result = db.prepare(`
+          INSERT INTO learners (username, password_hash, name, grade, school, province, subjects, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(username, hashPassword(body.password), name, grade, cleanText(body.school, 80), cleanText(body.province, 40), JSON.stringify(cleanSubjects(body.subjects)), new Date().toISOString());
+        const learner = db.prepare('SELECT * FROM learners WHERE id = ?').get(result.lastInsertRowid);
+        const token = startSession(db, learner.id);
+        json(response, 201, { learner: publicLearner(learner) }, { 'Set-Cookie': cookieHeader(token, SESSION_MS / 1000) });
+        return true;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/login') {
+        const body = await readBody(request, 4_000);
+        const username = normaliseUsername(body.username);
+        const key = `${request.socket.remoteAddress}:${username}`;
+        if (tooManyLogins(key)) throw Object.assign(new Error('Too many sign-in attempts. Wait a few minutes.'), { status: 429 });
+        const learner = db.prepare('SELECT * FROM learners WHERE username = ?').get(username);
+        if (!learner || !verifyPassword(body.password, learner.password_hash)) {
+          noteLoginFailure(key);
+          throw Object.assign(new Error('Username or password is incorrect.'), { status: 401 });
+        }
+        const token = startSession(db, learner.id);
+        json(response, 200, { learner: publicLearner(learner) }, { 'Set-Cookie': cookieHeader(token, SESSION_MS / 1000) });
+        return true;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/logout') {
+        const token = readCookie(request, COOKIE);
+        if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+        json(response, 200, { ok: true }, { 'Set-Cookie': cookieHeader('', 0) });
+        return true;
+      }
+
+      const learner = currentLearner(db, request);
+      if (!learner) {
+        json(response, 401, { error: 'Sign in to continue.' });
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/me') {
+        json(response, 200, { learner: publicLearner(learner) });
+        return true;
+      }
+
+      if (request.method === 'PUT' && url.pathname === '/api/profile') {
+        const body = await readBody(request, 8_000);
+        const name = cleanText(body.name, 80);
+        const grade = ['10', '11', '12'].includes(String(body.grade)) ? String(body.grade) : '';
+        if (!name || !grade) throw Object.assign(new Error('Enter your name and choose Grade 10, 11 or 12.'), { status: 400 });
+        db.prepare('UPDATE learners SET name = ?, grade = ?, school = ?, province = ?, subjects = ? WHERE id = ?')
+          .run(name, grade, cleanText(body.school, 80), cleanText(body.province, 40), JSON.stringify(cleanSubjects(body.subjects)), learner.id);
+        const updated = db.prepare('SELECT * FROM learners WHERE id = ?').get(learner.id);
+        json(response, 200, { learner: publicLearner(updated) });
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/progress') {
+        const row = db.prepare('SELECT payload FROM progress WHERE learner_id = ?').get(learner.id);
+        json(response, 200, row ? JSON.parse(row.payload) : { progress: null, engagement: null });
+        return true;
+      }
+
+      if (request.method === 'PUT' && url.pathname === '/api/progress') {
+        const body = await readBody(request, 100_000);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Send a progress object.'), { status: 400 });
+        const payload = JSON.stringify({
+          progress: body.progress && typeof body.progress === 'object' ? body.progress : null,
+          engagement: body.engagement && typeof body.engagement === 'object' ? body.engagement : null
+        });
+        db.prepare(`
+          INSERT INTO progress (learner_id, payload, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT(learner_id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at
+        `).run(learner.id, payload, new Date().toISOString());
+        json(response, 200, { ok: true });
+        return true;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/tutor') {
+        const body = await readBody(request, 4_000);
+        const question = cleanText(body.question, 1200);
+        if (!question) throw Object.assign(new Error('Ask a question.'), { status: 400 });
+        const upstream = await tutorFetch('https://text.pollinations.ai/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/plain' },
+          body: JSON.stringify({
+            messages: [
+              { role: 'system', content: 'You are ErudAI Tutor for South African Grades 10 to 12. Explain clearly, show working, stay at school level, and do not invent NSFAS dates or official curriculum quotations.' },
+              { role: 'user', content: question }
+            ]
+          })
+        });
+        if (upstream.status === 402 || upstream.status === 429) throw Object.assign(new Error('The free tutor is busy. Try again later.'), { status: 503 });
+        if (!upstream.ok) throw Object.assign(new Error('The live tutor could not answer just now.'), { status: 502 });
+        const answer = (await upstream.text()).trim().slice(0, 4000);
+        if (!answer) throw Object.assign(new Error('The live tutor returned an empty answer.'), { status: 502 });
+        json(response, 200, { mode: 'live', answer });
+        return true;
+      }
+
+      json(response, 404, { error: 'Unknown API route.' });
+      return true;
+    } catch (error) {
+      json(response, error.status || 500, { error: error.status ? error.message : 'The server could not complete that request.' });
+      return true;
+    }
+  };
+}

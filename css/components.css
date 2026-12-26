@@ -184,29 +184,35 @@ input[type="radio"], input[type="checkbox"] {
 .auth-gate {
   min-height: 100vh;
   display: grid;
-  place-items: center;
-  padding: 16px;
+  align-items: start;
+  justify-items: center;
+  padding: 12px 16px;
   position: relative;
   z-index: 2;
   background: transparent;
+  overflow: auto;
 }
 .auth-gate[hidden] { display: none; }
 .auth-card {
   width: min(460px, 100%);
+  margin-block: auto;
   background: var(--erud-glass-strong);
   color: var(--erud-text);
   border: 1px solid var(--erud-border);
   border-radius: 1.4rem;
-  padding: 22px 24px;
+  padding: 16px 20px;
   box-shadow: var(--erud-shadow), inset 0 1px 0 var(--erud-highlight);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   animation: view-in .5s ease;
 }
-.auth-card.stack { gap: 8px; }
-.auth-logo { width: 56px; height: 56px; }
-.auth-logo .logo-svg { width: 56px; height: 56px; }
-.auth-card h1 { margin: 0; font-family: var(--erud-font-display); font-size: 1.7rem; line-height: 1.15; }
+.auth-card.stack { gap: 6px; }
+.auth-card p { margin: 0; }
+.auth-card label { gap: 4px; }
+.auth-card input, .auth-card select { padding: 8px 10px; }
+.auth-logo { width: 44px; height: 44px; }
+.auth-logo .logo-svg { width: 44px; height: 44px; }
+.auth-card h1 { margin: 0; font-family: var(--erud-font-display); font-size: 1.45rem; line-height: 1.15; }
 .connection-banner {
   margin: 0;
   padding: 10px 22px;

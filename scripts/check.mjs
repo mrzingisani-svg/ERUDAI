@@ -36,6 +36,11 @@ const required = [
   'js/services/lite.js',
   'js/data/opportunities.js',
   'js/features/auth-gate.js',
+  'js/services/api.js',
+  'server/db.mjs',
+  'server/auth.mjs',
+  'server/api.mjs',
+  'tests/api.test.js',
 ];
 
 let failed = 0;
@@ -60,6 +65,9 @@ const tutor = existsSync(resolve(root, 'js/services/tutor.js')) ? readFileSync(r
 const safeEval = existsSync(resolve(root, 'js/shared/safe-eval.js')) ? readFileSync(resolve(root, 'js/shared/safe-eval.js'), 'utf8') : '';
 const sims = existsSync(resolve(root, 'js/data/simulations.js')) ? readFileSync(resolve(root, 'js/data/simulations.js'), 'utf8') : '';
 const progress = existsSync(resolve(root, 'js/core/config.js')) ? readFileSync(resolve(root, 'js/core/config.js'), 'utf8') : '';
+const serve = existsSync(resolve(root, 'scripts/serve.mjs')) ? readFileSync(resolve(root, 'scripts/serve.mjs'), 'utf8') : '';
+const worker = existsSync(resolve(root, 'sw.js')) ? readFileSync(resolve(root, 'sw.js'), 'utf8') : '';
+const ai = existsSync(resolve(root, 'js/services/ai-service.js')) ? readFileSync(resolve(root, 'js/services/ai-service.js'), 'utf8') : '';
 
 const checks = [
   ['DOCTYPE', /<!DOCTYPE html>/i.test(index)],
@@ -72,6 +80,9 @@ const checks = [
   ['learner gate', /auth-gate/.test(index)],
   ['lite mode control', /lite-toggle/.test(index)],
   ['live tutor boundary', /createAiService/.test(tutor)],
+  ['account API', /\/api\/register/.test(serve) || /createApi/.test(serve)],
+  ['service worker skips API cache', /\/api\//.test(worker)],
+  ['tutor uses server proxy', /\/api\/tutor/.test(ai)],
 ];
 for (const [label, ok] of checks) {
   if (!ok) {

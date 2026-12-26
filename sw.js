@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.3.0';
+const CACHE = 'erudai-shell-v2.4.0';
 const SHELL = [
   './',
   './index.html',
@@ -26,6 +26,7 @@ const SHELL = [
   './js/shared/safe-eval.js',
   './js/shared/validation.js',
   './js/services/ai-service.js',
+  './js/services/api.js',
   './js/services/learner.js',
   './js/services/lite.js',
   './js/services/progress.js',
@@ -61,6 +62,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
   event.respondWith((async () => {
     const cached = await caches.match(request);
     try {

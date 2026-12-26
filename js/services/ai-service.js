@@ -1,11 +1,4 @@
-const SYSTEM_PROMPT = [
-  'You are ErudAI Tutor for South African Grades 10 to 12.',
-  'Explain clearly, show working for calculations, and stay within school level.',
-  'If you are unsure, say so. Tell the learner to check a textbook or teacher for important claims.',
-  'Do not invent NSFAS dates, marks, or official curriculum quotations.'
-].join(' ');
-
-export function createAiService({ endpoint = 'https://text.pollinations.ai/' } = {}) {
+export function createAiService({ endpoint = '/api/tutor' } = {}) {
   return {
     async ask(prompt, { signal, live = true } = {}) {
       const question = String(prompt ?? '').trim();
@@ -26,14 +19,10 @@ export function createAiService({ endpoint = 'https://text.pollinations.ai/' } =
       try {
         response = await fetch(endpoint, {
           method: 'POST',
+          credentials: 'same-origin',
           signal: timeout.signal,
-          headers: { 'Content-Type': 'application/json', Accept: 'text/plain' },
-          body: JSON.stringify({
-            messages: [
-              { role: 'system', content: SYSTEM_PROMPT },
-              { role: 'user', content: question.slice(0, 1200) }
-            ]
-          })
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ question: question.slice(0, 1200) })
         });
       } catch (error) {
         if (error?.name === 'AbortError') throw new Error('The live tutor took too long. Try again, or use the local tools.');
@@ -42,13 +31,15 @@ export function createAiService({ endpoint = 'https://text.pollinations.ai/' } =
         clearTimeout(timer);
         signal?.removeEventListener('abort', onAbort);
       }
-      if (response.status === 402 || response.status === 429) {
-        throw new Error('The free tutor is busy or has reached its limit. Try again later, or use the local tools.');
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) throw new Error('Sign in again to use the live tutor.');
+      if (response.status === 503 || response.status === 429) {
+        throw new Error(data.error || 'The free tutor is busy. Try again later, or use the local tools.');
       }
-      if (!response.ok) throw new Error('The live tutor could not answer just now.');
-      const answer = (await response.text()).trim();
+      if (!response.ok) throw new Error(data.error || 'The live tutor could not answer just now.');
+      const answer = String(data.answer ?? '').trim();
       if (!answer) throw new Error('The live tutor returned an empty answer.');
-      return { mode: 'live', answer: answer.slice(0, 4000) };
+      return { mode: data.mode || 'live', answer: answer.slice(0, 4000) };
     }
   };
 }

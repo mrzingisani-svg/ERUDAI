@@ -15,7 +15,7 @@ import { drawSimulation2d, mountSimulation3d } from './sim-runtime.js';
 import { notify } from '../components/notifications.js';
 import { opportunities, opportunitiesCheckedOn } from '../data/opportunities.js';
 import { freeResources } from '../data/resources.js';
-import { getLearner, saveLearner, lockLearner, clearLearner } from '../services/learner.js';
+import { getLearner, saveLearner, signOutLearner } from '../services/learner.js';
 import { isLiteMode, canUseNetwork } from '../services/lite.js';
 
 const NAV = [
@@ -351,7 +351,7 @@ function renderTutor(view) {
         <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: explain photosynthesis, 2x+3=11, convert 2 km to m"></textarea>
       </label>
       <button class="primary-button" type="submit">Ask tutor</button>
-      <p class="muted">A live answer is sent to a free external tutor only when Lite mode is off and this device is online. Do not type ID numbers, passwords or NSFAS details.</p>
+      <p class="muted">A live answer goes through the ErudAI server to a free external tutor only when Lite mode is off and this device is online. Do not type ID numbers, passwords or NSFAS details.</p>
     </form>
     <div id="tutor-output" style="margin-top:16px"></div>
     <div class="grid-2" style="margin-top:16px">
@@ -630,7 +630,7 @@ function renderExperiments(view, snapshot) {
 function renderXp(view, snapshot) {
   const earned = new Set(snapshot.progress.badges);
   view.innerHTML = `
-    ${pageHeader('XP and badges', 'Points stay on this device. They are a motivation aid, not a school mark.')}
+    ${pageHeader('XP and badges', 'Points are saved to your ErudAI account. They are a motivation aid, not a school mark.')}
     <article class="dashboard-panel"><p class="stat-value">${snapshot.progress.xp} XP</p></article>
     <div class="card-grid" style="margin-top:16px">
       ${badges.map(badge => `<article class="feature-card"><h2>${escapeHtml(badge.name)}</h2><p>${escapeHtml(badge.rule)}</p><p>${earned.has(badge.id) ? 'Earned' : 'Not earned yet'}</p></article>`).join('')}
@@ -682,7 +682,7 @@ function renderProgress(view, snapshot) {
 
 function renderGoals(view, snapshot) {
   view.innerHTML = `
-    ${pageHeader('Goals', 'Keep a short list of learning goals on this device.')}
+    ${pageHeader('Goals', 'Keep a short list of learning goals on your account.')}
     <form id="goal-form" class="tool-card row">
       <label style="flex:1">New goal <input id="goal-input" maxlength="120" required></label>
       <button class="primary-button" type="submit">Save goal</button>
@@ -778,8 +778,9 @@ function renderResources(view) {
 function renderProfile(view) {
   const learner = getLearner() || { name: '', grade: '10', school: '', province: '', subjects: [] };
   view.innerHTML = `
-    ${pageHeader('My profile', 'These details stay on this device. ErudAI has no online account and does not send your profile to a school or to NSFAS.')}
+    ${pageHeader('My profile', 'These details are saved to your ErudAI account.')}
     <form id="profile-form" class="tool-card stack">
+      <p class="muted">Username: ${escapeHtml(learner.username || '')}</p>
       <label>Full name <input id="profile-name" maxlength="80" required value="${escapeHtml(learner.name)}"></label>
       <label>Grade
         <select id="profile-grade">
@@ -789,11 +790,9 @@ function renderProfile(view) {
       <label>School <input id="profile-school" maxlength="80" value="${escapeHtml(learner.school || '')}"></label>
       <label>Province <input id="profile-province" maxlength="40" value="${escapeHtml(learner.province || '')}"></label>
       <label>Subjects, separated by commas <input id="profile-subjects" value="${escapeHtml((learner.subjects || []).join(', '))}"></label>
-      <label>New PIN, optional <input id="profile-pin" inputmode="numeric" maxlength="8" placeholder="Leave blank to keep the current PIN"></label>
       <div class="row">
         <button class="primary-button" type="submit">Save profile</button>
-        <button class="outline-button" id="profile-lock" type="button">Lock this device</button>
-        <button class="ghost-button" id="profile-clear" type="button">Remove profile from this device</button>
+        <button class="outline-button" id="profile-signout" type="button">Sign out</button>
       </div>
       <p id="profile-status" role="status"></p>
     </form>`;
@@ -807,21 +806,15 @@ function renderProfile(view) {
         school: view.querySelector('#profile-school').value,
         province: view.querySelector('#profile-province').value,
         subjects: view.querySelector('#profile-subjects').value.split(','),
-        pin: view.querySelector('#profile-pin').value
       });
-      status.textContent = 'Profile saved on this device.';
+      status.textContent = 'Profile saved to your account.';
       notify('Learner profile saved.');
     } catch (error) {
       status.textContent = error.message;
     }
   });
-  view.querySelector('#profile-lock').addEventListener('click', () => {
-    lockLearner();
-    location.reload();
-  });
-  view.querySelector('#profile-clear').addEventListener('click', () => {
-    if (!window.confirm('Remove the learner profile saved on this device?')) return;
-    clearLearner();
+  view.querySelector('#profile-signout').addEventListener('click', async () => {
+    await signOutLearner();
     location.reload();
   });
 }

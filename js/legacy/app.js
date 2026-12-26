@@ -77,7 +77,10 @@ function showRoute() {
 }
 
 export function startApp() {
-  loadLearnerState();
+  if (!document.body.dataset.learnerState) {
+    loadLearnerState();
+    document.body.dataset.learnerState = 'ready';
+  }
   applyChrome(getSnapshot());
   subscribe(applyChrome);
 
