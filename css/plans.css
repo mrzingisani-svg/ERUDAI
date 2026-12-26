@@ -52,3 +52,13 @@ html[data-device="low"] *, html[data-device="low"] *::before, html[data-device="
 @media print {
   .placeholder-ad, .mobile-nav { display: none !important; }
 }
+
+@media (max-width: 700px) {
+  .topbar, .mobile-nav { background: var(--erud-cloud); }
+}
+html[data-device="low"] .topbar,
+html[data-device="low"] .mobile-nav,
+html[data-lite="on"] .topbar,
+html[data-lite="on"] .mobile-nav {
+  background: var(--erud-cloud);
+}
