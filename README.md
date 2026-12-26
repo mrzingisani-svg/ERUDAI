@@ -60,7 +60,7 @@ Run all tests with `npm test`. PDF reading uses PDF.js 4.10.38, vendored in `ass
 
 ## Phase 2 plans and offline study
 
-Checkout is not live. The **Plans** page lets a reviewer switch between plans without paying. Prices are proposed monthly amounts in South African rand.
+Checkout is not live. The **Plans** page lets a reviewer switch between plans without paying. Student Pass, Pro and Career are shown as free for a limited time. The table retains the proposed monthly prices in South African rand for future reference.
 
 | Plan | Proposed price | Included |
 | --- | --- | --- |

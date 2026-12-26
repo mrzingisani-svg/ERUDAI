@@ -49,7 +49,9 @@ export function renderPlans(view) {
       <div class="plan-grid study-gap">
         ${plans.map(plan => `<article class="feature-card stack plan-card ${plan.id === active.id ? 'is-current' : ''}" data-plan="${plan.id}">
           <h2>${e(plan.name)}</h2>
-          <p class="plan-price">R${plan.price}<small>${plan.price ? ' / month' : ''}</small></p>
+          ${plan.price
+            ? '<p class="plan-price plan-price-offer">Free for a limited time</p>'
+            : '<p class="plan-price">R0</p>'}
           <p class="muted">${e(plan.summary)}</p>
           <ul>${plan.includes.map(item => `<li>${e(item)}</li>`).join('')}</ul>
           <button class="${plan.id === active.id ? 'outline-button' : 'primary-button'}" type="button" data-switch-plan="${plan.id}"
@@ -58,7 +60,7 @@ export function renderPlans(view) {
           </button>
         </article>`).join('')}
       </div>
-      <p class="muted study-gap">Prices are proposed and shown in South African rand. Switching to a lower plan keeps your existing study sets.${isOffline() ? ' Connect to the internet to switch plans.' : ''}</p>
+      <p class="muted study-gap">Student Pass, Pro and Career are free for a limited time. Switching to a lower plan keeps your existing study sets.${isOffline() ? ' Connect to the internet to switch plans.' : ''}</p>
       <section class="study-gap"><h2>Extra study tools</h2>${premiumLinks()}</section>`;
 
     view.querySelectorAll('[data-switch-plan]').forEach(button => button.addEventListener('click', async () => {

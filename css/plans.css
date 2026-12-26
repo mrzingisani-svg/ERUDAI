@@ -5,6 +5,7 @@
 .plan-card button { align-self: end; margin-top: auto; }
 .plan-card.is-current { border: 2px solid var(--erud-text); }
 .plan-price { font-size: 2rem; font-weight: 700; }
+.plan-price-offer { font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
 .plan-price small { font-size: .9rem; font-weight: 400; color: var(--erud-muted); }
 .placeholder-ad {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
