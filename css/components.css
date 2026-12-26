@@ -135,6 +135,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-weight: 700;
   margin: 0 0 12px;
 }
+.auth-card .hero-kicker {
+  color: #0f766e;
+  background: rgb(13 148 136 / 10%);
+  border-color: rgb(13 148 136 / 28%);
+}
+html[data-theme="dark"] .auth-card .hero-kicker {
+  color: #5eead4;
+  background: rgb(45 212 191 / 14%);
+  border-color: rgb(45 212 191 / 30%);
+}
+.top-actions .ghost-button,
+.xp-chip,
+.learner-chip,
+.preview-label {
+  white-space: nowrap;
+}
 .preview-label {
   margin: 0;
   font-weight: 700;

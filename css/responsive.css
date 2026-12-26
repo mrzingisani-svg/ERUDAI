@@ -12,8 +12,8 @@
     height: 100vh;
   }
   .sidebar.open { transform: none; visibility: visible; }
-  .topbar { flex-wrap: nowrap; }
-  .top-actions { flex-wrap: nowrap; }
+  .topbar { flex-wrap: wrap; }
+  .top-actions { flex-wrap: wrap; }
   .grid-2, .grid-3, .card-grid { grid-template-columns: 1fr 1fr; }
 }
 
