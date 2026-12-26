@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * ErudAI foundation file-presence and entry-point check.
- * Does not start a browser; only verifies the project layout used by serve.mjs.
+ * ErudAI file-presence and entry-point check.
+ * Does not start a browser; verifies the live static app layout.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -19,12 +19,23 @@ const required = [
   'js/core/config.js',
   'js/core/storage.js',
   'js/services/ai-service.js',
+  'js/services/tutor.js',
+  'js/shared/safe-eval.js',
+  'js/shared/validation.js',
+  'js/data/simulations.js',
   'css/tokens.css',
   'css/legacy.css',
   'assets/branding/favicon.svg',
+  'assets/vendor/three.module.min.js',
   'docs/ARCHITECTURE.md',
   'docs/SECURITY.md',
   'tests/core.test.js',
+  'sw.js',
+  'manifest.webmanifest',
+  'js/services/learner.js',
+  'js/services/lite.js',
+  'js/data/opportunities.js',
+  'js/features/auth-gate.js',
 ];
 
 let failed = 0;
@@ -44,14 +55,23 @@ for (const rel of required) {
   }
 }
 
-const index = readFileSync(resolve(root, 'index.html'), 'utf8');
+const index = existsSync(resolve(root, 'index.html')) ? readFileSync(resolve(root, 'index.html'), 'utf8') : '';
+const tutor = existsSync(resolve(root, 'js/services/tutor.js')) ? readFileSync(resolve(root, 'js/services/tutor.js'), 'utf8') : '';
+const safeEval = existsSync(resolve(root, 'js/shared/safe-eval.js')) ? readFileSync(resolve(root, 'js/shared/safe-eval.js'), 'utf8') : '';
+const sims = existsSync(resolve(root, 'js/data/simulations.js')) ? readFileSync(resolve(root, 'js/data/simulations.js'), 'utf8') : '';
+const progress = existsSync(resolve(root, 'js/core/config.js')) ? readFileSync(resolve(root, 'js/core/config.js'), 'utf8') : '';
+
 const checks = [
   ['DOCTYPE', /<!DOCTYPE html>/i.test(index)],
   ['title ErudAI', /ErudAI/i.test(index)],
-  ['askTutor present', /function askTutor/.test(index)],
-  ['safeEval present', /function safeEval/.test(index)],
-  ['3D lab mounts', /SIMS\s*=/.test(index)],
-  ['local progress keys', /erudaiProgress/.test(index)],
+  ['lang en-ZA', /lang="en-ZA"/.test(index)],
+  ['askTutor present', /export async function askTutor/.test(tutor)],
+  ['safeEval present', /export function safeEval/.test(safeEval)],
+  ['3D lab mounts', /SIMS\s*=/.test(sims)],
+  ['local progress keys', /erudaiProgress/.test(progress)],
+  ['learner gate', /auth-gate/.test(index)],
+  ['lite mode control', /lite-toggle/.test(index)],
+  ['live tutor boundary', /createAiService/.test(tutor)],
 ];
 for (const [label, ok] of checks) {
   if (!ok) {

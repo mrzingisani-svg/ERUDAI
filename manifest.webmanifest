@@ -1,0 +1,10 @@
+{
+  "name": "ErudAI",
+  "short_name": "ErudAI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f4f4",
+  "theme_color": "#111111",
+  "lang": "en-ZA",
+  "description": "Local-first FET study app for South African Grades 10 to 12."
+}

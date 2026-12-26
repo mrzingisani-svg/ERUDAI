@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ErudAI — Where Intelligence Meets Education</title>
+  <meta name="description" content="ErudAI is a local-first learning app for South African FET learners in Grades 10–12, with a live tutor, picture quizzes, CAPS checklists, lite offline study, and sourced bursary dates.">
+  <meta name="theme-color" content="#f4f4f4">
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/branding/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/reset.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/themes.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+  <link rel="stylesheet" href="./css/legacy.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="auth-gate" id="auth-gate" hidden></div>
+  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary">
+      <a class="brand" href="#/overview">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-lockup">
+          <span class="brand-name"><span class="brand-word">Erud</span><span class="brand-ai">AI</span></span>
+          <small>WHERE INTELLIGENCE MEETS EDUCATION</small>
+        </span>
+      </a>
+      <nav aria-label="Learning areas">
+        <ul class="nav-list" id="nav-list"></ul>
+      </nav>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="row">
+          <button class="ghost-button menu-toggle" id="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+          <p class="preview-label" id="route-label">Overview</p>
+        </div>
+        <div class="top-actions">
+          <span class="learner-chip" id="learner-chip">Learner</span>
+          <span class="xp-chip" id="xp-chip">0 XP</span>
+          <button class="ghost-button" id="lite-toggle" type="button" aria-pressed="false">Lite mode</button>
+          <button class="ghost-button theme-toggle" id="theme-toggle" type="button">Dark theme</button>
+          <button class="ghost-button" id="eye-toggle" type="button">Eye care</button>
+        </div>
+      </header>
+      <p class="connection-banner" id="connection-banner" hidden></p>
+      <main id="main" class="page-content" tabindex="-1">
+        <noscript>
+          <h1>ErudAI</h1>
+          <p>This learning app needs JavaScript to store progress in your browser and open the study tools.</p>
+        </noscript>
+        <div id="view"></div>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

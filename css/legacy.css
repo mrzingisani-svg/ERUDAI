@@ -1,0 +1,9 @@
+/* Compatibility layer for remaining product styles used by the live SPA. */
+.page-content h2, .page-content h3 { font-family: var(--erud-font-display); }
+.stat-value { font-size: 1.8rem; font-weight: 700; margin: 0; }
+.print-hide { }
+@media print {
+  .sidebar, .topbar, .toast, .skip-link, .menu-toggle, .nav-backdrop { display: none !important; }
+  .app-shell { display: block; }
+  .page-content { max-width: none; padding: 0; }
+}
