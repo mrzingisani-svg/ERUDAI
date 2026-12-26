@@ -1,4 +1,9 @@
-import { FIREBASE_CONFIG, FIREBASE_TUTOR_MODEL, FIREBASE_TUTOR_MODEL_FALLBACK } from '../core/firebase-config.js';
+import {
+  FIREBASE_CONFIG,
+  FIREBASE_TUTOR_MODEL,
+  FIREBASE_TUTOR_MODEL_FALLBACK,
+  RECAPTCHA_ENTERPRISE_SITE_KEY
+} from '../core/firebase-config.js';
 
 const SDK_URL = new URL('../../assets/vendor/firebase-sdk.js', import.meta.url).href;
 
@@ -59,17 +64,22 @@ async function ensureApp() {
     const sdk = await loadSdk();
     enableLocalAppCheckDebug();
     const app = sdk.getApps().length ? sdk.getApp() : sdk.initializeApp(FIREBASE_CONFIG);
-    if (isLocalhostHost()) {
-      try {
+    try {
+      if (isLocalhostHost()) {
         sdk.initializeAppCheck(app, {
           provider: new sdk.CustomProvider({
             getToken: () => Promise.reject(new Error('App Check debug token is not available.'))
           }),
           isTokenAutoRefreshEnabled: true
         });
-      } catch (error) {
-        lastError = error?.message || 'App Check could not start on localhost.';
+      } else {
+        sdk.initializeAppCheck(app, {
+          provider: new sdk.ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
+          isTokenAutoRefreshEnabled: true
+        });
       }
+    } catch (error) {
+      lastError = error?.message || 'App Check could not start.';
     }
     maybeInitAnalytics(sdk, app);
     return { sdk, app };

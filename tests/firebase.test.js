@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FIREBASE_CONFIG, FIREBASE_TUTOR_MODEL, FIREBASE_TUTOR_MODEL_FALLBACK } from '../js/core/firebase-config.js';
+import { FIREBASE_CONFIG, FIREBASE_TUTOR_MODEL, FIREBASE_TUTOR_MODEL_FALLBACK, RECAPTCHA_ENTERPRISE_SITE_KEY } from '../js/core/firebase-config.js';
 import { isLocalhostHost } from '../js/services/firebase-ai.js';
 import { createAiService } from '../js/services/ai-service.js';
 
@@ -26,7 +26,16 @@ test('App Check debug mode is limited to localhost hostnames', () => {
   const source = readFileSync(new URL('../js/services/firebase-ai.js', import.meta.url), 'utf8');
   assert.match(source, /FIREBASE_APPCHECK_DEBUG_TOKEN = true/);
   assert.match(source, /isLocalhostHost/);
+  assert.match(source, /ReCaptchaEnterpriseProvider/);
   assert.doesNotMatch(source, /FIREBASE_APPCHECK_DEBUG_TOKEN = ['"][0-9a-f-]{8,}/i);
+  assert.equal(RECAPTCHA_ENTERPRISE_SITE_KEY.startsWith('6L'), true);
+  const pages = readFileSync(new URL('../js/features/guided-tutor.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(pages, /grecaptcha\.enterprise/);
+  const sample = JSON.parse(readFileSync(new URL('../server/request.json', import.meta.url), 'utf8'));
+  assert.equal(sample.event.token, 'TOKEN');
+  assert.equal(sample.event.expectedAction, 'USER_ACTION');
+  assert.equal(sample.event.siteKey, RECAPTCHA_ENTERPRISE_SITE_KEY);
+  assert.equal('apiKey' in sample, false);
 });
 
 test('Tutor AI stays local when live mode is off', async () => {

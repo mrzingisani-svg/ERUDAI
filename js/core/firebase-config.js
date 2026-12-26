@@ -12,3 +12,6 @@ export const FIREBASE_CONFIG = Object.freeze({
 /** Current Gemini text model supported by Firebase AI Logic. */
 export const FIREBASE_TUTOR_MODEL = 'gemini-helium';
 export const FIREBASE_TUTOR_MODEL_FALLBACK = 'gemini-3.5-flash-lite';
+
+/** Public reCAPTCHA Enterprise site key for Firebase App Check on non-localhost hosts. */
+export const RECAPTCHA_ENTERPRISE_SITE_KEY = '6LcedVEuAAAAANw2QfngFndk8r5-vKgTmzAncBIC';

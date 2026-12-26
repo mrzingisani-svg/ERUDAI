@@ -4,7 +4,7 @@
 
 The Node server stores learner accounts and study progress, and it proxies Tutor AI when Firebase AI Logic is unavailable. Lite mode still keeps saved lessons available when the connection is poor.
 
-- **Tutor AI:** The tutor page is branded Tutor AI. Live answers try Firebase AI Logic and Gemini first, using the public Firebase web config and the Firebase JS SDK. If Firebase is unavailable, rate-limited, or App Check is not set up, the existing server proxy and free fallback models still run. Lite mode and offline study skip live requests.
+- **Tutor AI:** The tutor page is branded Tutor AI. Live answers try Firebase AI Logic and Gemini first, using the public Firebase web config and the Firebase JS SDK. App Check uses a localhost debug provider during local development and reCAPTCHA Enterprise on other hosts. If Firebase is unavailable, rate-limited, or App Check is not set up, the existing server proxy and free fallback models still run. Lite mode and offline study skip live requests.
 - **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking — works both via `/api/tutor` (Node server) and directly in the browser (Firebase Hosting static mode), plus an optional local-only personal API key drawer (Gemini / Groq / OpenRouter).
 - **World-Class Design & Firebase Ready:** Modern obsidian/teal/indigo glassmorphism across light, dark, and eye-care themes, responsive mobile navigation, and ready-to-deploy `firebase.json` hosting config.
 

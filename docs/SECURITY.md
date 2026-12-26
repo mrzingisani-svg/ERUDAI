@@ -24,9 +24,9 @@ Theme, eye care and Lite mode stay in `localStorage`. After sign-in, the browser
 
 ## Tutor AI
 
-When Lite mode is off and the device is online, a question that the local tools cannot answer is sent first to Firebase AI Logic in the browser. The page includes only the public Firebase web config. It does not include a Gemini API key, an App Check debug token, or a production reCAPTCHA site key. If Firebase AI Logic is unavailable, rate-limited, or App Check is not ready, the question is posted to `/api/tutor`. The server calls free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. The question leaves the learner's device. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip live requests.
+When Lite mode is off and the device is online, a question that the local tools cannot answer is sent first to Firebase AI Logic in the browser. The page includes the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check. It does not include a Gemini API key or an App Check debug token. If Firebase AI Logic is unavailable, rate-limited, or App Check is not ready, the question is posted to `/api/tutor`. The server calls free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. The question leaves the learner's device. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip live requests.
 
-App Check debug mode is enabled only on localhost. Production App Check needs a console-registered attestation provider. See `docs/FIREBASE.md`.
+App Check debug mode is enabled only on localhost. Other hosts use reCAPTCHA Enterprise. See `docs/FIREBASE.md`.
 
 Tutor answers are assistive. They can be incomplete or wrong. Verify important claims against class notes, a textbook or a teacher.
 
