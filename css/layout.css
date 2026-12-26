@@ -54,7 +54,6 @@ body::after {
 
 .app-shell {
   position: relative;
-  z-index: 1;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 268px 1fr;
