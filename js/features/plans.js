@@ -1,5 +1,5 @@
 import { escapeHtml as e } from '../shared/dom.js';
-import { plans, requiredPlan } from '../js/data/plans.js';
+import { plans, requiredPlan } from '../data/plans.js';
 import { currentPlan, currentPlanStatus, refreshPlan, switchPlan, hasFeature } from '../services/plans.js';
 import { getSnapshot } from '../services/progress.js';
 import { header } from './study-ui.js';

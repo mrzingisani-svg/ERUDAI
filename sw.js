@@ -11,6 +11,7 @@ const SHELL = [
   './css/responsive.css',
   './css/legacy.css',
   './css/study.css',
+  './css/plans.css',
   './assets/branding/favicon.svg',
   './assets/branding/erudai-symbol.svg',
   './js/app.js',

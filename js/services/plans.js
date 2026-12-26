@@ -1,7 +1,7 @@
 import { api } from './api.js';
 import { getLearner } from './learner.js';
 import { readJson, writeJson } from '../core/storage.js';
-import { getPlan, planAllows } from '../js/data/plans.js';
+import { getPlan, planAllows } from '../data/plans.js';
 
 function key() {
   return `erudaiPlan:${getLearner()?.id || 'none'}`;
