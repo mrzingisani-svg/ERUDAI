@@ -1,4 +1,16 @@
+import { FREE_AI_MODELS, createCooldownTracker } from '../js/services/ai-models.js';
+
 const SYSTEM = 'You are ErudAI Tutor for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
+
+const serverCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
+
+export function getTutorModelStatus() {
+  return serverCooldowns.snapshot(FREE_AI_MODELS);
+}
+
+export function resetTutorCooldowns() {
+  serverCooldowns.reset();
+}
 
 function text(value, max) {
   return typeof value === 'string' || typeof value === 'number'
@@ -26,7 +38,7 @@ export function cleanHistory(history) {
     .filter(item => item.content);
 }
 
-function systemPrompt(mode, context) {
+export function buildSystemPrompt(mode, context) {
   let prompt = `${SYSTEM} Explain clearly and show the working for calculations.`;
   if (mode === 'hint') {
     prompt = `${SYSTEM} Give one short hint that helps the learner start. Do not give the final answer or the full solution.`;
@@ -102,36 +114,7 @@ export function parseGeneratedMaterial(answer) {
   return { summary, flashcards, quiz, diagram };
 }
 
-function providers(messages, mode) {
-  return [
-    {
-      id: 'ovh',
-      url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
-      body: { model: 'Meta-Llama-3_3-70B-Instruct', messages, max_tokens: mode === 'generate' ? 1800 : 700 }
-    },
-    ...[
-      ['ovh-mistral', 'Mistral-Small-3.2-24B-Instruct-2506'],
-      ['ovh-qwen', 'Qwen3.5-9B']
-    ].map(([id, model]) => ({
-      id,
-      url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
-      body: { model, messages, max_tokens: mode === 'generate' ? 1800 : 700 }
-    })),
-    {
-      id: 'pollinations',
-      url: 'https://text.pollinations.ai/openai',
-      body: { model: 'openai', messages }
-    },
-    {
-      id: 'pollinations-text',
-      url: 'https://text.pollinations.ai/',
-      body: { messages }
-    }
-  ];
-}
-
 function socraticAnswer(answer, firstTurn) {
-  // Keep the tutor's guiding question if the model adds an explanation before it.
   const sentences = answer.match(/[^.!?\n]+[.!?]?/g)?.map(item => item.trim()).filter(Boolean) || [];
   const questions = sentences.filter(item => item.includes('?'));
   if (!questions.length) {
@@ -140,7 +123,6 @@ function socraticAnswer(answer, firstTurn) {
       : 'Can you explain your reasoning for that step, or tell me which part is still unclear?';
   }
   const question = questions[questions.length - 1];
-  // Keep brief feedback on later turns, but avoid returning a full explanation.
   if (!firstTurn && sentences.length === 2 && sentences[1] === question && sentences[0].length <= 100
       && /^(good|nice|well|yes|not quite|almost|that's|that is|you're|you are|close|let's|let us|try)/i.test(sentences[0])) {
     return `${sentences[0]} ${question}`;
@@ -148,46 +130,123 @@ function socraticAnswer(answer, firstTurn) {
   return question;
 }
 
-export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fetch, context = null, history = [] }) {
+export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fetch, context = null, history = [], tracker = serverCooldowns }) {
   const messages = [
-    { role: 'system', content: systemPrompt(mode, context) },
+    { role: 'system', content: buildSystemPrompt(mode, context) },
     ...history,
     { role: 'user', content: mode === 'generate' ? `Source text:\n<source>\n${question}\n</source>` : question }
   ];
+  const { ready, cooling } = tracker.orderModels(FREE_AI_MODELS);
+  const candidates = ready.length ? [...ready, ...cooling.slice(0, 1)] : cooling;
+  const attempts = [];
   let busy = false;
   const deadline = Date.now() + 45_000;
-  for (const provider of providers(messages, mode)) {
+
+  for (let i = 0; i < candidates.length; i += 1) {
+    const provider = candidates[i];
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
+    const startedAt = Date.now();
     let response;
     let answer;
     try {
       response = await tutorFetch(provider.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' },
-        body: JSON.stringify(provider.body),
+        body: JSON.stringify({
+          model: provider.model,
+          messages,
+          max_tokens: mode === 'generate' ? provider.maxTokensGenerate : provider.maxTokensChat
+        }),
         signal: AbortSignal.timeout(Math.min(remaining, mode === 'generate' ? 25_000 : 15_000))
       });
       if (response.status === 402 || response.status === 429) {
         busy = true;
+        tracker.markRateLimited(provider.id, response);
+        attempts.push({ id: provider.id, name: provider.name, status: response.status });
         continue;
       }
-      if (!response.ok) continue;
+      if (!response.ok) {
+        tracker.markFailed(provider.id, `HTTP ${response.status}`);
+        attempts.push({ id: provider.id, name: provider.name, status: response.status });
+        continue;
+      }
       answer = (await readAnswer(response)).replace(/<think>[\s\S]*?<\/think>/g, '').trim()
         .slice(0, mode === 'generate' ? 20_000 : 4000);
     } catch {
+      tracker.markFailed(provider.id, 'Network timeout');
+      attempts.push({ id: provider.id, name: provider.name, status: 'error' });
       continue;
     }
-    if (!answer) continue;
+    if (!answer) {
+      tracker.markFailed(provider.id, 'Empty response');
+      attempts.push({ id: provider.id, name: provider.name, status: 'empty' });
+      continue;
+    }
     if (mode === 'generate') {
       const material = parseGeneratedMaterial(answer);
-      if (!material) continue;
-      return { mode: 'live', provider: provider.id, answer: 'Study material created.', material };
+      if (!material) {
+        attempts.push({ id: provider.id, name: provider.name, status: 'invalid-json' });
+        continue;
+      }
+      tracker.markSuccess(provider.id, Date.now() - startedAt);
+      return {
+        mode: 'live',
+        provider: provider.id,
+        modelName: provider.name,
+        modelId: provider.model,
+        fallbackUsed: i > 0 || ready.length === 0,
+        attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
+        models: tracker.snapshot(FREE_AI_MODELS),
+        answer: 'Study material created.',
+        material
+      };
     }
     if (mode === 'socratic') answer = socraticAnswer(answer, history.length === 0);
-    return { mode: 'live', provider: provider.id, answer };
+    tracker.markSuccess(provider.id, Date.now() - startedAt);
+    return {
+      mode: 'live',
+      provider: provider.id,
+      modelName: provider.name,
+      modelId: provider.model,
+      fallbackUsed: i > 0 || ready.length === 0,
+      attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
+      models: tracker.snapshot(FREE_AI_MODELS),
+      answer
+    };
   }
-  const error = new Error(busy ? 'The free tutor is busy. Try again later.' : 'The live tutor could not answer just now.');
+
+  // Final emergency plain-text Pollinations GET fallback for non-generate chat
+  if (mode !== 'generate' && deadline - Date.now() > 4000) {
+    try {
+      const promptText = `${messages[0].content}\n\nStudent: ${question}\nTutor:`.slice(0, 1400);
+      const getUrl = `https://text.pollinations.ai/${encodeURIComponent(promptText)}?model=openai-fast`;
+      const response = await tutorFetch(getUrl, {
+        method: 'GET',
+        headers: { Accept: 'text/plain' },
+        signal: AbortSignal.timeout(Math.min(deadline - Date.now(), 10_000))
+      });
+      if (response.ok) {
+        const answer = (await response.text()).replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, 4000);
+        if (answer) {
+          return {
+            mode: 'live',
+            provider: 'pollinations',
+            modelName: 'Pollinations Fast (backup)',
+            modelId: 'openai-fast',
+            fallbackUsed: true,
+            attempts: [...attempts, { id: 'pollinations', name: 'Pollinations Fast (backup)', status: 'ok' }],
+            models: tracker.snapshot(FREE_AI_MODELS),
+            answer: mode === 'socratic' ? socraticAnswer(answer, history.length === 0) : answer
+          };
+        }
+      }
+    } catch {
+      // Fall through to error.
+    }
+  }
+
+  const error = new Error(busy ? 'All 4 free AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.');
   error.status = busy ? 503 : 502;
   throw error;
 }

@@ -104,9 +104,11 @@ export async function askTutor(question, { signal, mode = 'explain' } = {}) {
     try {
       const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode: 'hint' });
       return {
-        title: live.mode === 'live' ? 'Hint' : 'Lite tutor',
+        title: live.mode === 'live' ? `Hint · ${live.modelName || live.provider || 'AI'}` : 'Lite tutor',
         body: live.answer,
-        source: live.mode === 'live' ? 'live-ai' : 'lite'
+        source: live.mode === 'live' ? (live.fallbackUsed ? 'live-ai (fallback)' : 'live-ai') : 'lite',
+        modelName: live.modelName || '',
+        fallbackUsed: Boolean(live.fallbackUsed)
       };
     } catch (error) {
       return { title: 'Local tutor', body: `${error.message} Try the practice page for a saved hint.`, source: 'local' };
@@ -174,9 +176,11 @@ export async function askTutor(question, { signal, mode = 'explain' } = {}) {
   try {
     const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode });
     return {
-      title: live.mode === 'live' ? 'Live tutor' : 'Lite tutor',
+      title: live.mode === 'live' ? (live.modelName || 'Live tutor') : 'Lite tutor',
       body: live.answer,
-      source: live.mode === 'live' ? 'live-ai' : 'lite'
+      source: live.mode === 'live' ? (live.fallbackUsed ? 'live-ai · fallback' : 'live-ai') : 'lite',
+      modelName: live.modelName || '',
+      fallbackUsed: Boolean(live.fallbackUsed)
     };
   } catch (error) {
     return {

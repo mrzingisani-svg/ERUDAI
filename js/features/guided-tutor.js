@@ -1,6 +1,7 @@
 import { escapeHtml as e } from '../shared/dom.js';
 import { askTutor, askLocalExplanation } from '../services/tutor.js';
-import { createAiService } from '../services/ai-service.js';
+import { createAiService, getAiModelStatus, getByoConfig, saveByoConfig, clearByoConfig } from '../services/ai-service.js';
+import { BYO_PROVIDERS } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
 import { getLearner } from '../services/learner.js';
@@ -55,6 +56,7 @@ export function renderGuidedTutor(view) {
   let controller = null;
 
   container.innerHTML = `
+    <div class="ai-model-strip" id="ai-model-strip" aria-label="4 free AI models with automatic rate-limit fallback"></div>
     <form id="tutor-form" class="tool-card stack">
       <label>Question or equation
         <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: explain photosynthesis, 2x+3=11, convert 2 km to m">${e(initial.slice(0, 240))}</textarea>
@@ -69,7 +71,25 @@ export function renderGuidedTutor(view) {
       </label>
       <p class="muted" id="tutor-adaptation"></p>
       <button class="primary-button" type="submit">Ask tutor</button>
-      <p class="muted">Do not type ID numbers or passwords.</p>
+      <p class="muted">Do not type ID numbers or passwords. Automatic fallback switches across 4 free AI models whenever one hits its rate limit.</p>
+      <details class="ai-key-drawer" id="ai-key-drawer">
+        <summary>Optional: add your own free AI key (stored only in your browser)</summary>
+        <div class="stack" style="margin-top:10px">
+          <label>Provider
+            <select id="byo-provider">
+              ${Object.entries(BYO_PROVIDERS).map(([id, p]) => `<option value="${e(id)}">${e(p.label)}</option>`).join('')}
+            </select>
+          </label>
+          <label>API key
+            <input id="byo-key" type="password" autocomplete="off" placeholder="Paste your personal free key (never sent to our server)">
+          </label>
+          <div class="row">
+            <button class="outline-button" type="button" id="byo-save">Save key locally</button>
+            <button class="ghost-button" type="button" id="byo-clear">Use free built-in models</button>
+          </div>
+          <p class="muted" id="byo-status" role="status"></p>
+        </div>
+      </details>
     </form>
     <div id="tutor-output" class="study-gap" aria-live="polite"></div>`;
 
@@ -78,6 +98,47 @@ export function renderGuidedTutor(view) {
   const mode = container.querySelector('#tutor-mode');
   const output = container.querySelector('#tutor-output');
   const adaptation = container.querySelector('#tutor-adaptation');
+  const modelStrip = container.querySelector('#ai-model-strip');
+  const byoProvider = container.querySelector('#byo-provider');
+  const byoKey = container.querySelector('#byo-key');
+  const byoStatus = container.querySelector('#byo-status');
+
+  const renderModelStrip = () => {
+    if (!modelStrip || disposed) return;
+    const byo = getByoConfig();
+    const models = getAiModelStatus();
+    const byoChip = byo ? `<span class="model-pill is-ready is-byo" title="Your personal key runs first"><span class="model-dot"></span><strong>0.</strong> ${e(BYO_PROVIDERS[byo.provider].label.split(' (')[0])} <small>BYO</small></span>` : '';
+    modelStrip.innerHTML = `<div class="ai-strip-head"><strong>4-Model Free AI Engine</strong><span class="muted">Auto-switches when a model reaches its limit</span></div><div class="ai-strip-pills">${byoChip}${models.map((m, idx) => {
+      const cls = m.status === 'cooldown' ? 'is-cooldown' : (m.active ? 'is-active' : 'is-ready');
+      const stateLabel = m.status === 'cooldown' ? `Limit · ${m.retryInSec}s` : (m.active ? 'Active' : 'Ready');
+      return `<span class="model-pill ${cls}" title="${e(m.provider)} · ${e(m.model)}${m.lastLatencyMs ? ` · ${m.lastLatencyMs}ms` : ''}"><span class="model-dot"></span><strong>${idx + 1}.</strong> ${e(m.name)} <small>${e(stateLabel)}</small></span>`;
+    }).join('')}</div>`;
+  };
+  renderModelStrip();
+  const existingByo = getByoConfig();
+  if (existingByo && byoProvider && byoStatus) {
+    byoProvider.value = existingByo.provider;
+    byoStatus.textContent = `Saved locally: ${BYO_PROVIDERS[existingByo.provider].label}. Runs first before the 4 free fallback models.`;
+  }
+  container.querySelector('#byo-save')?.addEventListener('click', () => {
+    const saved = saveByoConfig(byoProvider.value, byoKey.value);
+    if (saved) {
+      byoKey.value = '';
+      byoStatus.textContent = `Saved locally: ${BYO_PROVIDERS[saved.provider].label}.`;
+    } else {
+      byoStatus.textContent = 'Enter a valid API key to save locally.';
+    }
+    renderModelStrip();
+  });
+  container.querySelector('#byo-clear')?.addEventListener('click', () => {
+    clearByoConfig();
+    byoKey.value = '';
+    byoStatus.textContent = 'Cleared. Using the 4 built-in free AI models with auto-fallback.';
+    renderModelStrip();
+  });
+  const onModelsChanged = () => renderModelStrip();
+  window.addEventListener('erudai-ai-models-changed', onModelsChanged);
+  const stripTimer = window.setInterval(renderModelStrip, 5000);
 
   const describe = () => {
     const progress = getSnapshot().progress;
@@ -206,7 +267,8 @@ export function renderGuidedTutor(view) {
         signal: controller.signal
       });
       answer = result.answer;
-      session.label = session.mode === 'socratic' ? 'Socratic tutor · live AI' : 'Adaptive tutor · live AI';
+      const modelTag = result.modelName ? ` · ${result.modelName}${result.fallbackUsed ? ' (fallback)' : ''}` : ' · live AI';
+      session.label = (session.mode === 'socratic' ? 'Socratic tutor' : 'Adaptive tutor') + modelTag;
     } catch {
       if (disposed || controller.signal.aborted) return;
       answer = offlineGuidance(session.question, session.attempts);
@@ -297,7 +359,8 @@ export function renderGuidedTutor(view) {
             signal: controller.signal
           });
           answer = result.answer;
-          session.label = selected === 'socratic' ? 'Socratic tutor · live AI' : 'Adaptive tutor · live AI';
+          const modelTag = result.modelName ? ` · ${result.modelName}${result.fallbackUsed ? ' (fallback)' : ''}` : ' · live AI';
+          session.label = (selected === 'socratic' ? 'Socratic tutor' : 'Adaptive tutor') + modelTag;
         } catch {
           if (disposed || controller.signal.aborted) return;
           const match = localMatch(question);
@@ -341,5 +404,7 @@ export function renderGuidedTutor(view) {
     disposed = true;
     controller?.abort();
     stopSpeech();
+    window.removeEventListener('erudai-ai-models-changed', onModelsChanged);
+    window.clearInterval(stripTimer);
   };
 }

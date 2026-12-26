@@ -13,7 +13,7 @@ function applyChrome(snapshot) {
   document.documentElement.dataset.theme = snapshot.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.eyeCare = snapshot.eyeCare === 'on' ? 'on' : 'off';
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.setAttribute('content', snapshot.theme === 'dark' ? '#070707' : '#f4f4f4');
+  if (themeColor) themeColor.setAttribute('content', snapshot.theme === 'dark' ? '#070b14' : '#f4f7fc');
   const xp = document.getElementById('xp-chip');
   if (xp) {
     xp.textContent = `${snapshot.progress.xp} XP`;

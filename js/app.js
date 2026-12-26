@@ -7,7 +7,7 @@ import { notify } from './components/notifications.js';
 import { applyLiteMode } from './services/lite.js';
 import { mountAuthGate } from './features/auth-gate.js';
 import { readText } from './core/storage.js';
-import { restoreSession } from './services/learner.js';
+import { restoreSession, isStaticMode, startLocalLearner } from './services/learner.js';
 import { hydrateProgressFromServer, loadLearnerState } from './services/progress.js';
 
 document.documentElement.dataset.app = 'erudai';
@@ -18,7 +18,7 @@ document.documentElement.dataset.appVersion = APP_CONFIG.version;
 const savedTheme = readText(APP_CONFIG.storage.theme, 'light') === 'dark' ? 'dark' : 'light';
 document.documentElement.dataset.theme = savedTheme;
 const themeColor = document.querySelector('meta[name="theme-color"]');
-if (themeColor) themeColor.setAttribute('content', savedTheme === 'dark' ? '#070707' : '#f4f4f4');
+if (themeColor) themeColor.setAttribute('content', savedTheme === 'dark' ? '#070b14' : '#f4f7fc');
 renderBrandIdentity();
 closeNavigationOnEscape();
 installErrorHandler(notify);
@@ -38,12 +38,17 @@ async function startSignedInApp() {
 
 try {
   const learner = await restoreSession();
-  if (learner) await startSignedInApp();
-  else mountAuthGate(startSignedInApp);
+  if (learner) {
+    await startSignedInApp();
+  } else if (isStaticMode()) {
+    startLocalLearner();
+    await startSignedInApp();
+  } else {
+    mountAuthGate(startSignedInApp);
+  }
 } catch {
-  mountAuthGate(startSignedInApp);
-  const status = document.querySelector('#auth-status');
-  if (status) status.textContent = 'The ErudAI server is not reachable. Start it with node scripts/serve.mjs, then refresh.';
+  startLocalLearner();
+  await startSignedInApp();
 }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

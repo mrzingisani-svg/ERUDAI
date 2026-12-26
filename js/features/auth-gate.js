@@ -1,4 +1,4 @@
-import { loginLearner, registerLearner } from '../services/learner.js';
+import { loginLearner, registerLearner, startLocalLearner } from '../services/learner.js';
 import { logoMarkup } from '../components/logo.js';
 
 function authLogo() {
@@ -24,10 +24,16 @@ export function mountAuthGate(onReady) {
         <button class="primary-button" type="submit">Sign in</button>
         <button class="outline-button" id="show-register" type="button">Start learning for free</button>
         <button class="ghost-button" id="show-parent-register" type="button">Create a parent account</button>
+        <button class="ghost-button" id="continue-local" type="button">Continue offline / local mode</button>
         <p id="auth-status" role="status">${message}</p>
       </form>`;
     gate.querySelector('#show-register').addEventListener('click', () => showRegister());
     gate.querySelector('#show-parent-register').addEventListener('click', () => showRegister(true));
+    gate.querySelector('#continue-local').addEventListener('click', () => {
+      startLocalLearner();
+      gate.hidden = true;
+      onReady();
+    });
     gate.querySelector('#login-form').addEventListener('submit', async event => {
       event.preventDefault();
       const status = gate.querySelector('#auth-status');

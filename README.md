@@ -1,8 +1,18 @@
-# ErudAI v2.5.0
+# ErudAI v2.6.0
 
 **ErudAI — Where Intelligence Meets Education.** A study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
 
 The Node server stores learner accounts and study progress, and it proxies the live tutor. Lite mode still keeps saved lessons available when the connection is poor.
+
+- **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking — works both via `/api/tutor` (Node server) and directly in the browser (Firebase Hosting static mode), plus an optional local-only personal API key drawer (Gemini / Groq / OpenRouter).
+- **World-Class Design & Firebase Ready:** Modern obsidian/teal/indigo glassmorphism across light, dark, and eye-care themes, responsive mobile navigation, and ready-to-deploy `firebase.json` hosting config.
+
+## Deploy to Firebase Hosting
+
+```bash
+npx -y firebase-tools@latest login
+npx -y firebase-tools@latest deploy --only hosting
+```
 
 ## Run locally
 

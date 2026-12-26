@@ -1,5 +1,289 @@
+import { FREE_AI_MODELS, BYO_PROVIDERS, createCooldownTracker } from './ai-models.js';
 import { updateUsage } from './plans.js';
 import { updateProgress } from './progress.js';
+
+const BYO_STORAGE_KEY = 'erudaiByoAiKey';
+const SYSTEM = 'You are ErudAI Tutor for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
+
+const clientCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
+let lastProviderId = '';
+let lastFallbackUsed = false;
+let lastServerModels = null;
+
+function notifyModels() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('erudai-ai-models-changed', {
+      detail: { models: getAiModelStatus(), activeId: lastProviderId, fallbackUsed: lastFallbackUsed }
+    }));
+  }
+}
+
+export function getAiModelStatus() {
+  const base = Array.isArray(lastServerModels) && lastServerModels.length
+    ? lastServerModels
+    : clientCooldowns.snapshot(FREE_AI_MODELS);
+  return base.map(item => ({ ...item, active: item.id === lastProviderId }));
+}
+
+export function getLastAiMeta() {
+  return { provider: lastProviderId, fallbackUsed: lastFallbackUsed };
+}
+
+export function getByoConfig() {
+  try {
+    const raw = localStorage.getItem(BYO_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.apiKey && BYO_PROVIDERS[parsed.provider]) {
+      return { provider: parsed.provider, apiKey: String(parsed.apiKey).trim() };
+    }
+  } catch {
+    // Storage unavailable.
+  }
+  return null;
+}
+
+export function saveByoConfig(provider, apiKey) {
+  const cleanKey = String(apiKey || '').trim();
+  if (!BYO_PROVIDERS[provider] || !cleanKey) {
+    clearByoConfig();
+    return null;
+  }
+  const config = { provider, apiKey: cleanKey };
+  try { localStorage.setItem(BYO_STORAGE_KEY, JSON.stringify(config)); } catch { /* ignore */ }
+  notifyModels();
+  return config;
+}
+
+export function clearByoConfig() {
+  try { localStorage.removeItem(BYO_STORAGE_KEY); } catch { /* ignore */ }
+  notifyModels();
+}
+
+function cleanText(value, max) {
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value).replace(/\s+/g, ' ').trim().slice(0, max)
+    : '';
+}
+
+function buildClientPrompt(mode, context) {
+  let prompt = `${SYSTEM} Explain clearly and show the working for calculations.`;
+  if (mode === 'hint') prompt = `${SYSTEM} Give one short hint that helps the learner start. Do not give the final answer or the full solution.`;
+  else if (mode === 'socratic') prompt = `${SYSTEM} Use the Socratic method. Ask exactly one short guiding question at a time. End with a question mark. Use at most 60 words.`;
+  else if (mode === 'adaptive') prompt = `${SYSTEM} Guide the learner in small steps. Explain one idea, give a simple example, and end with a short check question.`;
+  else if (mode === 'reveal') prompt = `${SYSTEM} Respond to the learner's attempt, then give a clear worked explanation and the answer. End with one way to check the answer.`;
+  else if (mode === 'career') prompt = `${SYSTEM} Act as a practical career preparation coach for a school learner. Suggest one clear improvement.`;
+  else if (mode === 'generate') {
+    return `${SYSTEM} Return only valid JSON without markdown: {"summary":["short sentence"],"flashcards":[{"front":"question","back":"answer"}],"quiz":[{"q":"question","options":["a","b","c","d"],"answer":0,"explanation":"why"}],"diagram":[{"label":"concept","detail":"description"}]}`;
+  }
+  if (context && context.grade) prompt += ` Learner: Grade ${context.grade}.`;
+  return prompt;
+}
+
+function parseMaterial(answer) {
+  const start = answer.indexOf('{');
+  const end = answer.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try {
+    const data = JSON.parse(answer.slice(start, end + 1));
+    const list = v => Array.isArray(v) ? v : [];
+    const summary = list(data.summary).map(item => cleanText(item, 300)).filter(Boolean).slice(0, 4);
+    const flashcards = list(data.flashcards)
+      .map(item => ({ front: cleanText(item?.front, 300), back: cleanText(item?.back, 500) }))
+      .filter(item => item.front && item.back).slice(0, 8);
+    const quiz = list(data.quiz).flatMap(item => {
+      const options = list(item?.options).map(option => cleanText(option, 200));
+      const q = cleanText(item?.q, 300);
+      if (!q || options.length < 2 || options.length > 4 || options.some(o => !o)) return [];
+      if (!Number.isInteger(item.answer) || item.answer < 0 || item.answer >= options.length) return [];
+      return [{ q, options, answer: item.answer, explanation: cleanText(item.explanation, 500) }];
+    }).slice(0, 8);
+    const diagram = list(data.diagram)
+      .map(item => ({ label: cleanText(item?.label, 60), detail: cleanText(item?.detail, 160) }))
+      .filter(item => item.label).slice(0, 5);
+    if (!flashcards.length || !quiz.length) return null;
+    return { summary, flashcards, quiz, diagram };
+  } catch {
+    return null;
+  }
+}
+
+async function readCompletionText(response) {
+  const raw = (await response.text()).trim();
+  if (!raw) return '';
+  try {
+    const data = JSON.parse(raw);
+    const content = data?.choices?.[0]?.message?.content;
+    if (typeof content === 'string' && content.trim()) return content.trim();
+    if (typeof data?.answer === 'string' && data.answer.trim()) return data.answer.trim();
+  } catch {
+    // Plain-text fallback
+  }
+  return raw;
+}
+
+export async function askDirectFreeAi(question, { mode = 'explain', context = null, history = [], signal, fetchImpl = fetch, tracker = clientCooldowns } = {}) {
+  const safeHistory = Array.isArray(history)
+    ? history.slice(-8).filter(item => item && (item.role === 'user' || item.role === 'assistant'))
+      .map(item => ({ role: item.role, content: cleanText(item.content, 800) }))
+    : [];
+  const messages = [
+    { role: 'system', content: buildClientPrompt(mode, context) },
+    ...safeHistory,
+    { role: 'user', content: mode === 'generate' ? `Source text:\n<source>\n${question}\n</source>` : question }
+  ];
+
+  // Optional Priority #0: user's own free API key stored locally in browser
+  const byo = typeof localStorage !== 'undefined' ? getByoConfig() : null;
+  const byoCandidate = byo && BYO_PROVIDERS[byo.provider] ? [{
+    id: `byo-${byo.provider}`,
+    name: BYO_PROVIDERS[byo.provider].label.split(' (')[0],
+    model: BYO_PROVIDERS[byo.provider].model,
+    url: BYO_PROVIDERS[byo.provider].url,
+    apiKey: byo.apiKey,
+    maxTokensChat: 700,
+    maxTokensGenerate: 1800
+  }] : [];
+
+  const { ready, cooling } = tracker.orderModels(FREE_AI_MODELS);
+  const candidates = [...byoCandidate, ...(ready.length ? [...ready, ...cooling.slice(0, 1)] : cooling)];
+  const attempts = [];
+  let busy = false;
+
+  for (let i = 0; i < candidates.length; i += 1) {
+    if (signal?.aborted) throw new Error('Request cancelled.');
+    const provider = candidates[i];
+    const startedAt = Date.now();
+    const timeout = new AbortController();
+    const timer = setTimeout(() => timeout.abort(), mode === 'generate' ? 24_000 : 15_000);
+    const onAbort = () => timeout.abort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    try {
+      const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' };
+      if (provider.apiKey) headers.Authorization = `Bearer ${provider.apiKey}`;
+      const response = await fetchImpl(provider.url, {
+        method: 'POST',
+        signal: timeout.signal,
+        headers,
+        body: JSON.stringify({
+          model: provider.model,
+          messages,
+          max_tokens: mode === 'generate' ? provider.maxTokensGenerate : provider.maxTokensChat
+        })
+      });
+      if (response.status === 402 || response.status === 429) {
+        busy = true;
+        if (!provider.apiKey) tracker.markRateLimited(provider.id, response);
+        attempts.push({ id: provider.id, name: provider.name, status: response.status });
+        continue;
+      }
+      if (!response.ok) {
+        if (!provider.apiKey) tracker.markFailed(provider.id, `HTTP ${response.status}`);
+        attempts.push({ id: provider.id, name: provider.name, status: response.status });
+        continue;
+      }
+      const answer = (await readCompletionText(response)).replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+        .slice(0, mode === 'generate' ? 20_000 : 4000);
+      if (!answer) {
+        if (!provider.apiKey) tracker.markFailed(provider.id, 'Empty answer');
+        attempts.push({ id: provider.id, name: provider.name, status: 'empty' });
+        continue;
+      }
+      if (mode === 'generate') {
+        const material = parseMaterial(answer);
+        if (!material) {
+          attempts.push({ id: provider.id, name: provider.name, status: 'invalid-json' });
+          continue;
+        }
+        if (!provider.apiKey) tracker.markSuccess(provider.id, Date.now() - startedAt);
+        lastProviderId = provider.id;
+        lastFallbackUsed = i > 0 || ready.length === 0;
+        lastServerModels = null;
+        notifyModels();
+        return {
+          mode: 'live',
+          provider: provider.id,
+          modelName: provider.name,
+          modelId: provider.model,
+          fallbackUsed: lastFallbackUsed,
+          attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
+          answer: 'Study material created.',
+          material
+        };
+      }
+      if (!provider.apiKey) tracker.markSuccess(provider.id, Date.now() - startedAt);
+      lastProviderId = provider.id;
+      lastFallbackUsed = i > 0 || ready.length === 0;
+      lastServerModels = null;
+      notifyModels();
+      return {
+        mode: 'live',
+        provider: provider.id,
+        modelName: provider.name,
+        modelId: provider.model,
+        fallbackUsed: lastFallbackUsed,
+        attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
+        answer
+      };
+    } catch {
+      if (!provider.apiKey) tracker.markFailed(provider.id, 'Timeout / CORS');
+      attempts.push({ id: provider.id, name: provider.name, status: 'error' });
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    }
+  }
+
+  // Final emergency GET fallback to Pollinations plain text
+  if (mode !== 'generate' && !signal?.aborted) {
+    try {
+      const promptText = `${messages[0].content}\n\nStudent: ${question}\nTutor:`.slice(0, 1200);
+      const response = await fetchImpl(`https://text.pollinations.ai/${encodeURIComponent(promptText)}?model=openai-fast`, {
+        signal: AbortSignal.timeout(10_000)
+      });
+      if (response.ok) {
+        const answer = (await response.text()).replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, 4000);
+        if (answer) {
+          lastProviderId = 'pollinations';
+          lastFallbackUsed = true;
+          notifyModels();
+          return {
+            mode: 'live',
+            provider: 'pollinations',
+            modelName: 'Pollinations Fast (backup)',
+            modelId: 'openai-fast',
+            fallbackUsed: true,
+            attempts: [...attempts, { id: 'pollinations', name: 'Pollinations Fast (backup)', status: 'ok' }],
+            answer
+          };
+        }
+      }
+    } catch {
+      // Fall through.
+    }
+  }
+
+  notifyModels();
+  throw new Error(busy ? 'All 4 free AI models hit their limit. Try again shortly, or add your own free API key above.' : 'All 4 free AI models are temporarily unavailable. Use the local solvers or try again.');
+}
+
+function saveTutorTurn(mode, question, history, answer) {
+  if (!['explain', 'adaptive', 'reveal'].includes(mode)) return;
+  const original = mode === 'reveal'
+    ? (history?.find(item => item.role === 'user')?.content || question)
+    : question;
+  updateProgress(progress => {
+    const previous = Array.isArray(progress.learning.savedTutor) ? progress.learning.savedTutor : [];
+    progress.learning.savedTutor = [
+      { question: original.slice(0, 300), answer: answer.slice(0, 2000), at: Date.now() },
+      ...previous.filter(item => item.question !== original.slice(0, 300))
+    ].slice(0, 10);
+  });
+}
+
+function isStaticHost() {
+  return typeof document !== 'undefined' && document.documentElement.dataset.staticMode === 'true';
+}
 
 export function createAiService({ endpoint = '/api/tutor' } = {}) {
   return {
@@ -14,11 +298,25 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
           answer: 'Lite mode is on, so the live tutor is paused. Use the local solvers, dictionary and saved notes, then check important claims in your textbook.'
         };
       }
+      const cleanMode = ['hint', 'explain', 'socratic', 'adaptive', 'reveal', 'generate', 'career'].includes(mode) ? mode : 'explain';
+      const byo = typeof localStorage !== 'undefined' ? getByoConfig() : null;
+
+      // On Firebase Hosting / static mode OR when learner configured their own free key,
+      // call the 4-model free AI fallback router directly from the browser.
+      if (isStaticHost() || byo) {
+        const direct = await askDirectFreeAi(question.slice(0, cleanMode === 'generate' ? 6000 : 1200), {
+          mode: cleanMode, context, history, signal
+        });
+        saveTutorTurn(cleanMode, question, history, direct.answer);
+        return direct;
+      }
+
       const timeout = new AbortController();
       const timer = setTimeout(() => timeout.abort(), 50000);
       const onAbort = () => timeout.abort();
       signal?.addEventListener('abort', onAbort, { once: true });
       let response;
+      let tryDirectFallback = false;
       try {
         response = await fetch(endpoint, {
           method: 'POST',
@@ -26,19 +324,38 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
           signal: timeout.signal,
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
-          question: question.slice(0, mode === 'generate' ? 6000 : 1200),
-          mode: ['hint', 'explain', 'socratic', 'adaptive', 'reveal', 'generate', 'career'].includes(mode) ? mode : 'explain',
-          ...(context ? { context } : {}),
-          ...(history ? { history } : {})
-        })
+            question: question.slice(0, cleanMode === 'generate' ? 6000 : 1200),
+            mode: cleanMode,
+            ...(context ? { context } : {}),
+            ...(history ? { history } : {})
+          })
         });
       } catch (error) {
         if (error?.name === 'AbortError') throw new Error('The live tutor took too long. Try again, or use the local tools.');
-        throw new Error('The live tutor could not be reached. Check the connection, or turn on Lite mode and use the local tools.');
+        tryDirectFallback = true;
       } finally {
         clearTimeout(timer);
         signal?.removeEventListener('abort', onAbort);
       }
+
+      if (tryDirectFallback || (response && response.status === 404)) {
+        const direct = await askDirectFreeAi(question.slice(0, cleanMode === 'generate' ? 6000 : 1200), {
+          mode: cleanMode, context, history, signal
+        });
+        saveTutorTurn(cleanMode, question, history, direct.answer);
+        return direct;
+      }
+
+      const contentType = response.headers?.get?.('content-type') || '';
+      if (!contentType.includes('application/json') && response.status !== 401 && response.status !== 429 && response.status !== 503) {
+        // Static hosting rewrite returned index.html instead of API JSON
+        const direct = await askDirectFreeAi(question.slice(0, cleanMode === 'generate' ? 6000 : 1200), {
+          mode: cleanMode, context, history, signal
+        });
+        saveTutorTurn(cleanMode, question, history, direct.answer);
+        return direct;
+      }
+
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) throw new Error('Sign in again to use the live tutor.');
       if (response.status === 503 || response.status === 429) {
@@ -47,20 +364,20 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
       if (!response.ok) throw new Error(data.error || 'The live tutor could not answer just now.');
       const answer = String(data.answer ?? '').trim();
       if (!answer) throw new Error('The live tutor returned an empty answer.');
+      if (data.provider) lastProviderId = data.provider;
+      lastFallbackUsed = Boolean(data.fallbackUsed);
+      if (Array.isArray(data.models)) lastServerModels = data.models;
+      notifyModels();
       updateUsage(data.usage);
-      if (['explain', 'adaptive', 'reveal'].includes(mode)) {
-        const original = mode === 'reveal'
-          ? (history?.find(item => item.role === 'user')?.content || question)
-          : question;
-        updateProgress(progress => {
-          const previous = Array.isArray(progress.learning.savedTutor) ? progress.learning.savedTutor : [];
-          progress.learning.savedTutor = [
-            { question: original.slice(0, 300), answer: answer.slice(0, 2000), at: Date.now() },
-            ...previous.filter(item => item.question !== original.slice(0, 300))
-          ].slice(0, 10);
-        });
-      }
-      return { mode: data.mode || 'live', answer: answer.slice(0, 4000), ...(data.material ? { material: data.material } : {}) };
+      saveTutorTurn(cleanMode, question, history, answer);
+      return {
+        mode: data.mode || 'live',
+        provider: data.provider || '',
+        modelName: data.modelName || data.provider || 'Free AI',
+        fallbackUsed: Boolean(data.fallbackUsed),
+        answer: answer.slice(0, 4000),
+        ...(data.material ? { material: data.material } : {})
+      };
     }
   };
 }

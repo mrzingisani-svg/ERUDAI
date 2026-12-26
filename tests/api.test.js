@@ -95,7 +95,9 @@ test('live tutor falls back when the first free API is busy', async () => {
     port: 0,
     dbPath: ':memory:',
     tutorFetch: async url => {
-      if (String(url).includes('ovh.net')) return new Response('busy', { status: 429 });
+      if (String(url).includes('ovh.net') || String(url).includes('llm7.io')) {
+        return new Response('busy', { status: 429 });
+      }
       return new Response(JSON.stringify({ choices: [{ message: { content: 'Start by naming the inputs.' } }] }), { status: 200 });
     }
   });
@@ -115,9 +117,49 @@ test('live tutor falls back when the first free API is busy', async () => {
     assert.equal(tutor.status, 200);
     const body = await tutor.json();
     assert.equal(body.provider, 'pollinations');
+    assert.equal(body.fallbackUsed, true);
+    assert.equal(body.models.length, 4);
     assert.match(body.answer, /inputs/);
   } finally {
     await new Promise(resolve => started.server.close(resolve));
     started.db.close();
   }
+});
+
+test('server tutor rotates across all 4 models and skips cooling-down models on 429', async () => {
+  const { askLiveTutor, resetTutorCooldowns } = await import('../server/tutor.mjs');
+  const { createCooldownTracker } = await import('../js/services/ai-models.js');
+  resetTutorCooldowns();
+  const calls = [];
+  const tracker = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
+  const result = await askLiveTutor({
+    question: 'Explain Newton first law',
+    mode: 'explain',
+    tracker,
+    tutorFetch: async (url, init) => {
+      const model = JSON.parse(init.body).model;
+      calls.push(model);
+      if (model === 'Meta-Llama-3_3-70B-Instruct') return new Response('rate limit', { status: 429 });
+      if (model === 'Mistral-Small-3.2-24B-Instruct-2506') return new Response('rate limit', { status: 429 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'An object stays at rest or in uniform motion.' } }] }), { status: 200 });
+    }
+  });
+  assert.equal(result.provider, 'llm7');
+  assert.equal(result.fallbackUsed, true);
+  assert.deepEqual(calls, ['Meta-Llama-3_3-70B-Instruct', 'Mistral-Small-3.2-24B-Instruct-2506', 'default']);
+
+  // Second request should skip the two rate-limited models immediately!
+  calls.length = 0;
+  const second = await askLiveTutor({
+    question: 'Explain inertia',
+    mode: 'explain',
+    tracker,
+    tutorFetch: async (url, init) => {
+      const model = JSON.parse(init.body).model;
+      calls.push(model);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'Inertia resists changes in motion.' } }] }), { status: 200 });
+    }
+  });
+  assert.equal(second.provider, 'llm7');
+  assert.deepEqual(calls, ['default']);
 });

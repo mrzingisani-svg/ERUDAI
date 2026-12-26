@@ -240,7 +240,7 @@ export async function syncProgress({ pull = false } = {}) {
     if (!getSyncStatus().pending && !pull) return !syncError;
     if (syncing) return false;
   }
-  if (hydrating || !getLearner()?.id || navigator.onLine === false) return false;
+  if (hydrating || !getLearner()?.id || getLearner()?.localOnly || navigator.onLine === false) return false;
   const id = getLearner().id;
   syncing = (async () => {
     try {
@@ -305,7 +305,7 @@ export function retryPendingSync() {
 }
 
 function scheduleSync() {
-  if (hydrating || !getLearner()?.id) return;
+  if (hydrating || !getLearner()?.id || getLearner()?.localOnly) return;
   markPending();
   if (navigator.onLine === false) return;
   clearTimeout(syncTimer);
@@ -334,7 +334,7 @@ export function loadLearnerState() {
 }
 
 export async function hydrateProgressFromServer() {
-  if (isOfflineSession() || !getLearner()?.id) return getSnapshot();
+  if (isOfflineSession() || !getLearner()?.id || getLearner()?.localOnly) return getSnapshot();
   const id = getLearner().id;
   hydrating = true;
   try {

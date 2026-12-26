@@ -80,3 +80,25 @@ test('hash reader falls back when location is missing a route', () => {
   globalThis.location = { hash: '#/not-a-page' };
   assert.equal(readHashRoute(['overview', 'tutor'], 'overview'), 'overview');
 });
+
+test('browser 4-model free AI fallback switches models on rate limit', async () => {
+  const { askDirectFreeAi } = await import('../js/services/ai-service.js');
+  const { createCooldownTracker, FREE_AI_MODELS } = await import('../js/services/ai-models.js');
+  assert.equal(FREE_AI_MODELS.length, 4);
+  const tracker = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
+  const tried = [];
+  const res = await askDirectFreeAi('What is osmosis?', {
+    mode: 'explain',
+    tracker,
+    fetchImpl: async (url, init) => {
+      const model = init?.body ? JSON.parse(init.body).model : 'get';
+      tried.push(model);
+      if (tried.length < 4) return new Response('Too many requests', { status: 429 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'Osmosis is water moving across a membrane.' } }] }), { status: 200 });
+    }
+  });
+  assert.equal(res.provider, 'pollinations');
+  assert.equal(res.fallbackUsed, true);
+  assert.equal(tried.length, 4);
+  assert.match(res.answer, /Osmosis/);
+});

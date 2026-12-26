@@ -37,7 +37,7 @@ function store(data, learnerId = getLearner()?.id) {
 
 export async function refreshPlan() {
   const id = getLearner()?.id;
-  if (!id || isOffline()) return currentPlanStatus();
+  if (!id || getLearner()?.localOnly || isOffline()) return currentPlanStatus();
   try {
     store(await api('/api/plan', { timeout: 6000 }), id);
   } catch {

@@ -5,6 +5,7 @@ import { api } from './api.js';
 const CACHE_KEY = 'erudaiLearnerCache';
 let current = null;
 let offline = false;
+let staticMode = false;
 
 function asProfile(value) {
   if (!isPlainObject(value)) return null;
@@ -19,9 +20,35 @@ function asProfile(value) {
     grade,
     school: cleanLearnerText(value.school, 80),
     province: cleanLearnerText(value.province, 40),
-      subjects: Array.isArray(value.subjects) ? value.subjects.map(item => cleanLearnerText(item, 40)).filter(Boolean).slice(0, 8) : [],
-      ...(isParent ? { role: 'parent' } : {})
+    subjects: Array.isArray(value.subjects) ? value.subjects.map(item => cleanLearnerText(item, 40)).filter(Boolean).slice(0, 8) : [],
+    ...(value.localOnly ? { localOnly: true } : {}),
+    ...(isParent ? { role: 'parent' } : {})
   };
+}
+
+export function isStaticMode() {
+  return staticMode || (typeof document !== 'undefined' && document.documentElement.dataset.staticMode === 'true');
+}
+
+export function enableStaticMode() {
+  staticMode = true;
+  if (typeof document !== 'undefined') document.documentElement.dataset.staticMode = 'true';
+}
+
+export function startLocalLearner(input = {}) {
+  enableStaticMode();
+  const profile = {
+    id: input.id || 'local',
+    username: cleanLearnerText(input.username || 'learner', 32) || 'learner',
+    name: cleanLearnerText(input.name || 'ErudAI Learner', 80) || 'ErudAI Learner',
+    grade: ['10', '11', '12'].includes(String(input.grade)) ? String(input.grade) : '12',
+    school: cleanLearnerText(input.school || '', 80),
+    province: cleanLearnerText(input.province || '', 40),
+    subjects: Array.isArray(input.subjects) ? input.subjects : [],
+    localOnly: true
+  };
+  offline = false;
+  return remember(profile);
 }
 
 function remember(learner) {
@@ -39,6 +66,7 @@ export function isOfflineSession() {
 }
 
 export function isOffline() {
+  if (isStaticMode()) return typeof navigator !== 'undefined' && navigator.onLine === false;
   return (typeof navigator !== 'undefined' && navigator.onLine === false) || offline;
 }
 
@@ -67,6 +95,15 @@ export async function restoreSession() {
   } catch (error) {
     if (error.status === 401) {
       current = null;
+      return null;
+    }
+    if (error.status === 404 || error.isHtml) {
+      enableStaticMode();
+      const cached = asProfile(readJson(CACHE_KEY, null));
+      if (cached) {
+        current = { ...cached, localOnly: true };
+        return current;
+      }
       return null;
     }
     const cached = asProfile(readJson(CACHE_KEY, null));
@@ -107,6 +144,17 @@ export async function loginLearner(input) {
 }
 
 export async function saveLearner(input) {
+  if (current?.localOnly || isStaticMode()) {
+    return remember({
+      ...current,
+      name: cleanLearnerText(input.name, 80) || current?.name || 'ErudAI Learner',
+      grade: ['10', '11', '12'].includes(String(input.grade)) ? String(input.grade) : (current?.grade || '12'),
+      school: cleanLearnerText(input.school, 80),
+      province: cleanLearnerText(input.province, 40),
+      subjects: Array.isArray(input.subjects) ? input.subjects : (current?.subjects || []),
+      localOnly: true
+    });
+  }
   const data = await api('/api/profile', {
     method: 'PUT',
     body: {
@@ -121,7 +169,9 @@ export async function saveLearner(input) {
 }
 
 export async function signOutLearner() {
-  try { await api('/api/logout', { method: 'POST', body: {} }); } catch { /* Cookie may already be gone. */ }
+  if (!current?.localOnly && !isStaticMode()) {
+    try { await api('/api/logout', { method: 'POST', body: {} }); } catch { /* Cookie may already be gone. */ }
+  }
   current = null;
   offline = false;
   localStorage.removeItem(CACHE_KEY);
