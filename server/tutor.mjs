@@ -31,7 +31,7 @@ function systemPrompt(mode, context) {
   if (mode === 'hint') {
     prompt = `${SYSTEM} Give one short hint that helps the learner start. Do not give the final answer or the full solution.`;
   } else if (mode === 'socratic') {
-    prompt = `${SYSTEM} Use the Socratic method. Ask exactly one short guiding question at a time. Do not reveal the final answer, the full solution, or a complete definition, even if the learner asks for it. If this is the first turn, ask a question that helps the learner begin thinking about the specific topic. On later turns, give at most one short sentence of feedback on the learner's attempt without giving away the answer, then ask the next guiding question. If the learner is stuck, make the question easier. Write a self-contained question that refers to the topic. End with a question mark. Use at most 60 words.`;
+    prompt = `${SYSTEM} Use the Socratic method. Ask exactly one short guiding question at a time. Do not reveal the final answer, the full solution, or a complete definition, even if the learner asks for it. If this is the first turn, ask a question that helps the learner begin thinking about the specific topic. On later turns, give at most one short sentence of feedback on the learner's attempt without giving away the answer, then ask the next guiding question. If the learner is stuck, make the question easier. Write a clear, self-contained question in plain language that refers directly to the topic. End with a question mark. Use at most 60 words.`;
   } else if (mode === 'adaptive') {
     prompt = `${SYSTEM} Guide the learner through the problem in small steps. Adapt to the learner's grade, current level and previous attempts. Explain one idea, give a simple example, and end with a short check question.`;
   } else if (mode === 'reveal') {
@@ -107,6 +107,14 @@ function providers(messages, mode) {
       url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
       body: { model: 'Meta-Llama-3_3-70B-Instruct', messages, max_tokens: mode === 'generate' ? 1800 : 700 }
     },
+    ...[
+      ['ovh-mistral', 'Mistral-Small-3.2-24B-Instruct-2506'],
+      ['ovh-qwen', 'Qwen3.5-9B']
+    ].map(([id, model]) => ({
+      id,
+      url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
+      body: { model, messages, max_tokens: mode === 'generate' ? 1800 : 700 }
+    })),
     {
       id: 'pollinations',
       url: 'https://text.pollinations.ai/openai',
@@ -163,7 +171,8 @@ export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fe
         continue;
       }
       if (!response.ok) continue;
-      answer = (await readAnswer(response)).slice(0, mode === 'generate' ? 20_000 : 4000);
+      answer = (await readAnswer(response)).replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+        .slice(0, mode === 'generate' ? 20_000 : 4000);
     } catch {
       continue;
     }

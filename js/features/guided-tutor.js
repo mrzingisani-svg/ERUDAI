@@ -1,5 +1,5 @@
 import { escapeHtml as e } from '../shared/dom.js';
-import { askTutor } from '../services/tutor.js';
+import { askTutor, askLocalExplanation } from '../services/tutor.js';
 import { createAiService } from '../services/ai-service.js';
 import { canUseNetwork } from '../services/lite.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';

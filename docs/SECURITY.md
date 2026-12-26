@@ -28,6 +28,8 @@ When Lite mode is off and the device is online, a signed-in question that the lo
 
 Tutor answers are assistive. They can be incomplete or wrong. Verify important claims against class notes, a textbook or a teacher.
 
+Uploaded notes and PDFs are read in the browser. Instant study-set generation stays on the device. If the learner chooses AI generation, the extracted text is sent through the same authenticated tutor proxy. Saved study sets are included in the learner's synced progress.
+
 ## Opportunities
 
 Bursary dates are copied from official pages and can change. The site links to those pages and does not collect applications.

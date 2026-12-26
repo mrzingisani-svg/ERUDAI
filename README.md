@@ -30,17 +30,30 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 
 After the first visit, the service worker keeps the study shell available offline. It does not cache `/api/` responses. Lite mode also pauses the live tutor and Wikipedia.
 
-While online, the server is the source of truth for the account profile and progress. The browser keeps a local copy under `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode` so a signed-in learner can keep studying offline. Legacy `qonda*` keys are migrated without being deleted.
+The server stores the account profile and synced progress. Changes that have not yet synced remain on the device and are uploaded before the server copy is loaded. The browser keeps a local copy under `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode` so a signed-in learner can keep studying offline. Legacy `qonda*` keys are migrated without being deleted.
 
 ## Checks
 
 ```bash
 node ./scripts/check.mjs
-node --test ./tests/core.test.js ./tests/api.test.js
+npm test
 ```
 
 ## Privacy
 
-The learner profile is stored by this ErudAI server. It is not sent to a school or to NSFAS. A live tutor question is sent from the server to the free Pollinations text service only when Lite mode is off. No API key is placed in the browser. Do not type passwords, ID numbers or application secrets into the tutor. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md`.
+The learner profile is stored by this ErudAI server. It is not sent to a school or to NSFAS. A live tutor question, or notes for optional AI generation, is sent from the server to the free OVHcloud or Pollinations text service only when Lite mode is off. No API key is placed in the browser. Do not type passwords, ID numbers or application secrets into the tutor. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md`.
 
 Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licence.
+
+## Phase 1 study tools
+
+- New learners create a free account and choose subjects, a daily XP goal, a preferred study format and their confidence level.
+- **Short lessons** contains 4–6 minute modules with text, summaries, diagrams, browser read-aloud and quizzes.
+- **Create study set** accepts PDF, TXT and Markdown files, pasted notes, or existing lessons. Instant generation works on the device. Optional AI generation uses the existing `/api/tutor` server proxy and falls back to local generation if the AI service is unavailable. Scanned PDFs without selectable text are not supported.
+- **Flashcard review** schedules cards according to the learner's rating.
+- **Tutor** offers Socratic and adaptive conversations, as well as the existing hint and explanation modes.
+- **Progress** shows daily activity, streaks, XP levels, badges and mastery by topic. **Plan** shows a personalised study path.
+- Curriculum labels describe intended or learner-selected alignment. ErudAI has not independently verified these mappings.
+- Progress changed offline is kept on the device and synced when the connection returns. Use **Save for offline study** on the Progress page to also save the PDF reader.
+
+Run all tests with `npm test`. PDF reading uses PDF.js 4.10.38, vendored in `assets/vendor/pdfjs/` under the Apache 2.0 licence and loaded only when needed.

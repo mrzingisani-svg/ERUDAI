@@ -12,8 +12,9 @@ export function header(title, lede) {
 }
 
 export function alignmentMarkup(alignment, personal = false) {
-  if (!alignment) return '<div class="alignment"><span class="chip">General study material</span></div>';
+  if (!alignment && !personal) return '<div class="alignment"><span class="chip">General study material</span></div>';
   if (personal) {
+    alignment = alignment || {};
     const labels = [];
     if (alignment.curriculum) labels.push(alignment.curriculum);
     if (alignment.exam) labels.push(alignment.exam);
