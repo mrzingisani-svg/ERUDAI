@@ -57,6 +57,25 @@ export function mergeProgress(base, local, remote) {
 
     const p = path.join('.');
 
+    if (p === 'progress.learning.activeExam' && isObject(lv) && isObject(rv)) {
+      if (lv.id !== rv.id) {
+        conflicts.push(p);
+        return clone(num(lv.deadline) >= num(rv.deadline) ? lv : rv);
+      }
+      const before = isObject(bv) && bv.id === lv.id && Array.isArray(bv.answers) ? bv.answers : [];
+      const answers = (lv.questions || []).map((_, index) => {
+        const l = lv.answers?.[index] ?? null;
+        const r = rv.answers?.[index] ?? null;
+        const previous = before[index] ?? null;
+        if (l === r) return l;
+        if (l === previous) return r;
+        if (r === previous) return l;
+        conflicts.push(`${p}.answers.${index}`);
+        return l;
+      });
+      return { ...clone(lv), answers };
+    }
+
     if (additive(path) && [lv, rv].every(v => v === undefined || typeof v === 'number')) {
       if (!knownBase) return Math.max(num(lv), num(rv));
       return Math.max(0, num(lv) + num(rv) - num(bv));
@@ -149,6 +168,10 @@ export function mergeProgress(base, local, remote) {
   // Remove review records belonging to study sets that were deleted.
   const learning = merged.progress?.learning;
   if (isObject(learning) && Array.isArray(learning.decks)) {
+    if (isObject(learning.activeExam) && Array.isArray(learning.exams)
+        && learning.exams.some(exam => exam?.id === learning.activeExam.id)) {
+      delete learning.activeExam;
+    }
     const ids = new Set(learning.decks.map(deck => deck?.id));
     const previouslyKnown = new Set([
       ...(b.progress?.learning?.decks || []),

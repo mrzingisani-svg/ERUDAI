@@ -6,7 +6,7 @@ import { loadLearnerState, getSnapshot, subscribe, setTheme, setEyeCare, updateP
 import { renderNav, renderPage } from '../features/pages.js';
 import { toggleNavigation, closeNavigation, syncNavigationMode } from '../components/navigation.js';
 import { notify } from '../components/notifications.js';
-import { getLearner, saveLearner } from '../services/learner.js';
+import { getLearner, saveLearner, isOffline } from '../services/learner.js';
 import { applyLiteMode, isLiteMode, setLiteMode } from '../services/lite.js';
 
 function applyChrome(snapshot) {
@@ -55,7 +55,7 @@ function paintLite() {
   renderAd(currentRoute());
   const banner = document.getElementById('connection-banner');
   if (!banner) return;
-  if (navigator.onLine === false) {
+  if (isOffline()) {
     banner.hidden = false;
     banner.innerHTML = 'You are offline. Your saved study tools still work. <a href="#/offline">Open offline study</a>';
   } else if (on) {
@@ -143,6 +143,15 @@ export function startApp() {
   };
   window.addEventListener('online', () => { reconnect(true); });
   window.addEventListener('offline', () => { paintLite(); notify('You are offline. Saved lessons still work.'); });
+  window.addEventListener('erudai-connection-changed', () => {
+    paintLite();
+    if (currentRoute() === 'plans') showRoute();
+  });
+  for (const event of ['online', 'offline']) {
+    window.addEventListener(event, () => {
+      if (currentRoute() === 'plans') showRoute();
+    });
+  }
   window.addEventListener('erudai-storage-error', () => notify('This device could not save your progress. Delete a study set to free up space.'));
   window.addEventListener('erudai-lite-changed', paintLite);
   window.addEventListener('erudai-plan-changed', () => {

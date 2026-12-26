@@ -4,7 +4,7 @@ import { isPlainObject } from '../shared/validation.js';
 import { achievementRules } from '../data/achievements.js';
 import { api } from './api.js';
 import { mergeProgress } from './merge-progress.js';
-import { getLearner, isOfflineSession, restoreSession } from './learner.js';
+import { getLearner, isOfflineSession, restoreSession, markServerUnavailable } from './learner.js';
 import { defaultLearning, normaliseLearning, recordDay, learningBadges, dayKey } from './learning.js';
 
 const defaultProgress = () => ({
@@ -272,6 +272,11 @@ export async function syncProgress({ pull = false } = {}) {
       retryAfter = 0;
       return true;
     } catch (error) {
+      if (!error.status && (error instanceof TypeError || ['TimeoutError', 'AbortError'].includes(error.name))) {
+        markServerUnavailable();
+      } else if (error.status >= 500) {
+        markServerUnavailable();
+      }
       retryDelay = Math.min(retryDelay ? retryDelay * 2 : 5000, 60000);
       retryAfter = Date.now() + retryDelay;
       syncError = error.status === 401
@@ -293,8 +298,8 @@ export async function syncProgress({ pull = false } = {}) {
 }
 
 export function retryPendingSync() {
-  if (getSyncStatus().pending && Date.now() >= retryAfter && navigator.onLine !== false) {
-    return syncProgress();
+  if ((getSyncStatus().pending || isOfflineSession()) && Date.now() >= retryAfter && navigator.onLine !== false) {
+    return syncProgress({ pull: isOfflineSession() });
   }
   return Promise.resolve(false);
 }

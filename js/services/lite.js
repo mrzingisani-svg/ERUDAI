@@ -1,11 +1,12 @@
 import { readText, writeText } from '../core/storage.js';
+import { isOffline } from './learner.js';
 
 const KEY = 'erudaiLiteMode';
 
 export function isLiteMode() {
   if (readText(KEY, '') === 'on') return true;
   if (readText(KEY, '') === 'off') return false;
-  return navigator.onLine === false || (navigator.connection && navigator.connection.saveData);
+  return isOffline() || (navigator.connection && navigator.connection.saveData);
 }
 
 export function setLiteMode(mode) {
@@ -22,5 +23,5 @@ export function applyLiteMode() {
 }
 
 export function canUseNetwork() {
-  return navigator.onLine !== false && !isLiteMode();
+  return !isOffline() && !isLiteMode();
 }

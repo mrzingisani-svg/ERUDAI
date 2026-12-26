@@ -1,6 +1,6 @@
 import { escapeHtml as e } from '../shared/dom.js';
 import { getSnapshot, syncProgress, getSyncStatus, dismissSyncNotice, updateProgress } from '../services/progress.js';
-import { getLearner } from '../services/learner.js';
+import { getLearner, isOffline } from '../services/learner.js';
 import { studyModules } from '../data/modules.js';
 import { normaliseLearning, dueCards, allCards, studyPath } from '../services/learning.js';
 import { header, mountQuiz, initialDifficulty, params } from './study-ui.js';
@@ -34,10 +34,10 @@ function formatBytes(value) {
 export function syncText() {
   const sync = getSyncStatus();
   if (sync.error) return sync.error;
-  if (sync.pending) return navigator.onLine === false
+  if (sync.pending) return isOffline()
     ? 'Your changes are saved on this device and will sync when you reconnect.'
     : 'Some changes are saved on this device and are waiting to sync.';
-  if (navigator.onLine === false) return 'You are offline. Your saved progress is available on this device.';
+  if (isOffline()) return 'You are offline. Your saved progress is available on this device.';
   return sync.lastSynced
     ? `Progress synced at ${new Date(sync.lastSynced).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}.`
     : 'Your progress is saved to your account.';
@@ -235,10 +235,12 @@ export function renderOffline(view) {
   };
   window.addEventListener('online', update);
   window.addEventListener('offline', update);
+  window.addEventListener('erudai-connection-changed', update);
   return () => {
     disposed = true;
     window.removeEventListener('online', update);
     window.removeEventListener('offline', update);
+    window.removeEventListener('erudai-connection-changed', update);
   };
 }
 

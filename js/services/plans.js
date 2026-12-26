@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { getLearner } from './learner.js';
+import { getLearner, isOffline } from './learner.js';
 import { readJson, writeJson } from '../core/storage.js';
 import { getPlan, planAllows } from '../data/plans.js';
 
@@ -37,7 +37,7 @@ function store(data, learnerId = getLearner()?.id) {
 
 export async function refreshPlan() {
   const id = getLearner()?.id;
-  if (!id || navigator.onLine === false) return currentPlanStatus();
+  if (!id || isOffline()) return currentPlanStatus();
   try {
     store(await api('/api/plan', { timeout: 6000 }), id);
   } catch {
@@ -47,7 +47,7 @@ export async function refreshPlan() {
 }
 
 export async function switchPlan(plan) {
-  if (navigator.onLine === false) throw new Error('Connect to the internet to switch plans.');
+  if (isOffline()) throw new Error('Connect to the internet to switch plans.');
   const id = getLearner()?.id;
   const data = await api('/api/plan', { method: 'PUT', body: { plan } });
   store(data, id);

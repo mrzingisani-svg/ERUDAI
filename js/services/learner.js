@@ -36,6 +36,16 @@ export function isOfflineSession() {
   return offline;
 }
 
+export function isOffline() {
+  return (typeof navigator !== 'undefined' && navigator.onLine === false) || offline;
+}
+
+export function markServerUnavailable() {
+  if (!current || offline) return;
+  offline = true;
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('erudai-connection-changed'));
+}
+
 export async function restoreSession() {
   if (navigator.onLine === false) {
     const cached = asProfile(readJson(CACHE_KEY, null));
@@ -47,8 +57,11 @@ export async function restoreSession() {
   }
   try {
     const data = await api('/api/me', { timeout: 6000 });
+    const wasOffline = offline;
     offline = false;
-    return remember(data.learner);
+    const learner = remember(data.learner);
+    if (wasOffline && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('erudai-connection-changed'));
+    return learner;
   } catch (error) {
     if (error.status === 401) {
       current = null;

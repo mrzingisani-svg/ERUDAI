@@ -3,6 +3,7 @@ import { plans, requiredPlan } from '../data/plans.js';
 import { currentPlan, currentPlanStatus, refreshPlan, switchPlan, hasFeature } from '../services/plans.js';
 import { getSnapshot } from '../services/progress.js';
 import { header } from './study-ui.js';
+import { isOffline } from '../services/learner.js';
 
 export function lockedMarkup(feature, title) {
   const required = requiredPlan(feature);
@@ -52,12 +53,12 @@ export function renderPlans(view) {
           <p class="muted">${e(plan.summary)}</p>
           <ul>${plan.includes.map(item => `<li>${e(item)}</li>`).join('')}</ul>
           <button class="${plan.id === active.id ? 'outline-button' : 'primary-button'}" type="button" data-switch-plan="${plan.id}"
-            ${plan.id === active.id || !status.canSwitch || navigator.onLine === false ? 'disabled' : ''}>
+            ${plan.id === active.id || !status.canSwitch || isOffline() ? 'disabled' : ''}>
             ${plan.id === active.id ? 'Current plan' : `Preview ${e(plan.name)}`}
           </button>
         </article>`).join('')}
       </div>
-      <p class="muted study-gap">Prices are proposed and shown in South African rand. Switching to a lower plan keeps your existing study sets.${navigator.onLine === false ? ' Connect to the internet to switch plans.' : ''}</p>
+      <p class="muted study-gap">Prices are proposed and shown in South African rand. Switching to a lower plan keeps your existing study sets.${isOffline() ? ' Connect to the internet to switch plans.' : ''}</p>
       <section class="study-gap"><h2>Extra study tools</h2>${premiumLinks()}</section>`;
 
     view.querySelectorAll('[data-switch-plan]').forEach(button => button.addEventListener('click', async () => {
@@ -85,7 +86,7 @@ export function renderAd(route) {
   const slot = document.getElementById('ad-slot');
   if (!slot) return;
   const allowed = ['overview', 'knowledge', 'academy', 'careers', 'resources', 'progress'].includes(route);
-  if (!allowed || !currentPlan().ads || navigator.onLine === false) {
+  if (!allowed || !currentPlan().ads || isOffline()) {
     slot.hidden = true;
     slot.innerHTML = '';
     return;
