@@ -57,3 +57,18 @@ Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licenc
 - Progress changed offline is kept on the device and synced when the connection returns. Use **Save for offline study** on the Progress page to also save the PDF reader.
 
 Run all tests with `npm test`. PDF reading uses PDF.js 4.10.38, vendored in `assets/vendor/pdfjs/` under the Apache 2.0 licence and loaded only when needed.
+
+## Phase 2 plans and offline study
+
+Checkout is not live. The **Plans** page lets a reviewer switch between plans without paying. Student Pass, Pro and Career are shown as free for a limited time. The table retains the proposed monthly prices in South African rand for future reference.
+
+| Plan | Proposed price | Included |
+| --- | --- | --- |
+| Free | R0 | Core lessons, flashcards, quizzes, progress, study paths and offline study; 10 live AI requests per day; 5 saved study sets; labelled placeholder ads |
+| Student Pass | R29 | No ads; 40 live AI requests per day; 10 saved study sets; downloadable revision sheets |
+| Pro | R79 | Student Pass features; 100 live AI requests per day; 20 saved study sets; timed practice exams; subject reports |
+| Career | R149 | Pro features; 200 live AI requests per day; career roadmaps; CV builder; interview practice |
+
+The app does not load an advertising network or collect payment details. Downgrading keeps existing study sets. Set `ERUDAI_DEMO_PLANS=off` on the server to disable plan switching before making the app public.
+
+**Offline study** checks and repairs saved files, optionally downloads the PDF reader, and provides a downloadable text study pack, quizzes, the study path and saved tutor answers. Changes sync when the connection returns. The server combines independent changes from different devices, adds XP earned on each device, keeps the latest flashcard review, and preserves a study set if one device deleted it while another changed it.

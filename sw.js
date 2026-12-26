@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.6.0';
+const CACHE = 'erudai-shell-v2.7.1';
 const SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const SHELL = [
   './css/responsive.css',
   './css/legacy.css',
   './css/study.css',
+  './css/plans.css',
   './assets/branding/favicon.svg',
   './assets/branding/erudai-symbol.svg',
   './js/app.js',
@@ -54,7 +55,13 @@ const SHELL = [
   './js/services/files.js',
   './js/features/study.js',
   './js/features/study-ui.js',
-  './js/features/guided-tutor.js'
+  './js/features/guided-tutor.js',
+  './js/data/plans.js',
+  './js/services/plans.js',
+  './js/services/merge-progress.js',
+  './js/features/plans.js',
+  './js/features/premium.js',
+  './js/features/offline.js'
 ];
 
 self.addEventListener('install', event => {
@@ -80,20 +87,62 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
+const PDF_FILES = ['./assets/vendor/pdfjs/pdf.min.mjs', './assets/vendor/pdfjs/pdf.worker.min.mjs'];
+let lowData = false;
+let unavailableUntil = 0;
+const lowEndDevice = Boolean(
+  (self.navigator.deviceMemory && self.navigator.deviceMemory <= 2)
+  || (self.navigator.hardwareConcurrency && self.navigator.hardwareConcurrency <= 2)
+);
+
 self.addEventListener('message', event => {
-  if (event.data?.type !== 'SAVE_OFFLINE') return;
+  const type = event.data?.type;
   const port = event.ports?.[0];
+  if (type === 'SET_LOW_DATA') {
+    lowData = Boolean(event.data.enabled);
+    event.waitUntil(caches.open(CACHE).then(cache => cache.put('./__offline-settings', new Response(JSON.stringify({ lowData })))));
+    return;
+  }
+  if (type === 'OFFLINE_STATUS') {
+    event.waitUntil((async () => {
+      const cache = await caches.open(CACHE);
+      const results = await Promise.all(SHELL.map(path => cache.match(path)));
+      const pdf = await Promise.all(PDF_FILES.map(path => cache.match(path)));
+      port?.postMessage({
+        total: SHELL.length,
+        missing: results.filter(result => !result).length,
+        pdf: pdf.every(Boolean)
+      });
+    })());
+    return;
+  }
+  if (type !== 'SAVE_OFFLINE') return;
   event.waitUntil((async () => {
     try {
       const cache = await caches.open(CACHE);
-      const optional = ['./assets/vendor/pdfjs/pdf.min.mjs', './assets/vendor/pdfjs/pdf.worker.min.mjs'];
-      await cache.addAll([...SHELL, ...optional]);
-      port?.postMessage({ ok: true });
+      const files = [...SHELL, ...(event.data.pdf === false ? [] : PDF_FILES)];
+      const missing = [];
+      for (const path of files) {
+        if (!await cache.match(path)) missing.push(path);
+      }
+      if (missing.length) await cache.addAll(missing);
+      port?.postMessage({ ok: true, downloaded: missing.length });
     } catch {
       port?.postMessage({ ok: false });
     }
   })());
 });
+
+let settingsLoaded = null;
+function loadSettings() {
+  if (!settingsLoaded) {
+    settingsLoaded = caches.open(CACHE).then(cache => cache.match('./__offline-settings'))
+      .then(response => response ? response.json() : null)
+      .then(data => { if (data) lowData = Boolean(data.lowData); })
+      .catch(() => {});
+  }
+  return settingsLoaded;
+}
 
 self.addEventListener('fetch', event => {
   const request = event.request;
@@ -104,17 +153,31 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached && self.navigator.onLine === false) return cached;
+    await loadSettings();
+    if (cached && (lowData || lowEndDevice || Date.now() < unavailableUntil)) return cached;
+
     const network = fetch(request).then(async fresh => {
+      unavailableUntil = 0;
       if (fresh.ok) await cache.put(request, fresh.clone());
       return fresh;
+    }).catch(error => {
+      unavailableUntil = Date.now() + 5000;
+      throw error;
     });
     if (cached) {
       event.waitUntil(network.catch(() => {}));
       // Use saved files if a weak connection takes too long.
+      let timer;
       return Promise.race([
         network.then(fresh => fresh.ok ? fresh : cached).catch(() => cached),
-        new Promise(resolve => setTimeout(() => resolve(cached), 3500))
-      ]);
+        new Promise(resolve => {
+          timer = setTimeout(() => {
+            unavailableUntil = Date.now() + 5000;
+            resolve(cached);
+          }, 2000);
+        })
+      ]).finally(() => clearTimeout(timer));
     }
     try {
       return await network;

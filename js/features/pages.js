@@ -1,3 +1,6 @@
+import { renderPlans, renderAd } from './plans.js';
+import { renderPremium } from './premium.js';
+import { renderOffline } from './offline.js';
 import { escapeHtml } from '../shared/dom.js';
 import { dayKey } from '../services/learning.js';
 import { cleanLearnerText } from '../shared/validation.js';
@@ -44,6 +47,9 @@ const NAV = [
   ['progress', 'Progress'],
   ['goals', 'Goals'],
   ['plan', 'Plan'],
+  ['offline', 'Offline study'],
+  ['premium', 'Extra study tools'],
+  ['plans', 'Plans'],
   ['profile', 'My profile']
 ];
 
@@ -99,13 +105,19 @@ export function renderPage(route, view) {
     progress: renderProgress,
     goals: renderGoals,
     plan: renderPlan,
+    offline: renderOffline,
+    premium: renderPremium,
+    plans: renderPlans,
     profile: renderProfile
   };
   const result = (renderers[route] || renderOverview)(view, snapshot);
   if (typeof result === 'function') cleanup = result;
-  view.classList.remove('view-enter');
-  void view.offsetWidth;
-  view.classList.add('view-enter');
+  renderAd(route);
+  if (window.matchMedia('(min-width: 701px)').matches && document.documentElement.dataset.lite !== 'on') {
+    view.classList.remove('view-enter');
+    void view.offsetWidth;
+    view.classList.add('view-enter');
+  }
 }
 
 function masteryStars(stars) {
@@ -609,7 +621,11 @@ function renderAssessments(view, snapshot) {
 function renderCareers(view, snapshot) {
   view.innerHTML = `
     ${pageHeader('Careers', 'Starter career notes for FET subject choices. Confirm entry requirements with the institution.')}
-    <div class="card-grid">
+    <section class="dashboard-panel row study-between study-gap">
+      <div><h2>Career preparation</h2><p class="muted">Build a CV, follow a career roadmap and practise interviews with the Career plan.</p></div>
+      <a class="outline-button" href="#/premium?feature=career">Open career preparation</a>
+    </section>
+    <div class="card-grid study-gap">
       ${careers.map(career => `
         <article class="feature-card">
           <p class="chip">${escapeHtml(career.cluster)}</p>
@@ -919,7 +935,7 @@ function renderProfile(view) {
         <button class="primary-button" type="submit">Save profile</button>
         <button class="outline-button" id="profile-signout" type="button">Sign out</button>
       </div>
-      <a class="outline-button" href="#/welcome">Edit study preferences</a>
+      <div class="row"><a class="outline-button" href="#/welcome">Edit study preferences</a><a class="outline-button" href="#/plans">Plans</a><a class="outline-button" href="#/offline">Offline study</a></div>
       <p id="profile-status" role="status"></p>
     </form>`;
   view.querySelector('#profile-form').addEventListener('submit', async event => {

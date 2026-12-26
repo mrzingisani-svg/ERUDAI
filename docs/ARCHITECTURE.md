@@ -21,23 +21,26 @@ ErudAI is an ES-module application served by a Node HTTP server. React is not us
 - `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
 - `PUT /api/profile`
 - `GET /api/progress`, `PUT /api/progress`
+- `GET /api/plan`, `PUT /api/plan`
 - `POST /api/tutor`
 
-The session cookie identifies the learner. Study preferences, generated study sets, review schedules, daily activity and topic mastery are stored in `progress.learning`. Changes waiting to sync are marked with `erudaiPending:<learnerId>` and uploaded when the connection returns. If several devices write progress, the most recent upload replaces the stored copy.
+The session cookie identifies the learner. Study preferences, generated study sets, review schedules, daily activity and topic mastery are stored in `progress.learning`. Changes waiting to sync are marked with `erudaiPending:<learnerId>` and uploaded when the connection returns. Current clients send a base revision and a mutation identifier. If the server copy has changed, `server/progress-sync.mjs` merges the two copies against their common revision using `js/services/merge-progress.js`. Mutation identifiers prevent a retry from applying the same changes twice when a response was lost. Older clients that send no sync information still replace the stored copy.
+
+Plans are stored per learner in `learner_plans`, and daily AI usage is stored in `ai_usage`. The server enforces AI limits and access to career coaching. Other premium study tools are gated in the browser because they work offline. Checkout is not live; reviewers can switch plans unless `ERUDAI_DEMO_PLANS=off`.
 
 ## Live tutor
 
-Local solvers, the dictionary and the starter knowledge base run first. Other questions are posted to `/api/tutor` only when Lite mode is off, the learner is signed in, and the browser is online. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode` supports `hint`, `explain`, `socratic`, `adaptive`, `reveal` and `generate`. Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to the server only when the learner chooses AI generation. No API key is stored in the page. Lite mode returns a local message instead of making that request.
+Local solvers, the dictionary and the starter knowledge base run first. Other questions are posted to `/api/tutor` only when Lite mode is off, the learner is signed in, and the browser is online. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode` supports `hint`, `explain`, `socratic`, `adaptive`, `reveal`, `generate` and `career`. Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to the server only when the learner chooses AI generation. No API key is stored in the page. Lite mode returns a local message instead of making that request.
 
 ## Storage
 
-Server: `data/erudai.sqlite` with learners, sessions and progress.
+Server: `data/erudai.sqlite` with learners, sessions, progress, progress history, sync mutations, plans and AI usage.
 
 Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode`. Missing ErudAI progress keys are copied from legacy `qonda*` keys without deleting them.
 
 ## Product routes
 
-`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `profile`.
+`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `offline`, `premium`, `plans`, `profile`.
 
 ## Loading and offline files
 

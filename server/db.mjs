@@ -31,6 +31,29 @@ export function openDatabase(dbPath = process.env.ERUDAI_DB || resolve(root, 'da
       payload TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS learner_plans (
+      learner_id INTEGER PRIMARY KEY REFERENCES learners(id) ON DELETE CASCADE,
+      plan TEXT NOT NULL DEFAULT 'free',
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS progress_history (
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      revision TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      PRIMARY KEY (learner_id, revision)
+    );
+    CREATE TABLE IF NOT EXISTS progress_mutations (
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      mutation_id TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      PRIMARY KEY (learner_id, mutation_id)
+    );
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      day TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (learner_id, day)
+    );
   `);
   return db;
 }
