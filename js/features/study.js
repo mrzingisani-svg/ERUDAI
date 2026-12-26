@@ -212,7 +212,7 @@ export function renderStudy(view) {
       <div class="row">
         <a class="outline-button" href="#/review?deck=${encodeURIComponent(`module:${module.id}`)}">Practise flashcards</a>
         <a class="outline-button" href="#/create?lesson=${encodeURIComponent(`module:${module.id}`)}">Create another study set</a>
-        <a class="outline-button" href="#/tutor?topic=${encodeURIComponent(module.title)}">Ask the tutor</a>
+        <a class="outline-button" href="#/tutor?topic=${encodeURIComponent(module.title)}">Ask Tutor AI</a>
         <a class="outline-button" href="#/premium?feature=revision&source=${encodeURIComponent(`module:${module.id}`)}">Revision sheet${hasFeature('revision') ? '' : ' · Student Pass'}</a>
       </div>
     </article>
@@ -304,7 +304,7 @@ export function renderCreate(view) {
       <label>Creation method
         <select id="study-method">
           <option value="local">Instant · works offline</option>
-          <option value="ai" ${canUseNetwork() ? '' : 'disabled'}>Use AI tutor${canUseNetwork() ? '' : ' · unavailable offline or in Lite mode'}</option>
+          <option value="ai" ${canUseNetwork() ? '' : 'disabled'}>Use Tutor AI${canUseNetwork() ? '' : ' · unavailable offline or in Lite mode'}</option>
         </select>
       </label>
       <p class="muted" id="method-note">Instant creation uses sentences from your notes. AI creation sends the text through the ErudAI server to a free AI service.</p>
@@ -383,10 +383,10 @@ export function renderCreate(view) {
     let fallback = '';
     if (view.querySelector('#study-method').value === 'ai') {
       if (canUseNetwork()) {
-        status.textContent = 'Creating your study set with the AI tutor…';
+        status.textContent = 'Creating your study set with Tutor AI…';
         try {
           const result = await createAiService().ask(source, { mode: 'generate', signal: controller.signal });
-          if (!result.material) throw new Error('The AI tutor did not return a study set.');
+          if (!result.material) throw new Error('Tutor AI did not return a study set.');
           material = result.material;
           method = 'ai';
         } catch (error) {
@@ -394,7 +394,7 @@ export function renderCreate(view) {
           fallback = `${error.message} Your study set was created on this device.`;
         }
       } else {
-        fallback = 'Your study set was created on this device because the live tutor is unavailable.';
+        fallback = 'Your study set was created on this device because Tutor AI is unavailable.';
       }
     }
     if (disposed) return;
@@ -710,7 +710,7 @@ export function dashboardMarkup(progress) {
           <div><dt>Flashcards due now</dt><dd>${reviews.filter(item => item.due <= Date.now()).length}</dd></div>
           <div><dt>Study sets created</dt><dd>${learning.decks.length}</dd></div>
           <div><dt>Longest streak</dt><dd>${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}</dd></div>
-          <div><dt>Tutor questions</dt><dd>${learning.tutorTurns}</dd></div>
+          <div><dt>Tutor AI questions</dt><dd>${learning.tutorTurns}</dd></div>
         </dl>
       </section>
     </div>

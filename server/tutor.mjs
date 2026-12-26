@@ -1,6 +1,6 @@
 import { FREE_AI_MODELS, createCooldownTracker } from '../js/services/ai-models.js';
 
-const SYSTEM = 'You are ErudAI Tutor for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
+const SYSTEM = 'You are Tutor AI for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
 
 const serverCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
 

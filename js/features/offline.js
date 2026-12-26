@@ -60,7 +60,7 @@ export function renderOffline(view) {
         <div><dt>Short lessons</dt><dd>${studyModules.length}</dd></div>
         <div><dt>Flashcards</dt><dd>${allCards(progress).length}</dd></div>
         <div><dt>Saved study sets</dt><dd>${learning.decks.length}</dd></div>
-        <div><dt>Saved tutor answers</dt><dd>${savedTutor.length}</dd></div>
+        <div><dt>Saved Tutor AI answers</dt><dd>${savedTutor.length}</dd></div>
         <div><dt>Browser storage used</dt><dd id="offline-storage">Checking…</dd></div>
       </dl>
       <div class="row">
@@ -100,8 +100,8 @@ export function renderOffline(view) {
     </div>
 
     <section class="dashboard-panel stack study-gap">
-      <h2>Saved tutor answers</h2>
-      ${savedTutor.length ? savedTutor.map(item => `<details><summary>${e(item.question)}</summary><p class="study-text">${e(item.answer)}</p></details>`).join('') : '<p class="muted">Live tutor explanations are saved here automatically so you can read them offline.</p>'}
+      <h2>Saved Tutor AI answers</h2>
+      ${savedTutor.length ? savedTutor.map(item => `<details><summary>${e(item.question)}</summary><p class="study-text">${e(item.answer)}</p></details>`).join('') : '<p class="muted">Tutor AI explanations are saved here automatically so you can read them offline.</p>'}
     </section>
 
     <section class="dashboard-panel stack study-gap">

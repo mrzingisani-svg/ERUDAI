@@ -36,7 +36,7 @@ function currentRoute() {
 }
 
 const ROUTE_LABELS = {
-  overview: 'Overview', welcome: 'Get started', study: 'Short lessons', create: 'Create study set', review: 'Flashcard review', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor',
+  overview: 'Overview', welcome: 'Get started', study: 'Short lessons', create: 'Create study set', review: 'Flashcard review', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor AI',
   practice: 'Practice', curriculum: 'Curriculum', assessments: 'Assessments', careers: 'Careers',
   simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
   resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',
@@ -64,7 +64,7 @@ function paintLite() {
     banner.innerHTML = 'You are offline. Your saved study tools still work. <a href="#/offline">Open offline study</a>';
   } else if (on) {
     banner.hidden = false;
-    banner.textContent = 'Lite mode is on. Live tutor, Wikipedia and 3D labs stay paused so studying uses less data.';
+    banner.textContent = 'Lite mode is on. Live Tutor AI, Wikipedia and 3D labs stay paused so studying uses less data.';
   } else {
     banner.hidden = true;
     banner.textContent = '';

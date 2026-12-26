@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.9.0';
+const CACHE = 'erudai-shell-v2.10.0';
 const SHELL = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const SHELL = [
   './js/app.js',
   './js/legacy/app.js',
   './js/core/config.js',
+  './js/core/firebase-config.js',
   './js/core/error-handler.js',
   './js/core/router.js',
   './js/core/storage.js',
@@ -30,6 +31,7 @@ const SHELL = [
   './js/shared/validation.js',
   './js/services/ai-models.js',
   './js/services/ai-service.js',
+  './js/services/firebase-ai.js',
   './js/services/api.js',
   './js/services/learner.js',
   './js/services/lite.js',

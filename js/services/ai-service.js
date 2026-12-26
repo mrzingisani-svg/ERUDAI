@@ -3,7 +3,7 @@ import { updateUsage } from './plans.js';
 import { updateProgress } from './progress.js';
 
 const BYO_STORAGE_KEY = 'erudaiByoAiKey';
-const SYSTEM = 'You are ErudAI Tutor for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
+const SYSTEM = 'You are Tutor AI for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
 
 const clientCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
 let lastProviderId = '';
@@ -66,7 +66,7 @@ function cleanText(value, max) {
     : '';
 }
 
-function buildClientPrompt(mode, context) {
+export function buildClientPrompt(mode, context) {
   let prompt = `${SYSTEM} Explain clearly and show the working for calculations.`;
   if (mode === 'hint') prompt = `${SYSTEM} Give one short hint that helps the learner start. Do not give the final answer or the full solution.`;
   else if (mode === 'socratic') prompt = `${SYSTEM} Use the Socratic method. Ask exactly one short guiding question at a time. End with a question mark. Use at most 60 words.`;
@@ -237,7 +237,7 @@ export async function askDirectFreeAi(question, { mode = 'explain', context = nu
   // Final emergency GET fallback to Pollinations plain text
   if (mode !== 'generate' && !signal?.aborted) {
     try {
-      const promptText = `${messages[0].content}\n\nStudent: ${question}\nTutor:`.slice(0, 1200);
+      const promptText = `${messages[0].content}\n\nStudent: ${question}\nTutor AI:`.slice(0, 1200);
       const response = await fetchImpl(`https://text.pollinations.ai/${encodeURIComponent(promptText)}?model=openai-fast`, {
         signal: AbortSignal.timeout(10_000)
       });
@@ -285,9 +285,42 @@ function isStaticHost() {
   return typeof document !== 'undefined' && document.documentElement.dataset.staticMode === 'true';
 }
 
+async function askFirebaseFirst(question, { cleanMode, context, history, signal, onChunk }) {
+  if (typeof window === 'undefined') return null;
+  try {
+    const { askFirebaseTutor } = await import('./firebase-ai.js');
+    const firebase = await askFirebaseTutor(question, {
+      mode: cleanMode,
+      system: buildClientPrompt(cleanMode, context),
+      history,
+      signal,
+      onChunk
+    });
+    if (cleanMode === 'generate') {
+      const material = parseMaterial(firebase.answer);
+      if (!material) return null;
+      lastProviderId = firebase.provider;
+      lastFallbackUsed = Boolean(firebase.fallbackUsed);
+      notifyModels();
+      return {
+        ...firebase,
+        answer: 'Study material created.',
+        material
+      };
+    }
+    lastProviderId = firebase.provider;
+    lastFallbackUsed = Boolean(firebase.fallbackUsed);
+    notifyModels();
+    return firebase;
+  } catch (error) {
+    if (signal?.aborted || error?.name === 'AbortError') throw error;
+    return null;
+  }
+}
+
 export function createAiService({ endpoint = '/api/tutor' } = {}) {
   return {
-    async ask(prompt, { signal, live = true, mode = 'explain', context, history } = {}) {
+    async ask(prompt, { signal, live = true, mode = 'explain', context, history, onChunk } = {}) {
       const question = String(prompt ?? '').trim();
       if (!question) {
         return { mode: 'demo', answer: 'Ask a question to get a study explanation.' };
@@ -295,10 +328,18 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
       if (!live) {
         return {
           mode: 'demo',
-          answer: 'Lite mode is on, so the live tutor is paused. Use the local solvers, dictionary and saved notes, then check important claims in your textbook.'
+          answer: 'Lite mode is on, so Tutor AI is paused. Use the local solvers, dictionary and saved notes, then check important claims in your textbook.'
         };
       }
       const cleanMode = ['hint', 'explain', 'socratic', 'adaptive', 'reveal', 'generate', 'career'].includes(mode) ? mode : 'explain';
+      const firebase = await askFirebaseFirst(
+        question.slice(0, cleanMode === 'generate' ? 6000 : 1200),
+        { cleanMode, context, history, signal, onChunk }
+      );
+      if (firebase) {
+        saveTutorTurn(cleanMode, question, history, firebase.answer);
+        return firebase;
+      }
       const byo = typeof localStorage !== 'undefined' ? getByoConfig() : null;
 
       // On Firebase Hosting / static mode OR when learner configured their own free key,
@@ -331,7 +372,7 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
           })
         });
       } catch (error) {
-        if (error?.name === 'AbortError') throw new Error('The live tutor took too long. Try again, or use the local tools.');
+        if (error?.name === 'AbortError') throw new Error('Tutor AI took too long. Try again, or use the local tools.');
         tryDirectFallback = true;
       } finally {
         clearTimeout(timer);
@@ -357,13 +398,13 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
       }
 
       const data = await response.json().catch(() => ({}));
-      if (response.status === 401) throw new Error('Sign in again to use the live tutor.');
+      if (response.status === 401) throw new Error('Sign in again to use Tutor AI.');
       if (response.status === 503 || response.status === 429) {
         throw new Error(data.error || 'The free tutor is busy. Try again later, or use the local tools.');
       }
-      if (!response.ok) throw new Error(data.error || 'The live tutor could not answer just now.');
+      if (!response.ok) throw new Error(data.error || 'Tutor AI could not answer just now.');
       const answer = String(data.answer ?? '').trim();
-      if (!answer) throw new Error('The live tutor returned an empty answer.');
+      if (!answer) throw new Error('Tutor AI returned an empty answer.');
       if (data.provider) lastProviderId = data.provider;
       lastFallbackUsed = Boolean(data.fallbackUsed);
       if (Array.isArray(data.models)) lastServerModels = data.models;

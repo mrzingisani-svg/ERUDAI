@@ -22,9 +22,11 @@ Theme, eye care and Lite mode stay in `localStorage`. After sign-in, the browser
 - Backup import accepts JSON objects with a progress payload and then normalises fields.
 - The static server refuses paths outside the site and does not serve `data/` or `server/`.
 
-## Live tutor
+## Tutor AI
 
-When Lite mode is off and the device is online, a signed-in question that the local tools cannot answer is posted to `/api/tutor`. The server calls free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. No API key is placed in the browser. The question leaves the learner's device and the ErudAI server. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip that request.
+When Lite mode is off and the device is online, a question that the local tools cannot answer is sent first to Firebase AI Logic in the browser. The page includes only the public Firebase web config. It does not include a Gemini API key, an App Check debug token, or a production reCAPTCHA site key. If Firebase AI Logic is unavailable, rate-limited, or App Check is not ready, the question is posted to `/api/tutor`. The server calls free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. The question leaves the learner's device. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip live requests.
+
+App Check debug mode is enabled only on localhost. Production App Check needs a console-registered attestation provider. See `docs/FIREBASE.md`.
 
 Tutor answers are assistive. They can be incomplete or wrong. Verify important claims against class notes, a textbook or a teacher.
 
@@ -48,4 +50,4 @@ Bursary dates are copied from official pages and can change. The site links to t
 
 ## Hosting
 
-Serve the app with `scripts/serve.mjs`, or another host that can run the same API, over HTTP(S), not `file://`. The service worker needs a secure context; `localhost` is enough for local use. The server sets `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`. A public host should add HTTPS and a Content-Security-Policy that allows this origin, the Wikipedia API and Wikimedia images. The live tutor call happens on the server, so the browser policy does not need `https://text.pollinations.ai`.
+Serve the app with `scripts/serve.mjs`, or another host that can run the same API, over HTTP(S), not `file://`. The service worker needs a secure context; `localhost` is enough for local use. The server sets `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`. A public host should add HTTPS and a Content-Security-Policy that allows this origin, the Wikipedia API, Wikimedia images, and the Firebase / Google APIs used by Tutor AI. Fallback tutor calls can still happen on the server.
