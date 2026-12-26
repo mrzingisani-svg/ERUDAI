@@ -23,6 +23,10 @@ ErudAI is an ES-module application served by a Node HTTP server. React is not us
 - `GET /api/progress`, `PUT /api/progress`
 - `GET /api/plan`, `PUT /api/plan`
 - `POST /api/tutor`
+- `GET /api/family`, `POST /api/family/invite`, `DELETE /api/family/invite`, `POST /api/family/link`, `GET /api/family/:id`, `DELETE /api/family/:id`
+- `GET /api/rooms`, `POST /api/rooms`, `POST /api/rooms/join`, `GET /api/rooms/:id`, `PUT /api/rooms/:id`, `DELETE /api/rooms/:id`
+- `POST /api/rooms/:id/messages`, `PUT /api/rooms/:id/status`, `POST /api/rooms/:id/focus`, `POST /api/rooms/:id/report`, `POST /api/rooms/:id/remove`, `POST /api/rooms/:id/leave`
+- `GET /api/certificates`, `POST /api/certificates`, `POST /api/certificates/verify`
 
 The session cookie identifies the learner. Study preferences, generated study sets, review schedules, daily activity and topic mastery are stored in `progress.learning`. Changes waiting to sync are marked with `erudaiPending:<learnerId>` and uploaded when the connection returns. Current clients send a base revision and a mutation identifier. If the server copy has changed, `server/progress-sync.mjs` merges the two copies against their common revision using `js/services/merge-progress.js`. Mutation identifiers prevent a retry from applying the same changes twice when a response was lost. Older clients that send no sync information still replace the stored copy.
 
@@ -40,8 +44,12 @@ Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `er
 
 ## Product routes
 
-`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `offline`, `premium`, `plans`, `profile`.
+`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `offline`, `premium`, `plans`, `family`, `rooms`, `certificates`, `profile`.
 
 ## Loading and offline files
 
 The server compresses text assets with gzip and supports ETag revalidation. The service worker precaches core study files. Three.js and PDF.js are cached when first used; the learner can also save the PDF reader for offline use from the Progress page.
+
+## Family sharing, study rooms and certificates
+
+Parent accounts use the same accounts and sessions as learners, with `learners.role` set to `parent`. `server/community.mjs` checks each parent link or room membership before returning data. The parent dashboard receives a selected set of study fields. Certificates are issued by the server after checking the learner's synced progress.

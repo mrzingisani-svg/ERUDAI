@@ -170,10 +170,16 @@ export function renderFamily(view) {
     }
   };
   const timer = isParent ? setInterval(refresh, 60000) : 0;
-  window.addEventListener('online', refresh);
+  const reconnect = () => {
+    if (content.querySelector('#family-retry') && !busy) load();
+    else refresh();
+  };
+  window.addEventListener('online', reconnect);
+  window.addEventListener('erudai-connection-changed', reconnect);
   return () => {
     disposed = true;
     clearInterval(timer);
-    window.removeEventListener('online', refresh);
+    window.removeEventListener('online', reconnect);
+    window.removeEventListener('erudai-connection-changed', reconnect);
   };
 }

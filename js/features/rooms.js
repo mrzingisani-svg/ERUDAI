@@ -1,5 +1,6 @@
 import { escapeHtml as e } from '../shared/dom.js';
 import { api } from '../services/api.js';
+import { isOffline } from '../services/learner.js';
 import { studyModules } from '../data/modules.js';
 import { roomPresets, roomStatuses, reportReasons } from '../data/rooms.js';
 import { header, params, mountQuiz, initialDifficulty } from './study-ui.js';
@@ -83,11 +84,19 @@ function renderList(view) {
   submit('#room-join', () => api('/api/rooms/join', {
     method: 'POST', body: { code: view.querySelector('#room-join-code').value }
   }));
+  const reconnect = () => {
+    if (!isOffline()) {
+      status.textContent = '';
+      load();
+    }
+  };
   load();
-  window.addEventListener('online', load);
+  window.addEventListener('online', reconnect);
+  window.addEventListener('erudai-connection-changed', reconnect);
   return () => {
     disposed = true;
-    window.removeEventListener('online', load);
+    window.removeEventListener('online', reconnect);
+    window.removeEventListener('erudai-connection-changed', reconnect);
   };
 }
 
