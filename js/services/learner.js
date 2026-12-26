@@ -9,8 +9,9 @@ let offline = false;
 function asProfile(value) {
   if (!isPlainObject(value)) return null;
   const name = cleanLearnerText(value.name, 80);
+  const isParent = value.role === 'parent';
   const grade = ['10', '11', '12'].includes(String(value.grade)) ? String(value.grade) : '';
-  if (!name || !grade) return null;
+  if (!name || (!grade && !isParent)) return null;
   return {
     id: value.id ?? null,
     username: cleanLearnerText(value.username, 32),
@@ -18,7 +19,8 @@ function asProfile(value) {
     grade,
     school: cleanLearnerText(value.school, 80),
     province: cleanLearnerText(value.province, 40),
-    subjects: Array.isArray(value.subjects) ? value.subjects.map(item => cleanLearnerText(item, 40)).filter(Boolean).slice(0, 8) : []
+      subjects: Array.isArray(value.subjects) ? value.subjects.map(item => cleanLearnerText(item, 40)).filter(Boolean).slice(0, 8) : [],
+      ...(isParent ? { role: 'parent' } : {})
   };
 }
 
@@ -87,7 +89,8 @@ export async function registerLearner(input) {
       grade: input.grade,
       school: input.school,
       province: input.province,
-      subjects: input.subjects
+      subjects: input.subjects,
+      ...(input.role === 'parent' ? { role: 'parent' } : {})
     }
   });
   offline = false;

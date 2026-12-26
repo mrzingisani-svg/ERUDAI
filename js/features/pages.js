@@ -1,3 +1,7 @@
+import { readJson } from '../core/storage.js';
+import { renderFamily } from './family.js';
+import { renderRooms } from './rooms.js';
+import { renderCertificates } from './certificates.js';
 import { renderPlans, renderAd } from './plans.js';
 import { renderPremium } from './premium.js';
 import { renderOffline } from './offline.js';
@@ -47,6 +51,9 @@ const NAV = [
   ['progress', 'Progress'],
   ['goals', 'Goals'],
   ['plan', 'Plan'],
+  ['rooms', 'Study rooms'],
+  ['certificates', 'Certificates'],
+  ['family', 'Share with a parent'],
   ['offline', 'Offline study'],
   ['premium', 'Extra study tools'],
   ['plans', 'Plans'],
@@ -58,6 +65,16 @@ let pomodoro = { remaining: 25 * 60, running: false, timer: 0, mode: 'focus' };
 
 export function renderNav(active) {
   const list = document.getElementById('nav-list');
+  if (getLearner()?.role === 'parent') {
+    const parentNav = [['family', 'Parent dashboard'], ['plans', 'Plans'], ['profile', 'My profile']];
+    list.innerHTML = parentNav.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a></li>`).join('');
+    const mobile = document.getElementById('mobile-nav');
+    if (mobile) {
+      mobile.classList.add('parent-mobile-nav');
+      mobile.innerHTML = parentNav.map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+    }
+    return;
+  }
   list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a></li>`).join('');
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
@@ -106,11 +123,15 @@ export function renderPage(route, view) {
     goals: renderGoals,
     plan: renderPlan,
     offline: renderOffline,
+    family: renderFamily,
+    rooms: renderRooms,
+    certificates: renderCertificates,
     premium: renderPremium,
     plans: renderPlans,
     profile: renderProfile
   };
-  const result = (renderers[route] || renderOverview)(view, snapshot);
+  const parentRoute = getLearner()?.role === 'parent' && ['overview', 'welcome'].includes(route);
+  const result = parentRoute ? renderFamily(view) : (renderers[route] || renderOverview)(view, snapshot);
   if (typeof result === 'function') cleanup = result;
   renderAd(route);
   if (window.matchMedia('(min-width: 701px)').matches && document.documentElement.dataset.lite !== 'on') {
@@ -149,6 +170,11 @@ function renderOverview(view, snapshot) {
       </div>
     </section>
     ${overviewStudyMarkup(progress)}
+    <div class="study-shortcuts community-shortcuts study-gap">
+      <a class="study-shortcut" href="#/rooms"><strong>Study rooms</strong><span>Study with other learners</span></a>
+      <a class="study-shortcut" href="#/certificates"><strong>Certificates</strong><span>See your completed courses</span></a>
+      <a class="study-shortcut" href="#/family"><strong>Share with a parent</strong><span>Choose who can see your progress</span></a>
+    </div>
     <div class="grid-2" style="margin-top:16px">
       <article class="continue-card">
         <h2>Continue learning</h2>
@@ -326,12 +352,15 @@ function renderKnowledge(view) {
 }
 
 function renderAcademy(view, snapshot) {
-  const selected = courses.find(course => course.id === snapshot.progress.lastCourseId) || courses[0];
+  const requestedCourse = new URLSearchParams(location.hash.split('?')[1] || '').get('course');
+  const selected = courses.find(course => course.id === requestedCourse)
+    || courses.find(course => course.id === snapshot.progress.lastCourseId) || courses[0];
   view.innerHTML = `
     <section class="academy-banner">
       <p class="hero-kicker">Academy</p>
-      <h1>Short courses with a quiz and a local certificate</h1>
+      <h1>Short courses with a quiz and a completion certificate</h1>
       <p>These are study aids, not official DBE materials.</p>
+      <div><a class="outline-button" href="#/certificates">View certificates</a></div>
     </section>
     <div class="grid-3">
       ${courses.map(course => `
@@ -366,7 +395,7 @@ function renderAcademy(view, snapshot) {
             <button class="primary-button" type="submit">Submit quiz</button>
           </form>
           <div id="quiz-result">${score ? `<p>${score.passed ? 'Passed' : 'Not yet passed'}: ${score.correct}/${score.total}</p>` : '<p class="muted">No attempt saved yet.</p>'}</div>
-          ${score?.passed ? `<button class="outline-button" id="print-cert" type="button">Print certificate</button><div class="certificate" id="certificate"><p>ErudAI Academy</p><h2>${escapeHtml(course.title)}</h2><p>Completed locally on this device.</p></div>` : ''}
+          ${score?.passed ? `<a class="outline-button" href="#/certificates">Get or view completion certificate</a><div class="certificate" id="certificate"><p>ErudAI completion certificate</p><h2>${escapeHtml(course.title)}</h2><p>This is an ErudAI completion certificate. It is not an official school, exam or industry certificate.</p></div>` : ''}
         </aside>
       </div>`;
     detail.querySelectorAll('.mark-lesson').forEach(button => button.addEventListener('click', () => {
@@ -389,7 +418,6 @@ function renderAcademy(view, snapshot) {
       notify(passed ? 'Course quiz passed.' : 'Quiz saved. Review the lessons and try again.');
       open(course.id);
     });
-    detail.querySelector('#print-cert')?.addEventListener('click', () => window.print());
   };
   view.querySelectorAll('.open-course').forEach(button => button.addEventListener('click', () => open(button.dataset.id)));
   open(selected.id);
@@ -773,7 +801,7 @@ function renderProgress(view, snapshot) {
     <div class="grid-3">
       <article class="progress-course"><h2>Lessons done</h2><p class="stat-value">${Object.keys(snapshot.progress.lessons).length}</p></article>
       <article class="progress-course"><h2>Checklist ticks</h2><p class="stat-value">${ticked}</p></article>
-      <article class="progress-course"><h2>Certificates</h2><p class="stat-value">${snapshot.progress.certificates.length}</p></article>
+      <article class="progress-course"><h2>Certificates</h2><p class="stat-value">${Math.max(snapshot.progress.certificates.length, readJson(`erudaiCertificates:${getLearner()?.id}`, []).length)}</p><a href="#/certificates">View certificates</a></article>
     </div>
     <div class="row" style="margin-top:16px">
       <button class="primary-button" id="export-backup" type="button">Export backup</button>
@@ -917,6 +945,33 @@ function renderResources(view) {
 }
 
 function renderProfile(view) {
+  if (getLearner()?.role === 'parent') {
+    const parent = getLearner();
+    view.innerHTML = `${pageHeader('My profile', 'These details are saved to your ErudAI account.')}
+      <form id="profile-form" class="tool-card stack">
+        <p class="muted">Parent account · Username: ${escapeHtml(parent.username)}</p>
+        <label>Full name <input id="profile-name" maxlength="80" required value="${escapeHtml(parent.name)}"></label>
+        <div class="row"><button class="primary-button" type="submit">Save profile</button><button class="outline-button" id="profile-signout" type="button">Sign out</button></div>
+        <p id="profile-status" role="status"></p>
+      </form>`;
+    view.querySelector('#profile-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const status = view.querySelector('#profile-status');
+      try {
+        await saveLearner({ name: view.querySelector('#profile-name').value, grade: '', school: '', province: '', subjects: [] });
+        status.textContent = 'Profile saved to your account.';
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+    view.querySelector('#profile-signout').addEventListener('click', async () => {
+      await signOutLearner();
+      location.hash = '#/family';
+      location.reload();
+    });
+    return;
+  }
+
   const learner = getLearner() || { name: '', grade: '10', school: '', province: '', subjects: [] };
   view.innerHTML = `
     ${pageHeader('My profile', 'These details are saved to your ErudAI account.')}
@@ -935,7 +990,7 @@ function renderProfile(view) {
         <button class="primary-button" type="submit">Save profile</button>
         <button class="outline-button" id="profile-signout" type="button">Sign out</button>
       </div>
-      <div class="row"><a class="outline-button" href="#/welcome">Edit study preferences</a><a class="outline-button" href="#/plans">Plans</a><a class="outline-button" href="#/offline">Offline study</a></div>
+      <div class="row"><a class="outline-button" href="#/welcome">Edit study preferences</a><a class="outline-button" href="#/plans">Plans</a><a class="outline-button" href="#/offline">Offline study</a><a class="outline-button" href="#/family">Family sharing</a></div>
       <p id="profile-status" role="status"></p>
     </form>`;
   view.querySelector('#profile-form').addEventListener('submit', async event => {

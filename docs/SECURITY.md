@@ -34,6 +34,14 @@ Uploaded notes and PDFs are read in the browser. Instant study-set generation st
 
 Checkout is not live. Any signed-in learner can change their own plan for review. Set `ERUDAI_DEMO_PLANS=off` before a public release and connect a payment provider whose verified server-side events update `learner_plans`. The app collects no payment details. Free-tier ads are local placeholders and make no requests to advertising networks. Premium tools that run offline are controlled by the browser interface.
 
+## Family sharing and study rooms
+
+A learner must create an invitation before a parent can link to their account. The invitation is single-use and expires after 24 hours; the server stores only its hash. Parent responses exclude passwords, tutor conversations, personal study sets and CV drafts. Either side can revoke access.
+
+Study rooms have no public directory. Only members can read a room. Message length and frequency are limited, and basic filters reject links, contact details and some abusive language. A reported message is hidden for all room members and its report is stored with the message. There is no separate administrator dashboard for reviewing reports.
+
+Certificates reflect progress saved by the learner's browser. They are ErudAI completion records and do not prove identity or supervised assessment.
+
 ## Opportunities
 
 Bursary dates are copied from official pages and can change. The site links to those pages and does not collect applications.

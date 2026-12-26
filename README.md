@@ -72,3 +72,11 @@ Checkout is not live. The **Plans** page lets a reviewer switch between plans wi
 The app does not load an advertising network or collect payment details. Downgrading keeps existing study sets. Set `ERUDAI_DEMO_PLANS=off` on the server to disable plan switching before making the app public.
 
 **Offline study** checks and repairs saved files, optionally downloads the PDF reader, and provides a downloadable text study pack, quizzes, the study path and saved tutor answers. Changes sync when the connection returns. The server combines independent changes from different devices, adds XP earned on each device, keeps the latest flashcard review, and preserves a study set if one device deleted it while another changed it.
+
+## Phase 3 family sharing, study rooms and certificates
+
+- **Share with a parent:** a learner creates a single-use invitation code that expires after 24 hours. A parent creates their own account from the sign-in page and enters the code. The parent gets a read-only dashboard with progress, streaks, goals, weekly plans, recent study and certificates. Passwords, tutor conversations, notes and CV drafts are not shared. Either account can remove the link.
+- **Study rooms:** learners create private rooms and join with a code. Each room has up to 8 learners, a shared lesson, member status and a shared focus timer. Members see first names. Messages are limited to 200 characters and 6 messages per minute; links, contact details and some abusive language are blocked. Reporting a message hides it for the room. The room creator can lock the room, remove learners or close it. Messages are deleted after 7 days when a study room is next accessed.
+- **Certificates:** learners can earn an ErudAI completion certificate after completing every lesson and passing the quiz for an Academy course, or completing a named learning path. Certificates can be printed, saved as PDF, downloaded and checked by ID while signed in. They are not official school, exam or industry certificates.
+
+These features are available on every plan. Student Pass, Pro and Career remain free for a limited time, and checkout is not live.

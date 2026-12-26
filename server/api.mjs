@@ -2,6 +2,7 @@ import { hashPassword, hashToken, createSessionToken, normaliseUsername, publicL
 import { askLiveTutor, cleanContext, cleanHistory, TUTOR_MODES } from './tutor.mjs';
 import { planStatus, setLearnerPlan, reserveAi } from './plans.mjs';
 import { readProgress, writeProgress } from './progress-sync.mjs';
+import { createCommunityApi } from './community.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -104,6 +105,7 @@ function sameOrigin(request) {
 }
 
 export function createApi(db, { tutorFetch = fetch } = {}) {
+  const handleCommunity = createCommunityApi(db, { json, readBody });
   return async function handleApi(request, response) {
     const url = new URL(request.url, 'http://localhost');
     if (!url.pathname.startsWith('/api/')) return false;
@@ -122,16 +124,17 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
         const body = await readBody(request, 8_000);
         const username = normaliseUsername(body.username);
         const name = cleanText(body.name, 80);
-        const grade = ['10', '11', '12'].includes(String(body.grade)) ? String(body.grade) : '';
+        const isParent = body.role === 'parent';
+        const grade = isParent ? '' : ['10', '11', '12'].includes(String(body.grade)) ? String(body.grade) : '';
         if (!validUsername(username)) throw Object.assign(new Error('Use a username of 3 to 32 letters, numbers or underscores.'), { status: 400 });
         if (!validPassword(body.password)) throw Object.assign(new Error('Use a password of at least 8 characters.'), { status: 400 });
-        if (!name || !grade) throw Object.assign(new Error('Enter your name and choose Grade 10, 11 or 12.'), { status: 400 });
+        if (!name || (!grade && !isParent)) throw Object.assign(new Error(isParent ? 'Enter your name.' : 'Enter your name and choose Grade 10, 11 or 12.'), { status: 400 });
         const exists = db.prepare('SELECT id FROM learners WHERE username = ?').get(username);
         if (exists) throw Object.assign(new Error('That username is already taken.'), { status: 409 });
         const result = db.prepare(`
-          INSERT INTO learners (username, password_hash, name, grade, school, province, subjects, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(username, hashPassword(body.password), name, grade, cleanText(body.school, 80), cleanText(body.province, 40), JSON.stringify(cleanSubjects(body.subjects)), new Date().toISOString());
+          INSERT INTO learners (username, password_hash, name, grade, school, province, subjects, created_at, role)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(username, hashPassword(body.password), name, grade, cleanText(body.school, 80), cleanText(body.province, 40), JSON.stringify(cleanSubjects(body.subjects)), new Date().toISOString(), isParent ? 'parent' : 'learner');
         const learner = db.prepare('SELECT * FROM learners WHERE id = ?').get(result.lastInsertRowid);
         const token = startSession(db, learner.id);
         json(response, 201, { learner: publicLearner(learner) }, { 'Set-Cookie': cookieHeader(token, SESSION_MS / 1000) });
@@ -166,6 +169,8 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
         return true;
       }
 
+      if (await handleCommunity(request, response, url, learner)) return true;
+
       if (request.method === 'GET' && url.pathname === '/api/me') {
         json(response, 200, { learner: publicLearner(learner) });
         return true;
@@ -174,8 +179,9 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
       if (request.method === 'PUT' && url.pathname === '/api/profile') {
         const body = await readBody(request, 8_000);
         const name = cleanText(body.name, 80);
-        const grade = ['10', '11', '12'].includes(String(body.grade)) ? String(body.grade) : '';
-        if (!name || !grade) throw Object.assign(new Error('Enter your name and choose Grade 10, 11 or 12.'), { status: 400 });
+        const isParent = learner.role === 'parent';
+        const grade = isParent ? '' : ['10', '11', '12'].includes(String(body.grade)) ? String(body.grade) : '';
+        if (!name || (!grade && !isParent)) throw Object.assign(new Error('Enter your name and choose Grade 10, 11 or 12.'), { status: 400 });
         db.prepare('UPDATE learners SET name = ?, grade = ?, school = ?, province = ?, subjects = ? WHERE id = ?')
           .run(name, grade, cleanText(body.school, 80), cleanText(body.province, 40), JSON.stringify(cleanSubjects(body.subjects)), learner.id);
         const updated = db.prepare('SELECT * FROM learners WHERE id = ?').get(learner.id);

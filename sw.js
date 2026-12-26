@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.7.1';
+const CACHE = 'erudai-shell-v2.8.0';
 const SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const SHELL = [
   './css/legacy.css',
   './css/study.css',
   './css/plans.css',
+  './css/community.css',
   './assets/branding/favicon.svg',
   './assets/branding/erudai-symbol.svg',
   './js/app.js',
@@ -61,7 +62,13 @@ const SHELL = [
   './js/services/merge-progress.js',
   './js/features/plans.js',
   './js/features/premium.js',
-  './js/features/offline.js'
+  './js/features/offline.js',
+  './js/data/certificates.js',
+  './js/data/rooms.js',
+  './js/features/community-ui.js',
+  './js/features/family.js',
+  './js/features/rooms.js',
+  './js/features/certificates.js'
 ];
 
 self.addEventListener('install', event => {
