@@ -15,11 +15,11 @@ export const courses = Object.freeze([
     lessons: [
       { id: 'ai-1', title: 'What AI is', body: 'Artificial intelligence is software that finds patterns in data and uses those patterns to make a prediction or generate text. It is not a person, and it does not automatically know the CAPS curriculum.' },
       { id: 'ai-2', title: 'Useful classroom uses', body: 'A learner can use AI-style tools to practise questions, check a unit conversion, or find a public encyclopedia article. The learner still has to read, compare and decide.' },
-      { id: 'ai-3', title: 'Limits and honesty', body: 'Generated answers can be incomplete or wrong. For tests and projects, check claims against class notes, a textbook, or a teacher. When Lite mode is off and you are online, Tutor can send a question to a free live service. Lite mode keeps the tutor local.' }
+      { id: 'ai-3', title: 'Limits and honesty', body: 'Generated answers can be incomplete or wrong. For tests and projects, check claims against class notes, a textbook, or a teacher. When Lite mode is off and you are online, Tutor AI can send a question to a live service. Lite mode keeps Tutor AI local.' }
     ],
     quiz: [
       { q: 'What should you do with an AI explanation before you rely on it?', options: ['Copy it without reading', 'Check it against a trusted source', 'Assume it is always official'], answer: 1 },
-      { q: 'When can ErudAI Tutor send a question to the free live tutor?', options: ['Always, even with no connection', 'When Lite mode is off and the device is online', 'Only after you pay a fee'], answer: 1 },
+      { q: 'When can Tutor AI send a question to a live service?', options: ['Always, even with no connection', 'When Lite mode is off and the device is online', 'Only after you pay a fee'], answer: 1 },
       { q: 'Which task is a reasonable use of a study helper?', options: ['Inventing lab results', 'Practising a definition, then checking the textbook', 'Skipping all reading'], answer: 1 }
     ]
   },

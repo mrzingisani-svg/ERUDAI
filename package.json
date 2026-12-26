@@ -7,9 +7,16 @@
     "migrate": "node scripts/migrate-v089.mjs",
     "serve": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.js",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "bundle:firebase": "node scripts/bundle-firebase.mjs"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

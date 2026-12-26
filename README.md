@@ -2,8 +2,9 @@
 
 **ErudAI — Where Intelligence Meets Education.** A study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
 
-The Node server stores learner accounts and study progress, and it proxies the live tutor. Lite mode still keeps saved lessons available when the connection is poor.
+The Node server stores learner accounts and study progress, and it proxies Tutor AI when Firebase AI Logic is unavailable. Lite mode still keeps saved lessons available when the connection is poor.
 
+- **Tutor AI:** The tutor page is branded Tutor AI. Live answers try Firebase AI Logic and Gemini first, using the public Firebase web config and the Firebase JS SDK. If Firebase is unavailable, rate-limited, or App Check is not set up, the existing server proxy and free fallback models still run. Lite mode and offline study skip live requests.
 - **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking — works both via `/api/tutor` (Node server) and directly in the browser (Firebase Hosting static mode), plus an optional local-only personal API key drawer (Gemini / Groq / OpenRouter).
 - **World-Class Design & Firebase Ready:** Modern obsidian/teal/indigo glassmorphism across light, dark, and eye-care themes, responsive mobile navigation, and ready-to-deploy `firebase.json` hosting config.
 
@@ -31,14 +32,14 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 - Encyclopedia, flashcards, and Wikipedia when Lite mode is off
 - Academy courses, picture quizzes with instant feedback, and local certificates
 - Practice with mastery stars, hints and worked solutions
-- Hybrid tutor: local solvers first, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
+- Tutor AI: local solvers first, then Firebase AI Logic, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
 - CAPS starter checklists for 14 subjects
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
 - Opportunities with NSFAS, Funza Lushaka, DSAC heritage bursary and DHET scholarship dates, each linked to an official source
 - Free official and open learning sites, plus an offline shelf
 - Goals, weekly plan, theme, eye care and local JSON backup
 
-After the first visit, the service worker keeps the study shell available offline. It does not cache `/api/` responses. Lite mode also pauses the live tutor and Wikipedia.
+After the first visit, the service worker keeps the study shell available offline. It does not cache `/api/` responses. Lite mode also pauses Tutor AI and Wikipedia.
 
 The server stores the account profile and synced progress. Changes that have not yet synced remain on the device and are uploaded before the server copy is loaded. The browser keeps a local copy under `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode` so a signed-in learner can keep studying offline. Legacy `qonda*` keys are migrated without being deleted.
 
@@ -51,7 +52,7 @@ npm test
 
 ## Privacy
 
-The learner profile is stored by this ErudAI server. It is not sent to a school or to NSFAS. A live tutor question, or notes for optional AI generation, is sent from the server to the free OVHcloud or Pollinations text service only when Lite mode is off. No API key is placed in the browser. Do not type passwords, ID numbers or application secrets into the tutor. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md`.
+The learner profile is stored by this ErudAI server. It is not sent to a school or to NSFAS. A Tutor AI question, or notes for optional AI generation, may be sent to Firebase AI Logic or, if that path fails, from the server to the free OVHcloud or Pollinations text service, only when Lite mode is off. The browser holds the public Firebase web config and no Gemini API key. Do not type passwords, ID numbers or application secrets into Tutor AI. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md` and `docs/FIREBASE.md`.
 
 Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licence.
 
@@ -61,7 +62,7 @@ Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licenc
 - **Short lessons** contains 4–6 minute modules with text, summaries, diagrams, browser read-aloud and quizzes.
 - **Create study set** accepts PDF, TXT and Markdown files, pasted notes, or existing lessons. Instant generation works on the device. Optional AI generation uses the existing `/api/tutor` server proxy and falls back to local generation if the AI service is unavailable. Scanned PDFs without selectable text are not supported.
 - **Flashcard review** schedules cards according to the learner's rating.
-- **Tutor** offers Socratic and adaptive conversations, as well as the existing hint and explanation modes.
+- **Tutor AI** offers Socratic and adaptive conversations, as well as the existing hint and explanation modes.
 - **Progress** shows daily activity, streaks, XP levels, badges and mastery by topic. **Plan** shows a personalised study path.
 - Curriculum labels describe intended or learner-selected alignment. ErudAI has not independently verified these mappings.
 - Progress changed offline is kept on the device and synced when the connection returns. Use **Save for offline study** on the Progress page to also save the PDF reader.

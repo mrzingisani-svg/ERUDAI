@@ -97,21 +97,21 @@ function lookupKb(query) {
   return encyclopedia.find(entry => needle.includes(entry.title.toLowerCase()) || entry.title.toLowerCase().includes(needle)) || null;
 }
 
-export async function askTutor(question, { signal, mode = 'explain' } = {}) {
+export async function askTutor(question, { signal, mode = 'explain', onChunk } = {}) {
   const query = cleanLearnerText(question, 240);
-  if (!query) return { title: 'Tutor', body: 'Type a question, an equation, or a unit conversion.', source: 'local' };
+  if (!query) return { title: 'Tutor AI', body: 'Type a question, an equation, or a unit conversion.', source: 'local' };
   if (mode === 'hint') {
     try {
-      const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode: 'hint' });
+      const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode: 'hint', onChunk });
       return {
-        title: live.mode === 'live' ? `Hint · ${live.modelName || live.provider || 'AI'}` : 'Lite tutor',
+        title: live.mode === 'live' ? `Hint · ${live.modelName || live.provider || 'Tutor AI'}` : 'Lite Tutor AI',
         body: live.answer,
         source: live.mode === 'live' ? (live.fallbackUsed ? 'live-ai (fallback)' : 'live-ai') : 'lite',
         modelName: live.modelName || '',
         fallbackUsed: Boolean(live.fallbackUsed)
       };
     } catch (error) {
-      return { title: 'Local tutor', body: `${error.message} Try the practice page for a saved hint.`, source: 'local' };
+      return { title: 'Local Tutor AI', body: `${error.message} Try the practice page for a saved hint.`, source: 'local' };
     }
   }
 
@@ -174,9 +174,9 @@ export async function askTutor(question, { signal, mode = 'explain' } = {}) {
   }
 
   try {
-    const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode });
+    const live = await createAiService().ask(query, { signal, live: canUseNetwork(), mode, onChunk });
     return {
-      title: live.mode === 'live' ? (live.modelName || 'Live tutor') : 'Lite tutor',
+      title: live.mode === 'live' ? (live.modelName || 'Tutor AI') : 'Lite Tutor AI',
       body: live.answer,
       source: live.mode === 'live' ? (live.fallbackUsed ? 'live-ai · fallback' : 'live-ai') : 'lite',
       modelName: live.modelName || '',
@@ -184,7 +184,7 @@ export async function askTutor(question, { signal, mode = 'explain' } = {}) {
     };
   } catch (error) {
     return {
-      title: 'Local tutor',
+      title: 'Local Tutor AI',
       body: `${error.message} You can still use an equation, convert 2 km to m, stats 4 8 8 10, a known term, or wikipedia followed by a topic.`,
       source: 'local'
     };

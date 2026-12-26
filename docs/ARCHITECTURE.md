@@ -32,9 +32,9 @@ The session cookie identifies the learner. Study preferences, generated study se
 
 Plans are stored per learner in `learner_plans`, and daily AI usage is stored in `ai_usage`. The server enforces AI limits and access to career coaching. Other premium study tools are gated in the browser because they work offline. Checkout is not live; reviewers can switch plans unless `ERUDAI_DEMO_PLANS=off`.
 
-## Live tutor
+## Tutor AI
 
-Local solvers, the dictionary and the starter knowledge base run first. Other questions are posted to `/api/tutor` only when Lite mode is off, the learner is signed in, and the browser is online. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode` supports `hint`, `explain`, `socratic`, `adaptive`, `reveal`, `generate` and `career`. Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to the server only when the learner chooses AI generation. No API key is stored in the page. Lite mode returns a local message instead of making that request.
+Local solvers, the dictionary and the starter knowledge base run first. Other questions try Firebase AI Logic in the browser when Lite mode is off and the device is online. If Firebase is unavailable, rate-limited, or App Check is not set up, the app uses `/api/tutor` or the browser free-model router. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode` supports `hint`, `explain`, `socratic`, `adaptive`, `reveal`, `generate` and `career`. Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to a live model only when the learner chooses AI generation. The page stores the public Firebase web config and no Gemini API key. Lite mode returns a local message instead of making a live request.
 
 ## Storage
 

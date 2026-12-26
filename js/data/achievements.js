@@ -11,7 +11,7 @@ export const achievementRules = Object.freeze([
   { id: 'module-complete', points: 20, action: 'Complete a short study module' },
   { id: 'generated-correct', points: 5, action: 'Answer a generated quiz question correctly' },
   { id: 'deck-created', points: 5, action: 'Create a study set from notes' },
-  { id: 'tutor-turn', points: 2, action: 'Work through a guided tutor question' }
+  { id: 'tutor-turn', points: 2, action: 'Work through a Tutor AI question' }
 ]);
 
 export const badges = Object.freeze([
