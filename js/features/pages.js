@@ -22,7 +22,7 @@ import { practiceSets, normalisePracticeAnswer } from '../data/practice.js';
 import { renderWelcome, renderStudy, renderCreate, renderReview, overviewStudyMarkup, dashboardMarkup, bindOffline, renderPersonalPlan, statsMarkup } from './study.js';
 import { renderGuidedTutor } from './guided-tutor.js';
 import { alignmentMarkup, stopSpeech } from './study-ui.js';
-import { recordActivity } from '../services/progress.js';
+import { recordActivity, getSyncStatus, syncProgress } from '../services/progress.js';
 
 const NAV = [
   ['overview', 'Overview'],
@@ -940,6 +940,7 @@ function renderProfile(view) {
     }
   });
   view.querySelector('#profile-signout').addEventListener('click', async () => {
+    if (getSyncStatus().pending && navigator.onLine !== false) await syncProgress();
     await signOutLearner();
     location.reload();
   });

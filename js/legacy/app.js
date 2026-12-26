@@ -70,6 +70,7 @@ function showRoute() {
   if (label) label.textContent = ROUTE_LABELS[route] || 'Overview';
   renderNav(route);
   renderPage(route, view);
+  window.scrollTo(0, 0);
   if (getSnapshot().progress.lastRoute !== route) updateProgress(progress => { progress.lastRoute = route; });
   closeNavigation();
   if (document.body.dataset.routed === 'true') document.getElementById('main')?.focus({ preventScroll: true });
@@ -120,7 +121,7 @@ export function startApp() {
   });
   window.addEventListener('online', async () => {
     paintLite();
-    const ok = await syncProgress();
+    const ok = getSyncStatus().pending ? await syncProgress() : true;
     const settings = getSnapshot().progress.learning.onboarding;
     const learner = getLearner();
     if (ok && learner && settings.pendingGrade) {

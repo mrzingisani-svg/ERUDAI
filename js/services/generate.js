@@ -35,6 +35,7 @@ export function splitSentences(source) {
 }
 
 function definition(sentence) {
+  if (/^(if|when|while|although|because|for|after|before|to|in|on)\b/i.test(sentence)) return null;
   const match = sentence.match(/^(.{2,70}?)\s+(is|are|was|were|means|refers to|consists of|contains|produces|stores|measures|describes|causes)\s+(.{5,})$/i);
   if (match) return { term: match[1].trim(), relation: match[2], detail: match[3].replace(/[.]$/, '').trim() };
   const colon = sentence.match(/^([^:]{2,60}):\s*(.{5,})$/);
@@ -88,16 +89,20 @@ export function generateLocal(source, { limit = 6 } = {}) {
   const cards = [];
   const quiz = [];
   const selected = sentences.slice(0, limit);
+  const usedKeys = new Set();
   selected.forEach((sentence, index) => {
     const def = definition(sentence);
     const words = keywords(sentence);
     const ranked = [...words].sort((a, b) => {
-      const weight = word => (frequency.get(word.toLowerCase()) || 0) + Math.min(word.length, 12) / 4;
+      const weight = word => (usedKeys.has(word.toLowerCase()) ? -10 : 0)
+        + Math.min(frequency.get(word.toLowerCase()) || 0, 3) + Math.min(word.length, 12) / 4;
       return weight(b) - weight(a);
     });
     const key = ranked[0] || '';
+    if (key) usedKeys.add(key.toLowerCase());
     if (def) {
-      cards.push({ front: `Complete the sentence: ${def.term} ${def.relation} _____`, back: sentence });
+      const separator = def.relation === ':' ? ':' : ` ${def.relation}`;
+      cards.push({ front: `Complete the sentence: ${def.term}${separator} _____`, back: sentence });
     } else if (key) {
       cards.push({ front: `Complete the sentence: ${blank(sentence, key)}`, back: sentence });
     } else {
@@ -145,7 +150,16 @@ export function generateLocal(source, { limit = 6 } = {}) {
 
   const diagram = sentences.slice(0, 5).map((sentence, index) => {
     const def = definition(sentence);
-    const label = def && def.term.length <= 60 ? def.term : (keywords(sentence).slice(0, 2).join(' ') || `Point ${index + 1}`);
+    let label = def && def.term.length <= 60 ? def.term : '';
+    if (!label) {
+      const conditional = sentence.match(/^(?:if|when)\s+(.{3,70}?),\s*/i);
+      if (conditional) label = conditional[1].charAt(0).toUpperCase() + conditional[1].slice(1);
+      else {
+        const words = keywords(sentence);
+        const unique = words.filter((word, i) => words.findIndex(other => other.toLowerCase() === word.toLowerCase()) === i);
+        label = unique.slice(0, 3).join(' · ') || `Point ${index + 1}`;
+      }
+    }
     return { label, detail: sentence.length > 160 ? `${sentence.slice(0, 157)}…` : sentence };
   });
 

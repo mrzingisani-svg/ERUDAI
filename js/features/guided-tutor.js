@@ -22,6 +22,8 @@ function localMatch(question) {
   if (module) return { title: module.title, answer: `${module.summary.join(' ')} ${module.text}`, href: `#/study?module=${module.id}` };
   const entry = encyclopedia.find(item => lower.includes(item.title.toLowerCase()));
   if (entry) return { title: entry.title, answer: `${entry.summary} ${entry.body}`, href: '#/knowledge' };
+  const deck = getSnapshot().progress.learning.decks.find(item => item.title.length > 3 && lower.includes(item.title.toLowerCase()));
+  if (deck) return { title: deck.title, answer: deck.summary.join(' '), href: `#/create?deck=${encodeURIComponent(deck.id)}` };
   return null;
 }
 
@@ -233,13 +235,19 @@ export function renderGuidedTutor(view) {
         signal: controller.signal
       });
       answer = result.answer;
-    } catch {
+    } catch (error) {
       if (disposed || controller.signal.aborted) return;
       const match = localMatch(session.question);
       const query = session.question.replace(/^(solve|calculate|what is)\s+/i, '').replace(/[?]$/, '').trim();
-      // Local explanations are restricted to saved content and deterministic tools.
-      const { askLocalExplanation } = await import('../services/tutor.js');
       answer = match?.answer || await askLocalExplanation(query);
+      if (!answer) {
+        busy = false;
+        const reason = canUseNetwork()
+          ? (error.message || 'The live tutor could not answer just now.')
+          : 'The live tutor is unavailable while you are offline or using Lite mode.';
+        paint(`${reason} You can continue with the guided questions or try showing the explanation again.`);
+        return;
+      }
     }
     if (disposed || !session) return;
     session.messages.push({ role: 'assistant', content: answer });

@@ -205,5 +205,5 @@ export async function askLocalExplanation(question) {
   if (dict) return `${dict.term}: ${dict.definition}`;
   const kb = lookupKb(query);
   if (kb) return `${kb.summary} ${kb.body}`;
-  return 'A full explanation is not available offline for this question. Check your saved lessons or notes, then try again when you are connected.';
+  return '';
 }
