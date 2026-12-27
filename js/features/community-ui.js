@@ -17,7 +17,7 @@ export function dateOnly(value) {
 
 export function errorText(error) {
   if (error?.status) return error.message;
-  return 'Could not reach the ErudAI server. Connect to the internet and try again.';
+  return 'Could not reach the MANCI AI server. Connect to the internet and try again.';
 }
 
 export async function copyCode(code, status) {

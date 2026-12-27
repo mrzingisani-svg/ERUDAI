@@ -1,6 +1,6 @@
-# ErudAI security notes
+# MANCI AI security notes
 
-ErudAI has a Node backend. Learners create an account with a username and password. The profile is stored by this server. It is not sent to a school, NSFAS or another application portal.
+MANCI AI has a Node backend. Learners create an account with a username and password. The profile is stored by this server. It is not sent to a school, NSFAS or another application portal.
 
 ## Accounts and sessions
 
@@ -24,7 +24,7 @@ Theme, eye care and Lite mode stay in `localStorage`. After sign-in, the browser
 
 ## Tutor AI
 
-When Lite mode is off and the device is online, a question that the local tools cannot answer can go to Groq, Firebase AI Logic, or the free server models. Auto uses Groq first only when the server has `GROQ_API_KEY`. The browser never receives that key. If the key is missing, Tutor AI keeps the Firebase and free-model fallbacks and tells the learner that Groq is not configured. The page includes the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check. It does not include a Gemini API key, a Groq API key, or an App Check debug token. If Firebase AI Logic is unavailable, rate-limited, or App Check is not ready, the question is posted to `/api/tutor`. The server calls Groq when configured, then free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. The question leaves the learner's device. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip live requests.
+When Lite mode is off and the device is online, a question that the local tools cannot answer can go to Groq, ChatGPT, Firebase AI Logic, or the free server models. Auto uses Groq first only when the server has `GROQ_API_KEY`, then ChatGPT when the server has `OPENAI_API_KEY`. The browser never receives those keys. If a key is missing, Tutor AI keeps the remaining fallbacks and tells the learner that the model is not configured. The page includes the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check. It does not include a Gemini API key, a Groq API key, an OpenAI API key, or an App Check debug token. If Firebase AI Logic is unavailable, rate-limited, or App Check is not ready, the question is posted to `/api/tutor`. The server calls Groq when configured, then ChatGPT when configured, then free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. The question leaves the learner's device. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip live requests.
 
 App Check debug mode is enabled only on localhost. Other hosts use reCAPTCHA Enterprise. See `docs/FIREBASE.md`.
 
@@ -42,7 +42,7 @@ A learner must create an invitation before a parent can link to their account. T
 
 Study rooms have no public directory. Only members can read a room. Message length and frequency are limited, and basic filters reject links, contact details and some abusive language. A reported message is hidden for all room members and its report is stored with the message. There is no separate administrator dashboard for reviewing reports.
 
-Certificates reflect progress saved by the learner's browser. They are ErudAI completion records and do not prove identity or supervised assessment.
+Certificates reflect progress saved by the learner's browser. They are MANCI AI completion records and do not prove identity or supervised assessment.
 
 ## Opportunities
 

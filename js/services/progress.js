@@ -437,7 +437,7 @@ export function exportBackup() {
 
 export function importBackup(payload) {
   if (!isPlainObject(payload) || !isPlainObject(payload.progress)) {
-    throw new Error('This file is not an ErudAI backup.');
+    throw new Error('This file is not a MANCI AI backup.');
   }
   progress = asProgress(payload.progress);
   engagement = asEngagement(payload.engagement);

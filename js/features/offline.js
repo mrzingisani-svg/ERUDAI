@@ -164,7 +164,7 @@ export function renderOffline(view) {
   view.querySelector('#offline-export').addEventListener('click', () => {
     const chosen = learning.onboarding.subjects;
     const modules = chosen.length ? studyModules.filter(module => chosen.includes(module.subject)) : studyModules;
-    const lines = [`ErudAI study pack${learner ? ` for ${learner.name}` : ''}`, '', 'STUDY PATH',
+    const lines = [`MANCI AI study pack${learner ? ` for ${learner.name}` : ''}`, '', 'STUDY PATH',
       ...studyPath(getSnapshot().progress, learner).map((item, index) => `${index + 1}. ${item.title} — ${item.reason}`)];
     for (const module of (modules.length ? modules : studyModules)) {
       lines.push('', module.title.toUpperCase(), module.text, '', ...module.summary.map(item => `- ${item}`));

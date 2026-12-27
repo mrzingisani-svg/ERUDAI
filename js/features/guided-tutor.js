@@ -10,18 +10,57 @@ import {
   loadTutorCatalog,
   getTutorCatalog
 } from '../services/ai-service.js';
-import { BYO_PROVIDERS, groqMissingMessage, isGroqModelId } from '../services/ai-models.js';
+import { BYO_PROVIDERS, chatgptMissingMessage, groqMissingMessage, isChatGptModelId, isGroqModelId } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
+import { visualForAnswer } from '../services/tutor-visuals.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
 import { getLearner } from '../services/learner.js';
 import { tutorContext } from '../services/learning.js';
 import { encyclopedia } from '../data/knowledge.js';
 import { studyModules } from '../data/modules.js';
-import { params, speak, stopSpeech, speechSupported } from './study-ui.js';
+import { diagramMarkup, params, speak, stopSpeech, speechSupported } from './study-ui.js';
 import { icon, labeledIcon } from '../components/icons.js';
 
 function body(text) {
   return e(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+function visualMarkup(visual, index) {
+  if (!visual) return '';
+  const inner = visual.kind === 'svg'
+    ? visual.svg
+    : visual.kind === 'image'
+      ? `<img src="${e(visual.src)}" alt="${e(visual.title)}">`
+      : diagramMarkup(visual.nodes, visual.title);
+  return `<button class="tutor-visual" type="button" data-enlarge="${index}" aria-label="Enlarge ${e(visual.title)}">
+    <span class="tutor-visual-frame">${inner}</span>
+    <span class="tutor-visual-caption">${e(visual.title)}. Tap to enlarge.</span>
+    <span class="muted tutor-visual-note">${e(visual.note || '')}</span>
+  </button>`;
+}
+
+function attachVisual(message, question, extra = {}) {
+  if (!message || message.role !== 'assistant' || !message.content) return message;
+  if (/cannot answer because/.test(message.content)) return message;
+  message.visual = visualForAnswer({
+    question,
+    answer: message.content,
+    source: extra.source,
+    thumbnail: extra.thumbnail,
+    title: extra.title
+  });
+  return message;
+}
+
+function keyedUnavailable(error) {
+  const message = error?.message || '';
+  if (isGroqModelId(getPreferredAiModel()) && /Groq cannot answer/.test(message)) {
+    return { answer: message, label: 'Tutor AI · Groq unavailable' };
+  }
+  if (isChatGptModelId(getPreferredAiModel()) && /ChatGPT cannot answer/.test(message)) {
+    return { answer: message, label: 'Tutor AI · ChatGPT unavailable' };
+  }
+  return null;
 }
 
 function prettyLabel(title, source) {
@@ -33,6 +72,7 @@ function prettyLabel(title, source) {
     lite: 'Lite mode',
     local: 'On this device',
     'groq-unavailable': 'Groq unavailable',
+    'chatgpt-unavailable': 'ChatGPT unavailable',
     safeEval: 'Calculator',
     converter: 'Unit converter',
     stats: 'Statistics',
@@ -41,7 +81,7 @@ function prettyLabel(title, source) {
     wikipedia: 'Wikipedia'
   };
   const sourceLabel = labels[source] || source;
-  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable'].includes(source)) {
+  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable', 'chatgpt-unavailable'].includes(source)) {
     return title;
   }
   return `${title} · ${sourceLabel}`;
@@ -161,10 +201,13 @@ export function renderGuidedTutor(view) {
       return `<option value="${e(item.id)}" ${item.id === selected ? 'selected' : ''}>${e(item.name)}${suffix}</option>`;
     }).join('');
     const groqNote = catalog.groqConfigured
-      ? 'Auto uses Groq first, then the other live models if Groq is busy.'
+      ? 'Auto uses Groq first when it is configured.'
       : (catalog.groqMessage || groqMissingMessage());
+    const chatgptNote = catalog.chatgptConfigured
+      ? (catalog.groqConfigured ? ' ChatGPT is next if Groq is busy.' : ' Auto uses ChatGPT first when Groq is not configured.')
+      : ` ${catalog.chatgptMessage || chatgptMissingMessage()}`;
     const liteNote = canUseNetwork() ? '' : ' Lite mode or offline study keeps answers on this device.';
-    modelStatus.textContent = `${groqNote}${liteNote} Do not type ID numbers or passwords.`;
+    modelStatus.textContent = `${groqNote}${chatgptNote}${liteNote} Do not type ID numbers or passwords.`;
   };
 
   const describe = () => {
@@ -241,6 +284,7 @@ export function renderGuidedTutor(view) {
           <div class="tutor-message ${message.role === 'user' ? 'from-learner' : 'from-tutor'}">
             <strong>${message.role === 'user' ? 'You' : 'Tutor AI'}</strong>
             <p>${body(message.content)}</p>
+            ${message.role === 'assistant' ? visualMarkup(message.visual, index) : ''}
             ${message.role === 'assistant' && message.content && speechSupported() ? `<button class="ghost-button" type="button" data-tutor-speak="${index}">${labeledIcon('listen', 'Listen')}</button>` : ''}
           </div>`).join('')}
       </div>
@@ -261,6 +305,9 @@ export function renderGuidedTutor(view) {
     }
     output.querySelectorAll('[data-tutor-speak]').forEach(button => button.addEventListener('click', () => {
       speak(session.messages[Number(button.dataset.tutorSpeak)].content, output.querySelector('#tutor-status'));
+    }));
+    output.querySelectorAll('[data-enlarge]').forEach(button => button.addEventListener('click', () => {
+      openLightbox(session.messages[Number(button.dataset.enlarge)]?.visual);
     }));
     output.querySelector('#tutor-stuck')?.addEventListener('click', () => {
       session.support = true;
@@ -283,10 +330,49 @@ export function renderGuidedTutor(view) {
         ? 'Saved. Try a related short lesson or quiz to check your understanding.'
         : 'Saved. Your next guided response will use smaller steps.';
     }));
-    output.scrollTop = output.scrollHeight;
+    const latestTutor = output.querySelector('.tutor-message.from-tutor:last-of-type');
+    if (latestTutor) latestTutor.scrollIntoView({ block: 'start' });
+    else output.scrollTop = output.scrollHeight;
   };
 
   paint();
+
+  function closeLightbox() {
+    container.querySelector('.tutor-lightbox')?.remove();
+  }
+
+  function openLightbox(visual) {
+    if (!visual) return;
+    closeLightbox();
+    const overlay = document.createElement('div');
+    overlay.className = 'tutor-lightbox';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', visual.title || 'Enlarged picture');
+    const inner = visual.kind === 'svg'
+      ? visual.svg
+      : visual.kind === 'image'
+        ? `<img src="${e(visual.src)}" alt="${e(visual.title)}">`
+        : diagramMarkup(visual.nodes, visual.title);
+    overlay.innerHTML = `
+      <div class="tutor-lightbox-card">
+        <button class="ghost-button tutor-lightbox-close" type="button">Close</button>
+        <div class="tutor-lightbox-body">${inner}</div>
+        <p class="muted">${e(visual.note || '')}</p>
+      </div>`;
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay || event.target.closest('.tutor-lightbox-close')) closeLightbox();
+    });
+    const onKey = event => {
+      if (event.key === 'Escape') {
+        closeLightbox();
+        document.removeEventListener('keydown', onKey);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    container.append(overlay);
+    overlay.querySelector('.tutor-lightbox-close')?.focus();
+  }
 
   function contextFor(question) {
     const progress = getSnapshot().progress;
@@ -344,16 +430,17 @@ export function renderGuidedTutor(view) {
     } catch (error) {
       if (disposed || controller.signal.aborted) return;
       if (session.messages.at(-1)?.role === 'assistant') session.messages.pop();
-      if (isGroqModelId(getPreferredAiModel()) && error?.message) {
-        answer = error.message;
-        session.label = 'Tutor AI · Groq unavailable';
+      const blocked = keyedUnavailable(error);
+      if (blocked) {
+        answer = blocked.answer;
+        session.label = blocked.label;
       } else {
         answer = offlineGuidance(session.question, session.attempts);
         session.label = 'Tutor AI · saved guidance';
       }
     }
     if (disposed || !session) return;
-    session.messages.push({ role: 'assistant', content: answer });
+    session.messages.push(attachVisual({ role: 'assistant', content: answer }, session.question));
     setBusy(false);
     recordTurn();
     paint(session.label);
@@ -390,7 +477,7 @@ export function renderGuidedTutor(view) {
       }
     }
     if (disposed || !session) return;
-    session.messages.push({ role: 'assistant', content: answer });
+    session.messages.push(attachVisual({ role: 'assistant', content: answer }, session.question));
     session.revealed = true;
     setBusy(false);
     paint();
@@ -400,6 +487,7 @@ export function renderGuidedTutor(view) {
     controller?.abort();
     setBusy(false);
     session = null;
+    closeLightbox();
     stopSpeech();
     paint();
     input.value = '';
@@ -471,9 +559,10 @@ export function renderGuidedTutor(view) {
         } catch (error) {
           if (disposed || controller.signal.aborted) return;
           if (session.messages.at(-1)?.role === 'assistant') session.messages.pop();
-          if (isGroqModelId(getPreferredAiModel()) && error?.message) {
-            answer = error.message;
-            session.label = 'Tutor AI · Groq unavailable';
+          const blocked = keyedUnavailable(error);
+          if (blocked) {
+            answer = blocked.answer;
+            session.label = blocked.label;
           } else {
             const match = localMatch(question);
             answer = selected === 'adaptive' && match
@@ -483,7 +572,7 @@ export function renderGuidedTutor(view) {
           }
         }
         if (disposed || !session) return;
-        session.messages.push({ role: 'assistant', content: answer });
+        session.messages.push(attachVisual({ role: 'assistant', content: answer }, question));
         recordTurn();
       } else {
         session.messages.push({ role: 'assistant', content: '' });
@@ -501,7 +590,11 @@ export function renderGuidedTutor(view) {
         session.messages.pop();
         if (disposed || !session) return;
         session.label = prettyLabel(result.title, result.source);
-        session.messages.push({ role: 'assistant', content: result.body });
+        session.messages.push(attachVisual({ role: 'assistant', content: result.body }, question, {
+          source: result.source,
+          thumbnail: result.thumbnail,
+          title: result.title
+        }));
         setBusy(false);
         paint(session.label);
         if (result.url) {
@@ -534,6 +627,7 @@ export function renderGuidedTutor(view) {
   return () => {
     disposed = true;
     controller?.abort();
+    closeLightbox();
     stopSpeech();
   };
 }

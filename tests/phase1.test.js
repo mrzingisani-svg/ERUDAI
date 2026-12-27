@@ -70,6 +70,8 @@ test('tutor proxy supports Socratic conversation and structured generation', asy
   const started = await startServer({
     port: 0,
     dbPath: ':memory:',
+    groqApiKey: '',
+    openaiApiKey: '',
     tutorFetch: async (url, options) => {
       const body = JSON.parse(options.body);
       requests.push(body);

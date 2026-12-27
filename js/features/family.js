@@ -41,7 +41,7 @@ function summaryMarkup(data) {
         ${data.completedModules.length ? `<h3>Completed short lessons</h3><ul>${data.completedModules.map(title => `<li>${e(title)}</li>`).join('')}</ul>` : ''}
         ${data.topics.length ? `<h3>Practice by topic</h3><ul>${data.topics.map(topic => `<li>${e(topic.title)}: ${e(topic.correct)} of ${e(topic.attempts)} correct</li>`).join('')}</ul>` : ''}
       </section>
-      ${data.certificates.length ? `<section class="dashboard-panel stack"><h3>ErudAI completion certificates</h3><ul>${data.certificates.map(cert => `<li>${e(cert.title)} · ${e(cert.id)}</li>`).join('')}</ul><p class="muted">${e(data.certificates[0].notice)}</p></section>` : ''}
+      ${data.certificates.length ? `<section class="dashboard-panel stack"><h3>MANCI AI completion certificates</h3><ul>${data.certificates.map(cert => `<li>${e(cert.title)} · ${e(cert.id)}</li>`).join('')}</ul><p class="muted">${e(data.certificates[0].notice)}</p></section>` : ''}
     </section>`;
 }
 

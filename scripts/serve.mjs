@@ -55,11 +55,12 @@ function fileMetadata(file) {
   return entry;
 }
 
-export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey } = {}) {
+export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey, openaiApiKey } = {}) {
   const db = openDatabase(dbPath);
   const handleApi = createApi(db, {
     ...(tutorFetch ? { tutorFetch } : {}),
-    ...(groqApiKey !== undefined ? { groqApiKey } : {})
+    ...(groqApiKey !== undefined ? { groqApiKey } : {}),
+    ...(openaiApiKey !== undefined ? { openaiApiKey } : {})
   });
   const server = createServer(async (request, response) => {
     if (request.url?.startsWith('/api/')) {
@@ -121,5 +122,5 @@ const launchedDirectly = process.argv[1] && pathToFileURL(resolve(process.argv[1
 if (launchedDirectly) {
   const port = Number(process.env.PORT || 4173);
   await startServer({ port });
-  console.log(`ErudAI is running at http://localhost:${port}`);
+  console.log(`MANCI AI is running at http://localhost:${port}`);
 }

@@ -1,8 +1,8 @@
-# ErudAI architecture
+# MANCI AI architecture
 
 **Live entry point (v2.5.0):** `index.html` is the product shell. `js/app.js` restores the server session or shows the account gate, then loads `js/legacy/app.js`.
 
-ErudAI is an ES-module application served by a Node HTTP server. React is not used. `scripts/serve.mjs` serves the static app and the JSON API. Learner records live in SQLite through `node:sqlite`.
+MANCI AI is an ES-module application served by a Node HTTP server. React is not used. `scripts/serve.mjs` serves the static app and the JSON API. Learner records live in SQLite through `node:sqlite`.
 
 ## Layers and data flow
 
@@ -35,13 +35,13 @@ Plans are stored per learner in `learner_plans`, and daily AI usage is stored in
 
 ## Tutor AI
 
-Local solvers, the dictionary and the starter knowledge base run first. Other questions use the Tutor AI chat. The learner can leave the model on Auto or choose a model the app can actually call. Auto tries Groq first when `GROQ_API_KEY` is set on the server, then Firebase AI Logic, then the free server models. If the Groq key is missing, Auto keeps the previous Firebase and free-model fallbacks, and the chat says that Groq is not configured. Choosing Groq without that key shows the same message and does not invent a browser key. `GET /api/tutor/models` lists Auto, Groq, Gemini and the free models without returning any secret. `POST /api/tutor` accepts `model` as well as `mode` (`hint`, `explain`, `socratic`, `adaptive`, `reveal`, `generate` and `career`). Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to a live model only when the learner chooses AI generation. The page stores the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check on non-localhost hosts. Localhost uses the App Check debug provider. The page stores no Gemini API key and no Groq API key. Lite mode returns a local message instead of making a live request.
+Local solvers, the dictionary and the starter knowledge base run first. Other questions use the Tutor AI chat. The learner can leave the model on Auto or choose a model the app can actually call. Auto tries Groq first when `GROQ_API_KEY` is set on the server, then ChatGPT when `OPENAI_API_KEY` is set, then Firebase AI Logic, then the free server models. If a server key is missing, Auto keeps the remaining fallbacks, and the chat says that the missing model is not configured. Choosing Groq or ChatGPT without that key shows the same message and does not invent a browser key. `GET /api/tutor/models` lists Auto, Groq, ChatGPT, Gemini and the free models without returning any secret. Tutor answers can include a matching lesson picture or diagram from the app, which the learner can tap to enlarge. Lite mode can skip live Wikipedia pictures. `POST /api/tutor` accepts `model` as well as `mode` (`hint`, `explain`, `socratic`, `adaptive`, `reveal`, `generate` and `career`). Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to a live model only when the learner chooses AI generation. The page stores the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check on non-localhost hosts. Localhost uses the App Check debug provider. The page stores no Gemini API key, no Groq API key and no OpenAI API key. Lite mode returns a local message instead of making a live request.
 
 ## Storage
 
 Server: `data/erudai.sqlite` with learners, sessions, progress, progress history, sync mutations, plans and AI usage.
 
-Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode`. Missing ErudAI progress keys are copied from legacy `qonda*` keys without deleting them.
+Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode`. Missing MANCI AI progress keys are copied from legacy `qonda*` keys without deleting them.
 
 ## Product routes
 

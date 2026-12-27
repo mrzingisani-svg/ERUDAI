@@ -1,5 +1,5 @@
 export const APP_CONFIG = Object.freeze({
-  name: 'ErudAI',
+  name: 'MANCI AI',
   version: '2.6.0',
   market: 'South Africa',
   locale: 'en-ZA',

@@ -2,10 +2,14 @@ import {
   AUTO_MODEL_ID,
   FREE_AI_MODELS,
   GROQ_AI_MODELS,
+  OPENAI_AI_MODELS,
   buildTutorCatalog,
+  chatgptMissingMessage,
   createCooldownTracker,
   groqMissingMessage,
+  isChatGptModelId,
   isGroqModelId,
+  isKeyedServerModelId,
   isServerModelId
 } from '../js/services/ai-models.js';
 
@@ -18,17 +22,39 @@ export function readGroqApiKey(explicit) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+export function readOpenAiApiKey(explicit) {
+  const value = explicit == null ? process.env.OPENAI_API_KEY : explicit;
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 export function isGroqConfigured(explicit) {
   return Boolean(readGroqApiKey(explicit));
 }
 
-export function getTutorCatalog({ groqApiKey } = {}) {
-  return buildTutorCatalog({ groqConfigured: isGroqConfigured(groqApiKey) });
+export function isChatGptConfigured(explicit) {
+  return Boolean(readOpenAiApiKey(explicit));
 }
 
-export function getTutorModelStatus({ groqApiKey } = {}) {
-  const models = isGroqConfigured(groqApiKey) ? [...GROQ_AI_MODELS, ...FREE_AI_MODELS] : FREE_AI_MODELS;
-  return serverCooldowns.snapshot(models);
+function keyedStatusModels({ groqConfigured, chatgptConfigured }) {
+  return [
+    ...(groqConfigured ? GROQ_AI_MODELS : []),
+    ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
+    ...FREE_AI_MODELS
+  ];
+}
+
+export function getTutorCatalog({ groqApiKey, openaiApiKey } = {}) {
+  return buildTutorCatalog({
+    groqConfigured: isGroqConfigured(groqApiKey),
+    chatgptConfigured: isChatGptConfigured(openaiApiKey)
+  });
+}
+
+export function getTutorModelStatus({ groqApiKey, openaiApiKey } = {}) {
+  return serverCooldowns.snapshot(keyedStatusModels({
+    groqConfigured: isGroqConfigured(groqApiKey),
+    chatgptConfigured: isChatGptConfigured(openaiApiKey)
+  }));
 }
 
 export function cleanPreferredModel(value) {
@@ -168,16 +194,36 @@ function groqUnavailableError() {
   return error;
 }
 
-function serverModelPool(preferredModel, groqConfigured) {
+function chatgptUnavailableError() {
+  const error = new Error(chatgptMissingMessage());
+  error.status = 503;
+  return error;
+}
+
+function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured }) {
   if (isGroqModelId(preferredModel)) {
     if (!groqConfigured) throw groqUnavailableError();
     return GROQ_AI_MODELS.filter(model => model.id === preferredModel);
+  }
+  if (isChatGptModelId(preferredModel)) {
+    if (!chatgptConfigured) throw chatgptUnavailableError();
+    return OPENAI_AI_MODELS.filter(model => model.id === preferredModel);
   }
   if (FREE_AI_MODELS.some(model => model.id === preferredModel)) {
     const chosen = FREE_AI_MODELS.find(model => model.id === preferredModel);
     return [chosen, ...FREE_AI_MODELS.filter(model => model.id !== preferredModel)];
   }
-  return groqConfigured ? [...GROQ_AI_MODELS, ...FREE_AI_MODELS] : [...FREE_AI_MODELS];
+  return [
+    ...(groqConfigured ? GROQ_AI_MODELS : []),
+    ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
+    ...FREE_AI_MODELS
+  ];
+}
+
+function providerAuthHeader(provider, { groqKey, openaiKey }) {
+  if (isGroqModelId(provider.id)) return groqKey;
+  if (isChatGptModelId(provider.id)) return openaiKey;
+  return '';
 }
 
 export async function askLiveTutor({
@@ -188,12 +234,15 @@ export async function askLiveTutor({
   history = [],
   tracker = serverCooldowns,
   preferredModel = AUTO_MODEL_ID,
-  groqApiKey
+  groqApiKey,
+  openaiApiKey
 } = {}) {
   const key = readGroqApiKey(groqApiKey);
+  const openaiKey = readOpenAiApiKey(openaiApiKey);
   const groqConfigured = Boolean(key);
+  const chatgptConfigured = Boolean(openaiKey);
   const preferred = cleanPreferredModel(preferredModel);
-  const pool = serverModelPool(preferred === 'firebase-ai' ? AUTO_MODEL_ID : preferred, groqConfigured);
+  const pool = serverModelPool(preferred === 'firebase-ai' ? AUTO_MODEL_ID : preferred, { groqConfigured, chatgptConfigured });
   const messages = [
     { role: 'system', content: buildSystemPrompt(mode, context) },
     ...history,
@@ -204,7 +253,7 @@ export async function askLiveTutor({
   const attempts = [];
   let busy = false;
   const deadline = Date.now() + 45_000;
-  const statusModels = groqConfigured ? [...GROQ_AI_MODELS, ...FREE_AI_MODELS] : FREE_AI_MODELS;
+  const statusModels = keyedStatusModels({ groqConfigured, chatgptConfigured });
 
   for (let i = 0; i < candidates.length; i += 1) {
     const provider = candidates[i];
@@ -215,7 +264,8 @@ export async function askLiveTutor({
     let answer;
     try {
       const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' };
-      if (isGroqModelId(provider.id)) headers.Authorization = `Bearer ${key}`;
+      const authKey = providerAuthHeader(provider, { groqKey: key, openaiKey });
+      if (authKey) headers.Authorization = `Bearer ${authKey}`;
       response = await tutorFetch(provider.url, {
         method: 'POST',
         headers,
@@ -265,6 +315,7 @@ export async function askLiveTutor({
         attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
         models: tracker.snapshot(statusModels),
         groqConfigured,
+        chatgptConfigured,
         answer: 'Study material created.',
         material
       };
@@ -280,12 +331,13 @@ export async function askLiveTutor({
       attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
       models: tracker.snapshot(statusModels),
       groqConfigured,
+      chatgptConfigured,
       answer
     };
   }
 
   // Final emergency plain-text Pollinations GET fallback for non-generate chat
-  if (mode !== 'generate' && deadline - Date.now() > 4000 && !isGroqModelId(preferred)) {
+  if (mode !== 'generate' && deadline - Date.now() > 4000 && !isKeyedServerModelId(preferred)) {
     try {
       const promptText = `${messages[0].content}\n\nStudent: ${question}\nTutor:`.slice(0, 1400);
       const getUrl = `https://text.pollinations.ai/${encodeURIComponent(promptText)}?model=openai-fast`;
@@ -306,6 +358,7 @@ export async function askLiveTutor({
             attempts: [...attempts, { id: 'pollinations', name: 'Pollinations Fast (backup)', status: 'ok' }],
             models: tracker.snapshot(statusModels),
             groqConfigured,
+            chatgptConfigured,
             answer: mode === 'socratic' ? socraticAnswer(answer, history.length === 0) : answer
           };
         }
@@ -316,10 +369,13 @@ export async function askLiveTutor({
   }
 
   const groqOnly = isGroqModelId(preferred);
+  const chatgptOnly = isChatGptModelId(preferred);
   const error = new Error(
     groqOnly
       ? (busy ? 'Groq reached its rate limit. Try Auto, or try again in a moment.' : 'Groq could not answer just now.')
-      : (busy ? 'The live AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.')
+      : chatgptOnly
+        ? (busy ? 'ChatGPT reached its rate limit. Try Auto, or try again in a moment.' : 'ChatGPT could not answer just now.')
+        : (busy ? 'The live AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.')
   );
   error.status = busy ? 503 : 502;
   throw error;

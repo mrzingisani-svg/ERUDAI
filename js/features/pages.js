@@ -31,6 +31,7 @@ import { renderGuidedTutor } from './guided-tutor.js';
 import { alignmentMarkup, stopSpeech } from './study-ui.js';
 import { recordActivity, getSyncStatus, syncProgress } from '../services/progress.js';
 import { navIcon } from '../components/icons.js';
+import { quoteForDay } from '../data/study-quotes.js';
 
 const NAV = [
   ['overview', 'Overview'],
@@ -102,6 +103,8 @@ export function renderPage(route, view) {
   stopSpeech();
   cleanup = () => {};
   document.getElementById('main')?.classList.toggle('ai-chat-page', route === 'tutor');
+  document.getElementById('main')?.classList.toggle('overview-page', route === 'overview');
+  document.body.classList.toggle('overview-page', route === 'overview');
   const snapshot = getSnapshot();
   const renderers = {
     overview: renderOverview,
@@ -160,7 +163,11 @@ function renderOverview(view, snapshot) {
   const lastCourse = courses.find(course => course.id === progress.lastCourseId) || courses[0];
   const learner = getLearner();
   const mastery = practiceSummary(progress);
+  const quote = quoteForDay();
   view.innerHTML = `
+    <section class="overview-quote-bg" aria-label="Study reminder">
+      <p>${escapeHtml(quote)}</p>
+    </section>
     <section class="hero-panel">
       <p class="hero-kicker">${learner ? `Grade ${escapeHtml(learner.grade)} · ${escapeHtml(learner.name)}` : 'FET study'}</p>
       <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Where intelligence meets education'}</h1>
@@ -397,7 +404,7 @@ function renderAcademy(view, snapshot) {
             <button class="primary-button" type="submit">Submit quiz</button>
           </form>
           <div id="quiz-result">${score ? `<p>${score.passed ? 'Passed' : 'Not yet passed'}: ${score.correct}/${score.total}</p>` : '<p class="muted">No attempt saved yet.</p>'}</div>
-          ${score?.passed ? `<a class="outline-button" href="#/certificates">Get or view completion certificate</a><div class="certificate" id="certificate"><p>ErudAI completion certificate</p><h2>${escapeHtml(course.title)}</h2><p>This is an ErudAI completion certificate. It is not an official school, exam or industry certificate.</p></div>` : ''}
+          ${score?.passed ? `<a class="outline-button" href="#/certificates">Get or view completion certificate</a><div class="certificate" id="certificate"><p>MANCI AI completion certificate</p><h2>${escapeHtml(course.title)}</h2><p>This is a MANCI AI completion certificate. It is not an official school, exam or industry certificate.</p></div>` : ''}
         </aside>
       </div>`;
     detail.querySelectorAll('.mark-lesson').forEach(button => button.addEventListener('click', () => {
@@ -782,7 +789,7 @@ function renderExperiments(view, snapshot) {
 function renderXp(view, snapshot) {
   const earned = new Set(snapshot.progress.badges);
   view.innerHTML = `
-    ${pageHeader('XP and badges', 'Points are saved to your ErudAI account. They are a motivation aid, not a school mark.')}
+    ${pageHeader('XP and badges', 'Points are saved to your MANCI AI account. They are a motivation aid, not a school mark.')}
     ${statsMarkup(snapshot.progress)}
     <div class="card-grid" style="margin-top:16px">
       ${badges.map(badge => `<article class="feature-card"><h2>${escapeHtml(badge.name)}</h2><p>${escapeHtml(badge.rule)}</p><p>${earned.has(badge.id) ? 'Earned' : 'Not earned yet'}</p></article>`).join('')}
@@ -912,7 +919,7 @@ function statusLabel(status) {
 
 function renderOpportunities(view) {
   view.innerHTML = `
-    ${pageHeader('Opportunities', `NSFAS, government bursaries and scholarships. Dates were checked on ${opportunitiesCheckedOn}. Always confirm on the official site before you apply. ErudAI never charges a fee and never asks for an NSFAS password.`)}
+    ${pageHeader('Opportunities', `NSFAS, government bursaries and scholarships. Dates were checked on ${opportunitiesCheckedOn}. Always confirm on the official site before you apply. MANCI AI never charges a fee and never asks for an NSFAS password.`)}
     <div class="stack">
       ${opportunities.map(item => `
         <article class="feature-card opportunity-card">
@@ -932,7 +939,7 @@ function renderOpportunities(view) {
 
 function renderResources(view) {
   view.innerHTML = `
-    ${pageHeader('Free resources', 'Official and free learning sites. External sites need data. The ErudAI shelf works after the app has been opened once, including in lite mode.')}
+    ${pageHeader('Free resources', 'Official and free learning sites. External sites need data. The MANCI AI shelf works after the app has been opened once, including in lite mode.')}
     <div class="card-grid">
       ${freeResources.map(item => `
         <article class="feature-card">
@@ -948,7 +955,7 @@ function renderResources(view) {
 function renderProfile(view) {
   if (getLearner()?.role === 'parent') {
     const parent = getLearner();
-    view.innerHTML = `${pageHeader('My profile', 'These details are saved to your ErudAI account.')}
+    view.innerHTML = `${pageHeader('My profile', 'These details are saved to your MANCI AI account.')}
       <form id="profile-form" class="tool-card stack">
         <p class="muted">Parent account · Username: ${escapeHtml(parent.username)}</p>
         <label>Full name <input id="profile-name" maxlength="80" required value="${escapeHtml(parent.name)}"></label>
@@ -975,7 +982,7 @@ function renderProfile(view) {
 
   const learner = getLearner() || { name: '', grade: '10', school: '', province: '', subjects: [] };
   view.innerHTML = `
-    ${pageHeader('My profile', 'These details are saved to your ErudAI account.')}
+    ${pageHeader('My profile', 'These details are saved to your MANCI AI account.')}
     <form id="profile-form" class="tool-card stack">
       <p class="muted">Username: ${escapeHtml(learner.username || '')}</p>
       <label>Full name <input id="profile-name" maxlength="80" required value="${escapeHtml(learner.name)}"></label>

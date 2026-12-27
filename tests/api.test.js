@@ -19,6 +19,8 @@ test('account, progress and tutor proxy work on the local server', async () => {
   const started = await startServer({
     port: 0,
     dbPath: ':memory:',
+    groqApiKey: '',
+    openaiApiKey: '',
     tutorFetch: async () => new Response('Photosynthesis makes glucose from light.', { status: 200 })
   });
   const base = `http://127.0.0.1:${started.port}`;
@@ -94,6 +96,8 @@ test('live tutor falls back when the first free API is busy', async () => {
   const started = await startServer({
     port: 0,
     dbPath: ':memory:',
+    groqApiKey: '',
+    openaiApiKey: '',
     tutorFetch: async url => {
       if (String(url).includes('ovh.net') || String(url).includes('llm7.io')) {
         return new Response('busy', { status: 429 });
@@ -136,6 +140,8 @@ test('server tutor rotates across all 4 models and skips cooling-down models on 
   const result = await askLiveTutor({
     question: 'Explain Newton first law',
     mode: 'explain',
+    groqApiKey: '',
+    openaiApiKey: '',
     tracker,
     tutorFetch: async (url, init) => {
       const model = JSON.parse(init.body).model;
@@ -154,6 +160,8 @@ test('server tutor rotates across all 4 models and skips cooling-down models on 
   const second = await askLiveTutor({
     question: 'Explain inertia',
     mode: 'explain',
+    groqApiKey: '',
+    openaiApiKey: '',
     tracker,
     tutorFetch: async (url, init) => {
       const model = JSON.parse(init.body).model;

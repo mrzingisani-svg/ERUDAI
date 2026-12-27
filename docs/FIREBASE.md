@@ -1,6 +1,6 @@
 # Tutor AI and Firebase AI Logic
 
-Tutor AI can call the Gemini Developer API through Firebase AI Logic in the browser. The existing ErudAI server tutor proxy and the free model fallback still run when Firebase is unavailable, rate-limited, or App Check is not ready. Lite mode and offline study skip every live request.
+Tutor AI can call the Gemini Developer API through Firebase AI Logic in the browser. The existing MANCI AI server tutor proxy and the free model fallback still run when Firebase is unavailable, rate-limited, or App Check is not ready. Lite mode and offline study skip every live request.
 
 The browser contains only the public Firebase web config. There is no separate Gemini API key in client code.
 
@@ -23,7 +23,7 @@ On `localhost`, `127.0.0.1` or `[::1]` only, the app sets `self.FIREBASE_APPCHEC
 Register a debug token:
 
 1. In the Firebase console, open **Security > App Check > Apps**.
-2. Find the ErudAI web app, open the overflow menu, and choose **Manage debug tokens**.
+2. Find the MANCI AI web app, open the overflow menu, and choose **Manage debug tokens**.
 3. Add the token from the local browser console.
 
 ## Console steps only the project owner can finish
@@ -34,7 +34,7 @@ These steps cannot be completed from this repository:
 2. Go to **AI Services > AI Logic** and click **Get started**. Choose the **Gemini Developer API**.
 3. Confirm the required APIs are enabled, including the Firebase AI Logic API.
 4. Go to **Security > App Check > APIs** and confirm Firebase AI Logic is **Enforced**. If it is unenforced, enforce it.
-5. Register the ErudAI web app in **Security > App Check** with the reCAPTCHA Enterprise provider and the public site key already used by the app.
+5. Register the MANCI AI web app in **Security > App Check** with the reCAPTCHA Enterprise provider and the public site key already used by the app.
 6. Add each production hosting domain to the Firebase authorised domains and to the reCAPTCHA allowed domains. Do not add `localhost` to the reCAPTCHA allow list.
 7. Register the localhost debug token from the local browser console if local Gemini calls should succeed while App Check is enforced.
 
@@ -52,10 +52,11 @@ A live assessment still needs a real reCAPTCHA token and a Google API key stored
 
 1. Local solvers, dictionary and saved knowledge.
 2. Groq through `/api/tutor` when Auto is selected and `GROQ_API_KEY` is set on the server.
-3. Firebase AI Logic with Gemini, using streaming when the SDK can stream.
-4. Existing `/api/tutor` server proxy, or the browser free-model router on static hosting.
-5. Local guided prompts and saved notes.
+3. ChatGPT through `/api/tutor` when Auto is selected and `OPENAI_API_KEY` is set on the server.
+4. Firebase AI Logic with Gemini, using streaming when the SDK can stream.
+5. Existing `/api/tutor` server proxy, or the browser free-model router on static hosting.
+6. Local guided prompts and saved notes.
 
-If `GROQ_API_KEY` is missing, Auto skips Groq and keeps steps 3 to 5. Choosing Groq in that case shows that the server key is not set.
+If `GROQ_API_KEY` is missing, Auto skips Groq. If `OPENAI_API_KEY` is missing, Auto skips ChatGPT and keeps the remaining fallbacks. Choosing Groq or ChatGPT without that server key shows that the key is not set.
 
-Certificates and curriculum labels remain ErudAI study aids. They are not official school, exam or industry verification.
+Certificates and curriculum labels remain MANCI AI study aids. They are not official school, exam or industry verification.
