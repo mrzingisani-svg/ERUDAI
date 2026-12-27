@@ -28,7 +28,7 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="dark"] body {
-  background: #000000;
+  background: transparent;
   color: #ffffff;
 }
 html[data-theme="dark"] body::before,

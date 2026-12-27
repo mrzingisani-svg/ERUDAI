@@ -56,6 +56,12 @@ const required = [
   'js/data/papers.js',
   'js/features/skills.js',
   'js/features/social.js',
+  'js/features/bulletins.js',
+  'js/data/skill-courses.js',
+  'js/data/paper-links.js',
+  'js/components/starfield.js',
+  'css/sky.css',
+  'server/public-feeds.mjs',
   'js/services/tutor-visuals.js',
   'js/services/learning.js',
   'js/services/generate.js',
@@ -139,6 +145,9 @@ const checks = [
   ['tagline under logo', /Built for work, learning, and life\./.test(index)],
   ['Grade 12 papers route', /papers/.test(progress)],
   ['modern skills route', /skills/.test(progress)],
+  ['news bulletins route', /bulletins/.test(readFileSync(resolve(root, 'js/core/config.js'), 'utf8'))],
+  ['market indicator route', /markets/.test(readFileSync(resolve(root, 'js/core/config.js'), 'utf8'))],
+  ['starfield canvas', /starfield/.test(index)],
 ];
 for (const [label, ok] of checks) {
   if (!ok) {

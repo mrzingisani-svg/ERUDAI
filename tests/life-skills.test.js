@@ -8,6 +8,10 @@ import { encyclopedia, essayWordCount } from '../js/data/knowledge.js';
 import { studyQuotes } from '../js/data/study-quotes.js';
 import { containsPersonalData } from '../js/shared/validation.js';
 import { APP_CONFIG } from '../js/core/config.js';
+import { skillCourses } from '../js/data/skill-courses.js';
+import { nscPaperLinks, ncvPaperLinks } from '../js/data/paper-links.js';
+import { sampleBulletins } from '../js/data/sample-bulletins.js';
+import { parseRssItems, mapSarbRates, mapFrankfurter } from '../server/public-feeds.mjs';
 
 test('school study is Grade 12 only for the requested subjects', () => {
   assert.deepEqual(curriculumScope.grades, ['12']);
@@ -44,9 +48,42 @@ test('posting and comments reject personal data', () => {
 });
 
 test('community routes are registered', () => {
-  for (const route of ['chat', 'comments', 'live', 'posting', 'private', 'skills', 'papers']) {
+  for (const route of ['chat', 'comments', 'live', 'posting', 'private', 'skills', 'papers', 'bulletins', 'markets']) {
     assert.ok(APP_CONFIG.routes.includes(route), route);
   }
+});
+
+test('modern skills are fuller courses with free public links', () => {
+  for (const skill of modernSkills) {
+    const course = skillCourses[skill.id];
+    assert.ok(course, skill.id);
+    assert.ok(course.modules.length >= 3, skill.id);
+    assert.ok(course.links.length >= 2, skill.id);
+    assert.ok(course.links.every(link => link.source && (link.url.startsWith('https://') || link.url.startsWith('#/'))), skill.id);
+    assert.equal(skill.href, `#/skills?skill=${skill.id}`);
+  }
+});
+
+test('past paper directory lists official NSC pages and free NCV study links', () => {
+  assert.ok(nscPaperLinks.length >= 10);
+  assert.ok(ncvPaperLinks.length >= 12);
+  assert.ok(nscPaperLinks.some(item => item.official && /education\.gov\.za/.test(item.url)));
+  assert.ok(ncvPaperLinks.some(item => /nols\.gov\.za/.test(item.url)));
+  for (const item of [...nscPaperLinks, ...ncvPaperLinks]) {
+    assert.ok(item.url.startsWith('https://'), item.id);
+    assert.ok(item.source, item.id);
+  }
+});
+
+test('sample bulletins stay labelled and feed parsers keep source figures', () => {
+  assert.ok(sampleBulletins.every(item => item.sample && /sample/i.test(item.title)));
+  const items = parseRssItems(`<rss><channel><item><title>Campus notice</title><link>https://www.sabcnews.com/sabcnews/example</link><pubDate>Sun, 27 Dec 2026 08:00:00 GMT</pubDate></item></channel></rss>`, { name: 'SABC News', home: 'https://www.sabcnews.com/sabcnews/' });
+  assert.equal(items[0].title, 'Campus notice');
+  assert.equal(items[0].source, 'SABC News');
+  const sarb = mapSarbRates([{ Name: 'Rand per US Dollar', Value: 17.7528, Date: '2026-12-24', SectionName: 'Exchange rates' }]);
+  assert.equal(sarb[0].value, 17.7528);
+  const frankfurter = mapFrankfurter({ date: '2026-12-24', rates: { ZAR: 17.7504, EUR: 0.93502, GBP: 0.78278 } });
+  assert.equal(frankfurter[0].value, 17.7504);
 });
 
 test('Grade 12 checklists follow CAPS ATP terms and stay unverified study help', () => {

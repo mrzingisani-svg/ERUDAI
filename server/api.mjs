@@ -3,6 +3,7 @@ import { askLiveTutor, cleanContext, cleanHistory, cleanPreferredModel, getTutor
 import { planStatus, setLearnerPlan, reserveAi } from './plans.mjs';
 import { readProgress, writeProgress } from './progress-sync.mjs';
 import { createCommunityApi } from './community.mjs';
+import { loadBulletins, loadMarkets } from './public-feeds.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -104,7 +105,7 @@ function sameOrigin(request) {
   }
 }
 
-export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey } = {}) {
+export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, publicFetch = fetch } = {}) {
   const handleCommunity = createCommunityApi(db, { json, readBody });
   return async function handleApi(request, response) {
     const url = new URL(request.url, 'http://localhost');
@@ -117,6 +118,16 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey } =
     try {
       if (request.method === 'GET' && url.pathname === '/api/health') {
         json(response, 200, { ok: true, service: 'erudai' });
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/bulletins') {
+        json(response, 200, await loadBulletins(publicFetch));
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/markets') {
+        json(response, 200, await loadMarkets(publicFetch));
         return true;
       }
 

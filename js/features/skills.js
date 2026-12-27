@@ -1,27 +1,48 @@
 import { escapeHtml as e } from '../shared/dom.js';
 import { header, params } from './study-ui.js';
 import { modernSkills, skillById } from '../data/skills.js';
+import { courseForSkill } from '../data/skill-courses.js';
 import { pastPapers } from '../data/papers.js';
+import { nscPaperLinks, ncvPaperLinks } from '../data/paper-links.js';
 import { normalisePracticeAnswer } from '../data/practice.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
 
+function courseLink(item) {
+  const external = /^https?:\/\//i.test(item.url);
+  return `<li><a href="${e(item.url)}" ${external ? 'target="_blank" rel="noopener noreferrer"' : ''}>${e(item.title)}</a> <span class="muted">· ${e(item.source)}</span></li>`;
+}
+
+function paperLinkCard(item) {
+  return `
+    <article class="feature-card stack">
+      <p class="chip">${item.official ? 'Official source' : 'Unofficial study link'}</p>
+      <h3>${e(item.title)}</h3>
+      <p class="muted">${e(item.year || item.level || '')} · ${e(item.source)}</p>
+      <a class="outline-button" href="${e(item.url)}" target="_blank" rel="noopener noreferrer">Open study link</a>
+    </article>`;
+}
+
 export function renderSkills(view) {
   const selected = skillById(params().get('skill'));
-  if (selected && selected.href.startsWith('#/skills')) {
+  if (selected) {
+    const course = courseForSkill(selected.id);
     view.innerHTML = `
       <a class="back-link" href="#/skills">← All modern skills</a>
       ${header(selected.title, selected.summary)}
       <article class="tool-card stack">
-        <p class="chip">${e(selected.group)}</p>
+        <p class="chip">${e(selected.group)}${course ? ` · ${e(course.hours)}` : ''}</p>
         <p>${e(selected.lesson)}</p>
+        ${course?.outcomes?.length ? `<h2>Course outcomes</h2><ul>${course.outcomes.map(item => `<li>${e(item)}</li>`).join('')}</ul>` : ''}
         ${selected.steps?.length ? `<h2>Do this now</h2><ol class="skill-steps">${selected.steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>` : ''}
-        <p class="muted">These notes are unofficial study aids for work, learning and life.</p>
+        ${course?.modules?.length ? `<h2>Course modules</h2>${course.modules.map(module => `<section class="course-module"><h3>${e(module.title)}</h3><p>${e(module.body)}</p></section>`).join('')}` : ''}
+        ${course?.links?.length ? `<section class="course-links"><h2>Free public course links</h2><ul>${course.links.map(courseLink).join('')}</ul></section>` : ''}
+        <p class="muted">These notes are unofficial study aids for work, learning and life. External courses belong to their publishers.</p>
       </article>`;
     return;
   }
   const groups = [...new Set(modernSkills.map(item => item.group))];
   view.innerHTML = `
-    ${header('Modern skills', 'Skills for work, learning and life. School study stays on Grade 12. These pages are unofficial.')}
+    ${header('Modern skills', 'Fuller courses for work, learning and life, with free public links. School study stays on Grade 12. These pages are unofficial.')}
     ${groups.map(group => `
       <section class="study-gap">
         <h2>${e(group)}</h2>
@@ -31,7 +52,7 @@ export function renderSkills(view) {
               <p class="chip">${e(item.group)}</p>
               <h3>${e(item.title)}</h3>
               <p>${e(item.summary)}</p>
-              <a class="primary-button" href="${e(item.href)}">Open ${e(item.title)}</a>
+              <a class="primary-button" href="${e(item.href)}">Open ${e(item.title)} course</a>
             </article>`).join('')}
         </div>
       </section>`).join('')}`;
@@ -42,7 +63,7 @@ export function renderPapers(view) {
   const paper = pastPapers.find(item => item.id === paperId);
   if (!paper) {
     view.innerHTML = `
-      ${header('Past papers', 'Unofficial Grade 12 practice papers for Mathematics, Mathematical Literacy, Physics / Science, English and Afrikaans FAL. These are MANCI AI study aids, not official NSC papers.')}
+      ${header('Past papers', 'Unofficial Grade 12 practice papers, plus free study links to official NSC papers and NCV papers. MANCI AI does not host copyrighted papers.')}
       <div class="card-grid">
         ${pastPapers.map(item => `
           <article class="feature-card stack">
@@ -51,7 +72,17 @@ export function renderPapers(view) {
             <p class="muted">${item.questions.length} questions · about ${item.minutes} minutes</p>
             <a class="primary-button" href="#/papers?paper=${e(item.id)}">Start practice paper</a>
           </article>`).join('')}
-      </div>`;
+      </div>
+      <section class="study-gap">
+        <h2>Grade 12 NSC study links</h2>
+        <p class="muted">These open the publisher’s page. Official DBE pages are labelled official. MANCI AI does not copy or host the papers.</p>
+        <div class="card-grid">${nscPaperLinks.map(paperLinkCard).join('')}</div>
+      </section>
+      <section class="study-gap">
+        <h2>NCV past paper study links</h2>
+        <p class="muted">Free public NCV and DHET links. College and index pages are labelled unofficial study links. Confirm each paper on the official DHET or NOLS page before an exam.</p>
+        <div class="card-grid">${ncvPaperLinks.map(paperLinkCard).join('')}</div>
+      </section>`;
     return;
   }
 

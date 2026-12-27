@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../scripts/serve.mjs';
 import { hashPassword, verifyPassword } from '../server/auth.mjs';
+import { clearPublicFeedCache } from '../server/public-feeds.mjs';
 
 function cookieFrom(response) {
   const header = response.headers.getSetCookie?.() || [];
@@ -171,4 +172,42 @@ test('server tutor rotates across all 4 models and skips cooling-down models on 
   });
   assert.equal(second.provider, 'llm7');
   assert.deepEqual(calls, ['default']);
+});
+
+test('public bulletin and market feeds work without sign-in', async () => {
+  clearPublicFeedCache();
+  const rss = `<?xml version="1.0"?><rss><channel><item><title>Public campus headline</title><link>https://www.bbc.com/news/world-africa-1</link><pubDate>Sun, 27 Dec 2026 08:00:00 GMT</pubDate></item></channel></rss>`;
+  const started = await startServer({
+    port: 0,
+    dbPath: ':memory:',
+    groqApiKey: '',
+    openaiApiKey: '',
+    publicFetch: async url => {
+      if (String(url).includes('rss') || String(url).includes('feed')) return new Response(rss, { status: 200 });
+      if (String(url).includes('HomePageRates')) {
+        return new Response(JSON.stringify([{ Name: 'Rand per US Dollar', Value: 17.7528, Date: '2026-12-24', SectionName: 'Exchange rates' }]), { status: 200 });
+      }
+      return new Response('missing', { status: 404 });
+    }
+  });
+  const base = `http://127.0.0.1:${started.port}`;
+  try {
+    const bulletins = await fetch(`${base}/api/bulletins`);
+    assert.equal(bulletins.status, 200);
+    const news = await bulletins.json();
+    assert.equal(news.live, true);
+    assert.equal(news.items[0].title, 'Public campus headline');
+    assert.equal(news.items[0].source, 'SABC News');
+
+    const markets = await fetch(`${base}/api/markets`);
+    assert.equal(markets.status, 200);
+    const figures = await markets.json();
+    assert.equal(figures.available, true);
+    assert.equal(figures.indicators[0].value, 17.7528);
+    assert.match(figures.source, /Reserve Bank/);
+  } finally {
+    clearPublicFeedCache();
+    await new Promise(resolve => started.server.close(resolve));
+    started.db.close();
+  }
 });

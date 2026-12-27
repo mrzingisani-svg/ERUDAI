@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.14.0';
+const CACHE = 'erudai-shell-v2.15.4';
 const SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const SHELL = [
   './css/study.css',
   './css/plans.css',
   './css/community.css',
+  './css/sky.css',
   './assets/branding/favicon.svg',
   './assets/branding/erudai-symbol.svg',
   './js/app.js',
@@ -25,6 +26,7 @@ const SHELL = [
   './js/components/header.js',
   './js/components/icons.js',
   './js/components/logo.js',
+  './js/components/starfield.js',
   './js/components/navigation.js',
   './js/components/notifications.js',
   './js/shared/dom.js',
@@ -76,8 +78,13 @@ const SHELL = [
   './js/features/rooms.js',
   './js/features/certificates.js',
   './js/data/skills.js',
+  './js/data/skill-courses.js',
   './js/data/papers.js',
+  './js/data/paper-links.js',
+  './js/data/sample-bulletins.js',
+  './js/services/public-feeds.js',
   './js/features/skills.js',
+  './js/features/bulletins.js',
   './js/features/social.js'
 ];
 

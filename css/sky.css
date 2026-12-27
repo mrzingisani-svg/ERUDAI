@@ -1,0 +1,150 @@
+#starfield {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+body {
+  background: transparent;
+}
+
+.app-shell,
+.auth-gate {
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar,
+.topbar,
+.mobile-nav,
+.auth-card {
+  background: var(--erud-cloud);
+}
+
+.workspace {
+  background: color-mix(in srgb, var(--erud-cloud) 58%, transparent);
+}
+
+.page-header,
+.overview-quote-bg,
+.lede {
+  background: color-mix(in srgb, var(--erud-cloud) 78%, transparent);
+  border-radius: 12px;
+}
+
+.page-header,
+.overview-quote-bg {
+  padding: 10px 12px;
+}
+
+.page-content,
+.page-header,
+.lede,
+#view {
+  color: var(--erud-text);
+}
+
+.bulletin-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.bulletin-list li {
+  padding: 14px 0;
+  border-top: 1px solid var(--erud-border);
+}
+
+.bulletin-list h2 {
+  margin: 6px 0;
+  font-size: 1.05rem;
+}
+
+.bulletin-list a,
+.paper-link-list a {
+  color: var(--erud-text);
+}
+
+.market-grid,
+.paper-link-list {
+  display: grid;
+  gap: 12px;
+}
+
+.market-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.market-grid .feature-card {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+}
+
+.market-grid .market-value {
+  margin-top: auto;
+}
+
+.market-value {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.paper-link-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.course-module {
+  padding: 12px 0;
+  border-top: 1px solid var(--erud-border);
+}
+
+.course-module h3,
+.course-links h2 {
+  margin: 0 0 6px;
+}
+
+.course-links ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+html[data-theme="dark"] body {
+  background: transparent;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .workspace {
+  background: color-mix(in srgb, #000000 28%, transparent);
+}
+
+html[data-theme="light"] .workspace,
+html:not([data-theme="dark"]) .workspace {
+  background: color-mix(in srgb, #ffffff 38%, transparent);
+}
+
+html[data-theme="dark"] .page-header,
+html[data-theme="dark"] .overview-quote-bg,
+html[data-theme="dark"] .lede {
+  background: color-mix(in srgb, #000000 72%, transparent);
+}
+
+@media (max-width: 900px) {
+  .market-grid,
+  .paper-link-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #starfield {
+    opacity: 1;
+  }
+}

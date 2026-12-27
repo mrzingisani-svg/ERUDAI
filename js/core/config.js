@@ -1,6 +1,6 @@
 export const APP_CONFIG = Object.freeze({
   name: 'MANCI AI',
-  version: '2.6.0',
+  version: '2.7.0',
   market: 'South Africa',
   locale: 'en-ZA',
   storage: Object.freeze({
@@ -13,6 +13,7 @@ export const APP_CONFIG = Object.freeze({
   routes: Object.freeze([
     'overview', 'welcome', 'study', 'create', 'review', 'knowledge', 'academy', 'tutor', 'practice', 'curriculum', 'assessments', 'papers',
     'skills', 'careers', 'simulations', 'experiments', 'opportunities', 'resources',
+    'bulletins', 'markets',
     'chat', 'comments', 'live', 'posting', 'private',
     'xp', 'progress', 'goals', 'plan', 'profile', 'offline', 'premium', 'plans', 'family', 'rooms', 'certificates'
   ])

@@ -35,6 +35,7 @@ import { quoteForDay } from '../data/study-quotes.js';
 import { renderSkills, renderPapers } from './skills.js';
 import { renderChat, renderComments, renderLive, renderPosting, renderPrivate } from './social.js';
 import { modernSkills } from '../data/skills.js';
+import { renderBulletins, renderMarkets, overviewFeedsMarkup, bindOverviewFeeds } from './bulletins.js';
 
 const NAV = [
   ['overview', 'Overview'],
@@ -45,6 +46,8 @@ const NAV = [
   ['assessments', 'Assessments'],
   ['tutor', 'Tutor AI'],
   ['skills', 'Modern skills'],
+  ['bulletins', 'News bulletins'],
+  ['markets', 'Market indicator'],
   ['knowledge', 'Knowledge'],
   ['academy', 'Academy'],
   ['careers', 'CV and careers'],
@@ -130,6 +133,8 @@ export function renderPage(route, view) {
     assessments: renderAssessments,
     papers: renderPapers,
     skills: renderSkills,
+    bulletins: renderBulletins,
+    markets: renderMarkets,
     chat: renderChat,
     comments: renderComments,
     live: renderLive,
@@ -203,12 +208,13 @@ function renderOverview(view, snapshot) {
       </div>
     </section>
     ${overviewStudyMarkup(progress)}
+    ${overviewFeedsMarkup()}
     <section class="dashboard-panel study-gap">
       <h2>Grade 12 school</h2>
       <p class="muted">Mathematics, Mathematical Literacy, Physics / Science, English, Afrikaans FAL and past papers. Checklists are aligned study help for CAPS ATPs. Alignment has not been independently verified.</p>
       <div class="study-shortcuts">
         <a class="study-shortcut" href="#/curriculum"><strong>Grade 12 checklists</strong><span>CAPS ATP aligned study help</span></a>
-        <a class="study-shortcut" href="#/papers"><strong>Past papers</strong><span>Unofficial practice papers</span></a>
+        <a class="study-shortcut" href="#/papers"><strong>Past papers</strong><span>Practice papers and free study links</span></a>
         <a class="study-shortcut" href="#/practice"><strong>Practice</strong><span>One question at a time</span></a>
       </div>
     </section>
@@ -258,6 +264,7 @@ function renderOverview(view, snapshot) {
       </article>
     </div>`;
   bindTimer();
+  return bindOverviewFeeds(view);
 }
 
 function formatTime(total) {

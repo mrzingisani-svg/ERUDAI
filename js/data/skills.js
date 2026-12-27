@@ -34,7 +34,7 @@ export const modernSkills = Object.freeze([
     title: 'AI',
     group: 'Work',
     summary: 'Use AI tools carefully, then check the answer against a trusted source.',
-    href: '#/academy?course=intro-ai',
+    href: '#/skills?skill=ai',
     lesson: 'AI tools can draft text, explain a topic or suggest a plan. They can also be wrong. Ask a clear question, read the answer, and check important claims in notes, a textbook or an official page. Do not paste passwords, ID numbers or other people’s private information into an AI chat.',
     steps: [
       'Write the question in one sentence, including the subject and grade if it is school work.',
@@ -109,7 +109,7 @@ export const modernSkills = Object.freeze([
     title: 'Maths',
     group: 'Learning',
     summary: 'Grade 12 Mathematics and Mathematical Literacy practice.',
-    href: '#/study',
+    href: '#/skills?skill=maths',
     lesson: 'School maths on MANCI AI is Grade 12 only: Mathematics and Mathematical Literacy. Use short lessons, practice questions and unofficial past-paper style checks. Curriculum labels are study aids and have not been independently verified.',
     steps: [
       'Open the Grade 12 checklist and tick the ATP term you are in now.',
@@ -124,7 +124,7 @@ export const modernSkills = Object.freeze([
     title: 'Science',
     group: 'Learning',
     summary: 'Grade 12 Physics / Science lessons, labs and practice.',
-    href: '#/curriculum',
+    href: '#/skills?skill=science',
     lesson: 'School science on MANCI AI is Grade 12 Physics / Science. Use the checklists, short lessons and labs. These materials are unofficial study aids, not official examination papers.',
     steps: [
       'Open the Physics / Science checklist and find this term’s ATP topics.',
@@ -139,7 +139,7 @@ export const modernSkills = Object.freeze([
     title: 'CV',
     group: 'Work',
     summary: 'Build a simple CV for study, work or freelance applications.',
-    href: '#/premium?feature=career',
+    href: '#/skills?skill=cv',
     lesson: 'A CV lists your name, contact method, education, skills and experience. Keep it honest and short. Do not add an ID number, home address or bank details unless an official form asks for them. Career preparation on MANCI AI stays on your account.',
     steps: [
       'Write your name and one contact method you actually check.',
@@ -154,7 +154,7 @@ export const modernSkills = Object.freeze([
     title: 'Opportunities',
     group: 'Work',
     summary: 'Study and work openings, with links to official pages.',
-    href: '#/opportunities',
+    href: '#/skills?skill=opportunities',
     lesson: 'Opportunities include bursaries, learnerships and other dated openings. Always confirm dates on the official site. MANCI AI never charges a fee to apply and never asks for an NSFAS password.',
     steps: [
       'Open the Opportunities page and pick one dated listing.',
@@ -169,7 +169,7 @@ export const modernSkills = Object.freeze([
     title: 'Knowledge',
     group: 'Learning',
     summary: 'Read a sourced encyclopedia essay and review flashcards.',
-    href: '#/knowledge',
+    href: '#/skills?skill=knowledge',
     lesson: 'The Knowledge page holds long encyclopedia essays with visible sources, plus flashcards. Wikipedia search needs a connection and Lite mode off. Use these essays to start a topic, then check class materials for assessed work.',
     steps: [
       'Open Knowledge and choose one essay that matches this week’s study.',
@@ -199,7 +199,7 @@ export const modernSkills = Object.freeze([
     title: 'Bursaries',
     group: 'Work',
     summary: 'Find bursary dates and official application links.',
-    href: '#/opportunities',
+    href: '#/skills?skill=bursaries',
     lesson: 'A bursary can help pay for study after Grade 12. Read who may apply, the closing date and the documents needed. Apply only on the official page. No genuine bursary should ask for your password or a payment to “release” funds.',
     steps: [
       'Open Opportunities and choose one bursary with a closing date.',
