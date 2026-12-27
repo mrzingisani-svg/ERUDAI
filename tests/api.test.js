@@ -22,6 +22,7 @@ test('account, progress and tutor proxy work on the local server', async () => {
     dbPath: ':memory:',
     groqApiKey: '',
     openaiApiKey: '',
+    xaiApiKey: '',
     tutorFetch: async () => new Response('Photosynthesis makes glucose from light.', { status: 200 })
   });
   const base = `http://127.0.0.1:${started.port}`;
@@ -99,6 +100,7 @@ test('live tutor falls back when the first free API is busy', async () => {
     dbPath: ':memory:',
     groqApiKey: '',
     openaiApiKey: '',
+    xaiApiKey: '',
     tutorFetch: async url => {
       if (String(url).includes('ovh.net') || String(url).includes('llm7.io')) {
         return new Response('busy', { status: 429 });
@@ -143,6 +145,7 @@ test('server tutor rotates across all 4 models and skips cooling-down models on 
     mode: 'explain',
     groqApiKey: '',
     openaiApiKey: '',
+    xaiApiKey: '',
     tracker,
     tutorFetch: async (url, init) => {
       const model = JSON.parse(init.body).model;
@@ -163,6 +166,7 @@ test('server tutor rotates across all 4 models and skips cooling-down models on 
     mode: 'explain',
     groqApiKey: '',
     openaiApiKey: '',
+    xaiApiKey: '',
     tracker,
     tutorFetch: async (url, init) => {
       const model = JSON.parse(init.body).model;
@@ -182,6 +186,7 @@ test('public bulletin and market feeds work without sign-in', async () => {
     dbPath: ':memory:',
     groqApiKey: '',
     openaiApiKey: '',
+    xaiApiKey: '',
     publicFetch: async url => {
       if (String(url).includes('rss') || String(url).includes('feed')) return new Response(rss, { status: 200 });
       if (String(url).includes('HomePageRates')) {

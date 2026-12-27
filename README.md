@@ -4,7 +4,7 @@
 
 The Node server stores learner accounts and study progress, and it proxies Tutor AI when Firebase AI Logic is unavailable. Lite mode still keeps saved lessons available when the connection is poor.
 
-- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. If `OPENAI_API_KEY` is set, Auto can use ChatGPT next. Both keys stay on the server. If a key is missing, the chat says so and Auto keeps Firebase Gemini and the free fallback models. Answers can show a lesson picture or diagram that the learner can tap to enlarge. Lite mode and offline study skip live requests. Local solvers still run first.
+- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. If `XAI_API_KEY` is set, Auto can use Grok next. If `OPENAI_API_KEY` is set, Auto can use ChatGPT after that. Those keys stay on the server. If a key is missing, the chat says so and Auto keeps Firebase Gemini and the free fallback models. Answers can show a lesson picture or diagram that the learner can tap to enlarge. Lite mode and offline study skip live requests. Local solvers still run first.
 - **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking — works both via `/api/tutor` (Node server) and directly in the browser (Firebase Hosting static mode), plus an optional local-only personal API key drawer (Gemini / Groq / OpenRouter).
 - **World-Class Design & Firebase Ready:** Modern obsidian/teal/indigo glassmorphism across light, dark, and eye-care themes, responsive mobile navigation, and ready-to-deploy `firebase.json` hosting config.
 
@@ -21,7 +21,7 @@ npx -y firebase-tools@latest deploy --only hosting
 node ./scripts/serve.mjs
 ```
 
-Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load. To enable Groq, set `GROQ_API_KEY` in the server environment before starting `scripts/serve.mjs`. To enable ChatGPT, set `OPENAI_API_KEY` the same way. Do not put either key in browser code.
+Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load. To enable Groq, set `GROQ_API_KEY` in the server environment before starting `scripts/serve.mjs`. To enable Grok, set `XAI_API_KEY` the same way. To enable ChatGPT, set `OPENAI_API_KEY` the same way. Do not put those keys in browser code.
 
 The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use another path, or `PORT` to change the port.
 
@@ -54,7 +54,7 @@ npm test
 
 ## Privacy
 
-The learner profile is stored by this MANCI AI server. It is not sent to a school or to NSFAS. A Tutor AI question, or notes for optional AI generation, may be sent to Groq from the server when `GROQ_API_KEY` is set, to ChatGPT from the server when `OPENAI_API_KEY` is set, or to Firebase AI Logic, or from the server to the free OVHcloud or Pollinations text service, only when Lite mode is off. The browser holds the public Firebase web config and no Gemini, Groq or OpenAI API key. Set `GROQ_API_KEY` or `OPENAI_API_KEY` in the server environment to enable those models. Do not type passwords, ID numbers or application secrets into Tutor AI. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md` and `docs/FIREBASE.md`.
+The learner profile is stored by this MANCI AI server. It is not sent to a school or to NSFAS. A Tutor AI question, or notes for optional AI generation, may be sent to Groq from the server when `GROQ_API_KEY` is set, to Grok from the server when `XAI_API_KEY` is set, to ChatGPT from the server when `OPENAI_API_KEY` is set, or to Firebase AI Logic, or from the server to the free OVHcloud or Pollinations text service, only when Lite mode is off. The browser holds the public Firebase web config and no Gemini, Groq, Grok or OpenAI API key. Set `GROQ_API_KEY`, `XAI_API_KEY` or `OPENAI_API_KEY` in the server environment to enable those models. Do not type passwords, ID numbers or application secrets into Tutor AI. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md` and `docs/FIREBASE.md`.
 
 Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licence.
 

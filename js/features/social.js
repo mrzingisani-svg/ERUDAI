@@ -44,31 +44,91 @@ function stamp() {
   return new Date().toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+function chatId() {
+  return `c${Date.now()}${Math.floor(Math.random() * 1000)}`;
+}
+
+function chatBubble(item) {
+  const reply = item.replyTo
+    ? `<button class="chat-reply-quote" type="button" data-jump="${e(item.replyTo.id)}"><strong>Reply</strong><span>${e(item.replyTo.text)}</span></button>`
+    : '';
+  return `<li class="chat-bubble" id="chat-${e(item.id || '')}" data-id="${e(item.id || '')}">
+    ${reply}
+    <p>${e(item.text)}</p>
+    <div class="chat-meta">
+      <time>${e(item.at || '')}</time>
+      <button class="ghost-button chat-reply" type="button" data-reply="${e(item.id || '')}">Reply</button>
+    </div>
+  </li>`;
+}
+
 export function renderChat(view) {
   const state = loadSocial();
+  const chat = state.chat.map(item => ({ ...item, id: item.id || chatId() }));
+  if (chat.some((item, index) => item.id !== state.chat[index]?.id)) {
+    saveSocial({ ...state, chat });
+  }
   view.innerHTML = `
-    ${header('Chat', 'A study chat on this device. Ask about Grade 12 work or modern skills. Do not share personal details.')}
+    ${header('Chat', 'A study chat on this device. Ask about Grade 12 work or modern skills. Do not share personal details. Private notes stay on the Private page.')}
     <div class="study-shortcuts study-gap">
       <a class="study-shortcut" href="#/tutor"><strong>Tutor AI chat</strong><span>Ask a study question</span></a>
       <a class="study-shortcut" href="#/rooms"><strong>Private room chat</strong><span>Study rooms stay private</span></a>
     </div>
-    <section class="dashboard-panel stack">
-      <h2>Study chat</h2>
-      <ul class="community-messages" id="chat-list">${state.chat.length ? state.chat.map(item => `<li><p>${e(item.text)}</p><p class="muted">${e(item.at)}</p></li>`).join('') : '<li class="muted">No messages yet.</li>'}</ul>
-      <form id="chat-form" class="stack">
-        <label>Message <input id="chat-input" maxlength="200" required autocomplete="off" placeholder="Study question or note"></label>
-        <button class="primary-button" type="submit">Send</button>
+    <section class="chat-shell">
+      <div class="chat-thread" id="chat-list">${chat.length ? `<ol class="chat-bubbles">${chat.map(chatBubble).join('')}</ol>` : '<p class="muted chat-empty">No messages yet. Send a study note to start.</p>'}</div>
+      <form id="chat-form" class="chat-composer">
+        <div class="chat-reply-bar" id="chat-reply-bar" hidden>
+          <div>
+            <strong>Replying</strong>
+            <p id="chat-reply-text"></p>
+          </div>
+          <button class="ghost-button" id="chat-reply-cancel" type="button">Cancel</button>
+        </div>
+        <div class="chat-send-box">
+          <label class="visually-hidden" for="chat-input">Message</label>
+          <textarea id="chat-input" rows="1" maxlength="200" required autocomplete="off" placeholder="Write a study message"></textarea>
+          <button class="primary-button" type="submit">Send</button>
+        </div>
         <p id="chat-status" role="status"></p>
       </form>
     </section>`;
+
+  let replyTo = null;
+  const input = view.querySelector('#chat-input');
+  const replyBar = view.querySelector('#chat-reply-bar');
+  const replyText = view.querySelector('#chat-reply-text');
+  const thread = view.querySelector('#chat-list');
+  thread?.scrollTo?.(0, thread.scrollHeight);
+
+  const setReply = item => {
+    replyTo = item;
+    if (!replyBar || !replyText) return;
+    replyBar.hidden = !item;
+    replyText.textContent = item ? item.text : '';
+    input?.focus();
+  };
+
+  view.querySelector('#chat-reply-cancel')?.addEventListener('click', () => setReply(null));
+  view.querySelectorAll('[data-reply]').forEach(button => {
+    button.addEventListener('click', () => {
+      const item = chat.find(entry => entry.id === button.dataset.reply);
+      if (item) setReply({ id: item.id, text: item.text });
+    });
+  });
+  view.querySelectorAll('[data-jump]').forEach(button => {
+    button.addEventListener('click', () => {
+      view.querySelector(`#chat-${CSS.escape(button.dataset.jump)}`)?.scrollIntoView({ block: 'center' });
+    });
+  });
+
   view.querySelector('#chat-form').addEventListener('submit', event => {
     event.preventDefault();
     const status = view.querySelector('#chat-status');
-    const text = cleanLearnerText(view.querySelector('#chat-input').value, 200);
+    const text = cleanLearnerText(input.value, 200);
     if (!text) return;
     if (rejectPersonal(text, status)) return;
     const next = loadSocial();
-    next.chat = [...next.chat, { text, at: stamp() }].slice(-40);
+    next.chat = [...next.chat, { id: chatId(), text, at: stamp(), replyTo }].slice(-40);
     saveSocial(next);
     renderChat(view);
   });

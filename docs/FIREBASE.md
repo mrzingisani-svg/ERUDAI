@@ -52,11 +52,12 @@ A live assessment still needs a real reCAPTCHA token and a Google API key stored
 
 1. Local solvers, dictionary and saved knowledge.
 2. Groq through `/api/tutor` when Auto is selected and `GROQ_API_KEY` is set on the server.
-3. ChatGPT through `/api/tutor` when Auto is selected and `OPENAI_API_KEY` is set on the server.
-4. Firebase AI Logic with Gemini, using streaming when the SDK can stream.
-5. Existing `/api/tutor` server proxy, or the browser free-model router on static hosting.
-6. Local guided prompts and saved notes.
+3. Grok through `/api/tutor` when Auto is selected and `XAI_API_KEY` is set on the server.
+4. ChatGPT through `/api/tutor` when Auto is selected and `OPENAI_API_KEY` is set on the server.
+5. Firebase AI Logic with Gemini, using streaming when the SDK can stream.
+6. Existing `/api/tutor` server proxy, or the browser free-model router on static hosting.
+7. Local guided prompts and saved notes.
 
-If `GROQ_API_KEY` is missing, Auto skips Groq. If `OPENAI_API_KEY` is missing, Auto skips ChatGPT and keeps the remaining fallbacks. Choosing Groq or ChatGPT without that server key shows that the key is not set.
+If `GROQ_API_KEY` is missing, Auto skips Groq. If `XAI_API_KEY` is missing, Auto skips Grok. If `OPENAI_API_KEY` is missing, Auto skips ChatGPT and keeps the remaining fallbacks. Choosing Groq, Grok or ChatGPT without that server key shows that the key is not set.
 
 Certificates and curriculum labels remain MANCI AI study aids. They are not official school, exam or industry verification.

@@ -82,6 +82,6 @@ export function visualForAnswer({ question, answer, source, thumbnail, title } =
   if (source === 'wikipedia') {
     return wikipediaVisual({ title, thumbnail }) || findTutorVisual(question, answer);
   }
-  if (['groq-unavailable', 'chatgpt-unavailable', 'error'].includes(source)) return null;
+  if (['groq-unavailable', 'chatgpt-unavailable', 'grok-unavailable', 'error'].includes(source)) return null;
   return findTutorVisual(question, answer);
 }

@@ -44,6 +44,7 @@ test('choosing Groq without a server key fails clearly and Auto still uses the f
       question: 'Explain photosynthesis',
       groqApiKey: '',
       openaiApiKey: '',
+      xaiApiKey: '',
       preferredModel: 'groq',
       tutorFetch: async () => new Response('should not be called', { status: 500 })
     }),
@@ -54,6 +55,7 @@ test('choosing Groq without a server key fails clearly and Auto still uses the f
     question: 'Explain photosynthesis',
     groqApiKey: '',
     openaiApiKey: '',
+    xaiApiKey: '',
     preferredModel: 'auto',
     tutorFetch: async () => new Response(JSON.stringify({
       choices: [{ message: { content: 'Plants make glucose from light.' } }]
@@ -72,6 +74,7 @@ test('configured Groq is tried first for Auto and stays on the server', async ()
     preferredModel: 'auto',
     groqApiKey: 'test-groq-key',
     openaiApiKey: '',
+    xaiApiKey: '',
     tutorFetch: async (url, init) => {
       calls.push({ url: String(url), auth: init.headers.Authorization || '', model: JSON.parse(init.body).model });
       if (String(url).includes('api.groq.com')) {

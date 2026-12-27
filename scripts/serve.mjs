@@ -55,12 +55,13 @@ function fileMetadata(file) {
   return entry;
 }
 
-export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey, openaiApiKey, publicFetch } = {}) {
+export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey, openaiApiKey, xaiApiKey, publicFetch } = {}) {
   const db = openDatabase(dbPath);
   const handleApi = createApi(db, {
     ...(tutorFetch ? { tutorFetch } : {}),
     ...(groqApiKey !== undefined ? { groqApiKey } : {}),
     ...(openaiApiKey !== undefined ? { openaiApiKey } : {}),
+    ...(xaiApiKey !== undefined ? { xaiApiKey } : {}),
     ...(publicFetch ? { publicFetch } : {})
   });
   const server = createServer(async (request, response) => {

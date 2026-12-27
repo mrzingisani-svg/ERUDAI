@@ -10,7 +10,7 @@ import {
   loadTutorCatalog,
   getTutorCatalog
 } from '../services/ai-service.js';
-import { BYO_PROVIDERS, chatgptMissingMessage, groqMissingMessage, isChatGptModelId, isGroqModelId } from '../services/ai-models.js';
+import { BYO_PROVIDERS, chatgptMissingMessage, grokMissingMessage, groqMissingMessage, isChatGptModelId, isGrokModelId, isGroqModelId } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { visualForAnswer } from '../services/tutor-visuals.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
@@ -57,6 +57,9 @@ function keyedUnavailable(error) {
   if (isGroqModelId(getPreferredAiModel()) && /Groq cannot answer/.test(message)) {
     return { answer: message, label: 'Tutor AI · Groq unavailable' };
   }
+  if (isGrokModelId(getPreferredAiModel()) && /Grok cannot answer/.test(message)) {
+    return { answer: message, label: 'Tutor AI · Grok unavailable' };
+  }
   if (isChatGptModelId(getPreferredAiModel()) && /ChatGPT cannot answer/.test(message)) {
     return { answer: message, label: 'Tutor AI · ChatGPT unavailable' };
   }
@@ -73,6 +76,7 @@ function prettyLabel(title, source) {
     local: 'On this device',
     'groq-unavailable': 'Groq unavailable',
     'chatgpt-unavailable': 'ChatGPT unavailable',
+    'grok-unavailable': 'Grok unavailable',
     safeEval: 'Calculator',
     converter: 'Unit converter',
     stats: 'Statistics',
@@ -81,7 +85,7 @@ function prettyLabel(title, source) {
     wikipedia: 'Wikipedia'
   };
   const sourceLabel = labels[source] || source;
-  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable', 'chatgpt-unavailable'].includes(source)) {
+  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable', 'chatgpt-unavailable', 'grok-unavailable'].includes(source)) {
     return title;
   }
   return `${title} · ${sourceLabel}`;
@@ -203,11 +207,14 @@ export function renderGuidedTutor(view) {
     const groqNote = catalog.groqConfigured
       ? 'Auto uses Groq first when it is configured.'
       : (catalog.groqMessage || groqMissingMessage());
+    const grokNote = catalog.grokConfigured
+      ? (catalog.groqConfigured ? ' Grok is next if Groq is busy.' : ' Auto uses Grok first when Groq is not configured.')
+      : ` ${catalog.grokMessage || grokMissingMessage()}`;
     const chatgptNote = catalog.chatgptConfigured
-      ? (catalog.groqConfigured ? ' ChatGPT is next if Groq is busy.' : ' Auto uses ChatGPT first when Groq is not configured.')
+      ? ((catalog.groqConfigured || catalog.grokConfigured) ? ' ChatGPT is next if the earlier models are busy.' : ' Auto uses ChatGPT first when Groq and Grok are not configured.')
       : ` ${catalog.chatgptMessage || chatgptMissingMessage()}`;
     const liteNote = canUseNetwork() ? '' : ' Lite mode or offline study keeps answers on this device.';
-    modelStatus.textContent = `${groqNote}${chatgptNote}${liteNote} Do not type ID numbers or passwords.`;
+    modelStatus.textContent = `${groqNote}${grokNote}${chatgptNote}${liteNote} Do not type ID numbers or passwords.`;
   };
 
   const describe = () => {
