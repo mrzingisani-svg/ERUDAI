@@ -21,7 +21,7 @@ npx -y firebase-tools@latest deploy --only hosting
 node ./scripts/serve.mjs
 ```
 
-Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load. To enable Groq, set `GROQ_API_KEY` in the server environment before starting `scripts/serve.mjs`. To enable Grok, set `XAI_API_KEY` the same way. To enable ChatGPT, set `OPENAI_API_KEY` the same way. Do not put those keys in browser code.
+Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load. To enable Groq, set `GROQ_API_KEY` in the server environment before starting `scripts/serve.mjs`. To enable Grok, set `XAI_API_KEY` the same way. To enable ChatGPT, set `OPENAI_API_KEY` the same way. To enable Gemini Flash, set `GEMINI_API_KEY` the same way. If `REDIS_URL` is set, chat fan-out and short-lived market cache use Redis. If Redis is not configured, the app still runs on the single-server SQLite path. Do not put those keys in browser code.
 
 The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use another path, or `PORT` to change the port.
 
@@ -35,7 +35,8 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 - Tutor AI: local solvers first, then Firebase AI Logic, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
 - Grade 12 CAPS ATP aligned study-help checklists for Mathematics, Mathematical Literacy, Physics / Science, English and Afrikaans FAL. Alignment has not been independently verified.
 - Unofficial Grade 12 past-paper practice
-- Modern skills, plus Chat, Comments, Live, Posting and Private
+- Modern skills, plus live Chat with channels, Comments, Live, Posting and Private
+- Market indicator with published prices, a 15-minute candlestick chart, and RSI(14) / MACD(12,26,9) from real candles
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
 - Opportunities with NSFAS, Funza Lushaka, DSAC heritage bursary and DHET scholarship dates, each linked to an official source
 - Free official and open learning sites, plus an offline shelf
@@ -54,7 +55,7 @@ npm test
 
 ## Privacy
 
-The learner profile is stored by this MANCI AI server. It is not sent to a school or to NSFAS. A Tutor AI question, or notes for optional AI generation, may be sent to Groq from the server when `GROQ_API_KEY` is set, to Grok from the server when `XAI_API_KEY` is set, to ChatGPT from the server when `OPENAI_API_KEY` is set, or to Firebase AI Logic, or from the server to the free OVHcloud or Pollinations text service, only when Lite mode is off. The browser holds the public Firebase web config and no Gemini, Groq, Grok or OpenAI API key. Set `GROQ_API_KEY`, `XAI_API_KEY` or `OPENAI_API_KEY` in the server environment to enable those models. Do not type passwords, ID numbers or application secrets into Tutor AI. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md` and `docs/FIREBASE.md`.
+The learner profile is stored by this MANCI AI server. It is not sent to a school or to NSFAS. A Tutor AI question, or notes for optional AI generation, may be sent to Groq from the server when `GROQ_API_KEY` is set, to Grok from the server when `XAI_API_KEY` is set, to ChatGPT from the server when `OPENAI_API_KEY` is set, or to Firebase AI Logic, or from the server to the free OVHcloud or Pollinations text service, only when Lite mode is off. The browser holds the public Firebase web config and no Gemini, Groq, Grok or OpenAI API key. Set `GROQ_API_KEY`, `XAI_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY` in the server environment to enable those models. Do not type passwords, ID numbers or application secrets into Tutor AI. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md` and `docs/FIREBASE.md`.
 
 Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licence.
 

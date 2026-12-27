@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.15.9';
+const CACHE = 'erudai-shell-v2.16.0';
 const SHELL = [
   './',
   './index.html',

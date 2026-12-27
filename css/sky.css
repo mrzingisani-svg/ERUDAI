@@ -228,6 +228,26 @@ body {
   letter-spacing: -0.03em;
 }
 
+.candle-chart {
+  width: 100%;
+  max-width: 100%;
+  min-height: 220px;
+  height: auto;
+  border: 1px solid var(--erud-border);
+  border-radius: 12px;
+  background: var(--erud-cloud);
+}
+
+.candle-toolbar,
+.indicator-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: end;
+}
+
+.indicator-grid p { margin: 0; }
+
 .paper-link-list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

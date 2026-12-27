@@ -1,8 +1,11 @@
 import { request as httpsRequest } from 'node:https';
+import { scoreHeadlineSentiment } from './gemini.mjs';
+import { marketRedisKeys, newsRedisKeys } from './redis.mjs';
 
 const CACHE_MS = 10 * 60 * 1000;
 const FETCH_MS = 8_000;
 const cache = new Map();
+const lastGood = new Map();
 
 const SARB_URL = 'https://custom.resbank.co.za/SarbWebApi/WebIndicators/HomePageRates';
 const FRANKFURTER_URL = 'https://api.frankfurter.app/latest?from=USD&to=ZAR,EUR,GBP';
@@ -272,6 +275,7 @@ function cached(key) {
 
 function store(key, value) {
   cache.set(key, { at: Date.now(), value });
+  lastGood.set(key, value);
   return value;
 }
 
@@ -286,9 +290,20 @@ function interleave(groups) {
   return items;
 }
 
-export async function loadBulletins(fetchImpl = fetch) {
+export async function loadBulletins(fetchImpl = fetch, { redis = null, geminiApiKey, geminiFetch = fetch } = {}) {
   const hit = cached('bulletins');
   if (hit) return hit;
+  if (redis?.configured) {
+    const raw = await redis.read(['GET', newsRedisKeys().headlines]);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed?.live && Array.isArray(parsed.items) && parsed.items.length) return store('bulletins', parsed);
+      } catch {
+        // Fetch live headlines if the cache entry is unusable.
+      }
+    }
+  }
   const results = await Promise.all(NEWS_FEEDS.map(async feed => {
     try {
       const xml = await fetchFeed(feed, fetchImpl);
@@ -318,14 +333,25 @@ export async function loadBulletins(fetchImpl = fetch) {
     items.push(item);
     if (items.length >= 36) break;
   }
-  return store('bulletins', {
+  const sentiments = await scoreHeadlineSentiment(items.map(item => item.title), { geminiApiKey, geminiFetch });
+  if (sentiments) {
+    for (const row of sentiments) {
+      const item = items[row.index - 1];
+      if (item) item.sentiment = row.sentiment;
+    }
+  }
+  const payload = {
     live: true,
     sample: false,
     fetchedAt: new Date().toISOString(),
-    notice: 'Live headlines from public RSS feeds. Images appear only when the source feed supplies them. Open the publisher to read the full report.',
+    notice: sentiments
+      ? 'Live headlines from public RSS feeds. Images appear only when the source feed supplies them. Optional Gemini sentiment is a study label, not a news report. Open the publisher to read the full report.'
+      : 'Live headlines from public RSS feeds. Images appear only when the source feed supplies them. Open the publisher to read the full report.',
     sources: ready.map(entry => ({ name: entry.feed.name, url: entry.feed.home })),
     items
-  });
+  };
+  if (redis?.configured) await redis.command(['SET', newsRedisKeys().headlines, JSON.stringify(payload), 'EX', '300']);
+  return store('bulletins', payload);
 }
 
 async function loadSouthAfrica(fetchImpl) {
@@ -388,9 +414,20 @@ async function loadCrypto(fetchImpl) {
   }
 }
 
-export async function loadMarkets(fetchImpl = fetch) {
+export async function loadMarkets(fetchImpl = fetch, { redis = null } = {}) {
   const hit = cached('markets');
   if (hit) return hit;
+  if (redis?.configured) {
+    const raw = await redis.read(['GET', marketRedisKeys().prices]);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed?.available && Array.isArray(parsed.indicators) && parsed.indicators.length) return store('markets', parsed);
+      } catch {
+        // Fetch live figures if the cache entry is unusable.
+      }
+    }
+  }
   const [southAfrica, popular, crypto] = await Promise.all([
     loadSouthAfrica(fetchImpl),
     loadPopular(fetchImpl),
@@ -410,7 +447,19 @@ export async function loadMarkets(fetchImpl = fetch) {
     sources,
     indicators
   };
-  return available ? store('markets', payload) : payload;
+  if (available) {
+    if (redis?.configured) await redis.command(['SET', marketRedisKeys().prices, JSON.stringify(payload), 'EX', '60']);
+    return store('markets', payload);
+  }
+  const previous = lastGood.get('markets');
+  if (previous?.available) {
+    return {
+      ...previous,
+      stale: true,
+      notice: 'Live fetch failed. Showing the last published figures. MANCI AI does not invent prices.'
+    };
+  }
+  return payload;
 }
 
 export function clearPublicFeedCache() {

@@ -6,6 +6,8 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openDatabase } from '../server/db.mjs';
 import { createApi } from '../server/api.mjs';
+import { createRedisClient } from '../server/redis.mjs';
+import { createChatHub } from '../server/chat.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const types = {
@@ -55,14 +57,29 @@ function fileMetadata(file) {
   return entry;
 }
 
-export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey, openaiApiKey, xaiApiKey, publicFetch } = {}) {
+export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey, publicFetch, redisUrl, redisReplicaUrl } = {}) {
   const db = openDatabase(dbPath);
+  const redis = createRedisClient({
+    url: redisUrl !== undefined ? redisUrl : process.env.REDIS_URL,
+    replicaUrl: redisReplicaUrl !== undefined ? redisReplicaUrl : process.env.REDIS_REPLICA_URL
+  });
+  const chatHub = createChatHub(db, {
+    redis,
+    geminiApiKey: geminiApiKey !== undefined ? geminiApiKey : process.env.GEMINI_API_KEY,
+    groqApiKey: groqApiKey !== undefined ? groqApiKey : process.env.GROQ_API_KEY,
+    openaiApiKey: openaiApiKey !== undefined ? openaiApiKey : process.env.OPENAI_API_KEY,
+    xaiApiKey: xaiApiKey !== undefined ? xaiApiKey : process.env.XAI_API_KEY,
+    ...(tutorFetch ? { tutorFetch } : {})
+  });
   const handleApi = createApi(db, {
     ...(tutorFetch ? { tutorFetch } : {}),
     ...(groqApiKey !== undefined ? { groqApiKey } : {}),
     ...(openaiApiKey !== undefined ? { openaiApiKey } : {}),
     ...(xaiApiKey !== undefined ? { xaiApiKey } : {}),
-    ...(publicFetch ? { publicFetch } : {})
+    ...(geminiApiKey !== undefined ? { geminiApiKey } : {}),
+    ...(publicFetch ? { publicFetch } : {}),
+    redis,
+    chatHub
   });
   const server = createServer(async (request, response) => {
     if (request.url?.startsWith('/api/')) {
@@ -112,10 +129,24 @@ export function startServer({ port = Number(process.env.PORT || 4173), dbPath, t
     }
     createReadStream(file).pipe(response);
   });
+  server.on('upgrade', (request, socket, head) => {
+    chatHub.handleUpgrade(request, socket, head);
+  });
   return new Promise(resolveServer => {
-    server.listen(port, () => {
+    server.listen(port, async () => {
+      await chatHub.startRedisFanout();
       const address = server.address();
-      resolveServer({ server, db, port: address.port });
+      resolveServer({
+        server,
+        db,
+        port: address.port,
+        close: async () => {
+          chatHub.close();
+          redis.close();
+          await new Promise(resolveClose => server.close(resolveClose));
+          db.close();
+        }
+      });
     });
   });
 }

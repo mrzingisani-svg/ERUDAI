@@ -4,6 +4,7 @@ import { readJson, writeJson } from '../core/storage.js';
 import { getLearner } from '../services/learner.js';
 import { cleanLearnerText, containsPersonalData } from '../shared/validation.js';
 import { notify } from '../components/notifications.js';
+import { api } from '../services/api.js';
 
 const KEY = 'erudaiSocial';
 
@@ -40,65 +41,104 @@ function rejectPersonal(text, status) {
   return true;
 }
 
-function stamp() {
-  return new Date().toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
-function chatId() {
-  return `c${Date.now()}${Math.floor(Math.random() * 1000)}`;
+function stamp(value) {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 function chatBubble(item) {
   const reply = item.replyTo
-    ? `<button class="chat-reply-quote" type="button" data-jump="${e(item.replyTo.id)}"><strong>Reply</strong><span>${e(item.replyTo.text)}</span></button>`
+    ? `<button class="chat-reply-quote" type="button" data-jump="${e(item.replyTo.id)}"><strong>${e(item.replyTo.name || 'Reply')}</strong><span>${e(item.replyTo.text)}</span></button>`
     : '';
-  return `<li class="chat-bubble" id="chat-${e(item.id || '')}" data-id="${e(item.id || '')}">
+  const mine = item.self ? ' mine' : '';
+  const ai = item.kind === 'ai' ? ' ai' : '';
+  return `<li class="chat-bubble${mine}${ai}" id="chat-${e(item.id || '')}" data-id="${e(item.id || '')}">
+    <p class="chat-author">${e(item.name || 'Learner')}</p>
     ${reply}
     <p>${e(item.text)}</p>
     <div class="chat-meta">
-      <time>${e(item.at || '')}</time>
+      <time datetime="${e(item.createdAt || '')}">${e(stamp(item.createdAt || item.at))}</time>
       <button class="ghost-button chat-reply" type="button" data-reply="${e(item.id || '')}">Reply</button>
     </div>
   </li>`;
 }
 
+function channelButtons(channels, active) {
+  return (channels || []).map(channel => `
+    <button class="chat-channel${channel.id === active ? ' active' : ''}" type="button" data-channel="${e(channel.id)}">
+      <strong>${e(channel.name)}</strong>
+      <span>${e(channel.topic || '')}</span>
+      ${channel.unread ? `<em class="chat-unread">${e(String(channel.unread))}</em>` : ''}
+    </button>`).join('');
+}
+
 export function renderChat(view) {
-  const state = loadSocial();
-  const chat = state.chat.map(item => ({ ...item, id: item.id || chatId() }));
-  if (chat.some((item, index) => item.id !== state.chat[index]?.id)) {
-    saveSocial({ ...state, chat });
-  }
+  const learner = getLearner();
   view.innerHTML = `
-    ${header('Chat', 'A study chat on this device. Ask about Grade 12 work or modern skills. Do not share personal details. Private notes stay on the Private page.')}
+    ${header('Chat', 'Live study chat for signed-in learners. Switch channels, reply with a quote, and use /ai for a study answer. Do not share personal details. Private notes stay on the Private page.')}
     <div class="study-shortcuts study-gap">
       <a class="study-shortcut" href="#/tutor"><strong>Tutor AI chat</strong><span>Ask a study question</span></a>
       <a class="study-shortcut" href="#/rooms"><strong>Private room chat</strong><span>Study rooms stay private</span></a>
     </div>
-    <section class="chat-shell">
-      <div class="chat-thread" id="chat-list">${chat.length ? `<ol class="chat-bubbles">${chat.map(chatBubble).join('')}</ol>` : '<p class="muted chat-empty">No messages yet. Send a study note to start.</p>'}</div>
-      <form id="chat-form" class="chat-composer">
-        <div class="chat-reply-bar" id="chat-reply-bar" hidden>
-          <div>
-            <strong>Replying</strong>
-            <p id="chat-reply-text"></p>
+    <div class="chat-layout">
+      <aside class="chat-channels" id="chat-channels" aria-label="Chat channels"></aside>
+      <section class="chat-shell">
+        <div class="chat-live-bar">
+          <p id="chat-channel-title">Study hall</p>
+          <p class="muted" id="chat-connection">Connecting…</p>
+        </div>
+        <div class="chat-thread" id="chat-list"><p class="muted chat-empty">Loading messages…</p></div>
+        <form id="chat-form" class="chat-composer">
+          <div class="chat-reply-bar" id="chat-reply-bar" hidden>
+            <div>
+              <strong>Replying</strong>
+              <p id="chat-reply-text"></p>
+            </div>
+            <button class="ghost-button" id="chat-reply-cancel" type="button">Cancel</button>
           </div>
-          <button class="ghost-button" id="chat-reply-cancel" type="button">Cancel</button>
-        </div>
-        <div class="chat-send-box">
-          <label class="visually-hidden" for="chat-input">Message</label>
-          <textarea id="chat-input" rows="1" maxlength="200" required autocomplete="off" placeholder="Write a study message"></textarea>
-          <button class="primary-button" type="submit">Send</button>
-        </div>
-        <p id="chat-status" role="status"></p>
-      </form>
-    </section>`;
+          <div class="chat-send-box">
+            <label class="visually-hidden" for="chat-input">Message</label>
+            <textarea id="chat-input" rows="1" maxlength="280" required autocomplete="off" placeholder="Write a study message or /ai question"></textarea>
+            <button class="primary-button" type="submit">Send</button>
+          </div>
+          <p id="chat-status" role="status"></p>
+        </form>
+      </section>
+    </div>`;
 
+  let channel = 'general';
+  let messages = [];
+  let channels = [];
   let replyTo = null;
+  let socket = null;
+  let pollTimer = 0;
+  let reconnectTimer = 0;
+  let closed = false;
+  let retryMs = 1000;
   const input = view.querySelector('#chat-input');
   const replyBar = view.querySelector('#chat-reply-bar');
   const replyText = view.querySelector('#chat-reply-text');
   const thread = view.querySelector('#chat-list');
-  thread?.scrollTo?.(0, thread.scrollHeight);
+  const status = view.querySelector('#chat-status');
+  const connection = view.querySelector('#chat-connection');
+
+  const paintChannels = () => {
+    const box = view.querySelector('#chat-channels');
+    if (box) box.innerHTML = channelButtons(channels, channel);
+    const current = channels.find(item => item.id === channel);
+    const title = view.querySelector('#chat-channel-title');
+    if (title) title.textContent = current?.name || 'Study hall';
+  };
+
+  const paintMessages = () => {
+    if (!thread) return;
+    thread.innerHTML = messages.length
+      ? `<ol class="chat-bubbles">${messages.map(chatBubble).join('')}</ol>`
+      : '<p class="muted chat-empty">No messages yet. Send a study note to start.</p>';
+    thread.scrollTo?.(0, thread.scrollHeight);
+    bindMessageActions();
+  };
 
   const setReply = item => {
     replyTo = item;
@@ -108,30 +148,137 @@ export function renderChat(view) {
     input?.focus();
   };
 
-  view.querySelector('#chat-reply-cancel')?.addEventListener('click', () => setReply(null));
-  view.querySelectorAll('[data-reply]').forEach(button => {
-    button.addEventListener('click', () => {
-      const item = chat.find(entry => entry.id === button.dataset.reply);
-      if (item) setReply({ id: item.id, text: item.text });
+  const bindMessageActions = () => {
+    view.querySelectorAll('[data-reply]').forEach(button => {
+      button.addEventListener('click', () => {
+        const item = messages.find(entry => String(entry.id) === String(button.dataset.reply));
+        if (item) setReply({ id: item.id, text: item.text, name: item.name });
+      });
     });
-  });
-  view.querySelectorAll('[data-jump]').forEach(button => {
-    button.addEventListener('click', () => {
-      view.querySelector(`#chat-${CSS.escape(button.dataset.jump)}`)?.scrollIntoView({ block: 'center' });
+    view.querySelectorAll('[data-jump]').forEach(button => {
+      button.addEventListener('click', () => {
+        view.querySelector(`#chat-${CSS.escape(button.dataset.jump)}`)?.scrollIntoView({ block: 'center' });
+      });
     });
+  };
+
+  const mergeMessages = incoming => {
+    const seen = new Set(messages.map(item => String(item.id)));
+    for (const item of incoming || []) {
+      if (!seen.has(String(item.id))) {
+        messages.push({ ...item, self: item.kind !== 'ai' && (item.self || item.name === (learner?.name || '').split(' ')[0]) });
+        seen.add(String(item.id));
+      }
+    }
+    messages.sort((a, b) => Number(a.id) - Number(b.id));
+    paintMessages();
+  };
+
+  const loadChannel = async () => {
+    const data = await api(`/api/chat/${channel}`);
+    messages = Array.isArray(data.messages) ? data.messages : [];
+    channels = Array.isArray(data.channels) ? data.channels : channels;
+    paintChannels();
+    paintMessages();
+  };
+
+  const connect = () => {
+    if (closed) return;
+    const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+    try {
+      socket = new WebSocket(`${protocol}://${location.host}/api/chat/ws`);
+    } catch {
+      socket = null;
+    }
+    if (!socket) {
+      connection.textContent = 'Live socket unavailable. Refreshing messages.';
+      return;
+    }
+    socket.addEventListener('open', () => {
+      retryMs = 1000;
+      connection.textContent = 'Live';
+      socket.send(JSON.stringify({ type: 'join', channel }));
+    });
+    socket.addEventListener('message', event => {
+      let payload;
+      try { payload = JSON.parse(event.data); } catch { return; }
+      if (payload.channels) {
+        channels = payload.channels;
+        paintChannels();
+      }
+      if (payload.type === 'history' && payload.channel === channel) {
+        messages = Array.isArray(payload.messages) ? payload.messages : [];
+        paintMessages();
+      }
+      if (payload.type === 'message' && payload.message?.channel === channel) {
+        mergeMessages([payload.message]);
+      }
+      if (payload.type === 'error') status.textContent = payload.error || 'Chat could not send that message.';
+    });
+    socket.addEventListener('close', () => {
+      if (closed) return;
+      connection.textContent = 'Reconnecting…';
+      reconnectTimer = window.setTimeout(connect, retryMs);
+      retryMs = Math.min(retryMs * 2, 15_000);
+    });
+  };
+
+  view.querySelector('#chat-channels')?.addEventListener('click', async event => {
+    const button = event.target.closest('[data-channel]');
+    if (!button) return;
+    channel = button.dataset.channel;
+    messages = [];
+    setReply(null);
+    paintChannels();
+    try {
+      await loadChannel();
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'join', channel }));
+    } catch (error) {
+      status.textContent = error.message;
+    }
   });
 
-  view.querySelector('#chat-form').addEventListener('submit', event => {
+  view.querySelector('#chat-reply-cancel')?.addEventListener('click', () => setReply(null));
+
+  view.querySelector('#chat-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const status = view.querySelector('#chat-status');
-    const text = cleanLearnerText(input.value, 200);
+    const text = cleanLearnerText(input.value, 280);
     if (!text) return;
     if (rejectPersonal(text, status)) return;
-    const next = loadSocial();
-    next.chat = [...next.chat, { id: chatId(), text, at: stamp(), replyTo }].slice(-40);
-    saveSocial(next);
-    renderChat(view);
+    status.textContent = '';
+    try {
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: 'send', channel, text, replyTo: replyTo?.id || null }));
+      } else {
+        const data = await api(`/api/chat/${channel}`, { method: 'POST', body: { text, replyTo: replyTo?.id || null } });
+        messages = Array.isArray(data.messages) ? data.messages : messages;
+        channels = Array.isArray(data.channels) ? data.channels : channels;
+        paintChannels();
+        paintMessages();
+      }
+      input.value = '';
+      setReply(null);
+    } catch (error) {
+      status.textContent = error.message;
+    }
   });
+
+  loadChannel().catch(error => {
+    status.textContent = error.message;
+    thread.innerHTML = '<p class="muted chat-empty">Chat could not load. Sign in and try again.</p>';
+  });
+  connect();
+  pollTimer = window.setInterval(() => {
+    if (closed || socket?.readyState === WebSocket.OPEN) return;
+    loadChannel().catch(() => {});
+  }, 4000);
+
+  return () => {
+    closed = true;
+    window.clearInterval(pollTimer);
+    window.clearTimeout(reconnectTimer);
+    socket?.close();
+  };
 }
 
 export function renderPosting(view) {
@@ -148,7 +295,7 @@ export function renderPosting(view) {
       <div id="post-list">${state.posts.length ? state.posts.map(post => `
         <article class="feature-card stack">
           <p>${e(post.text)}</p>
-          <p class="muted">${e(post.at)}</p>
+          <p class="muted">${e(stamp(post.at) || post.at)}</p>
           <a class="outline-button" href="#/comments?post=${e(post.id)}">Open comments</a>
         </article>`).join('') : '<p class="muted">No posts yet.</p>'}</div>
     </section>`;

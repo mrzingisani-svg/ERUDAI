@@ -10,7 +10,7 @@ import {
   loadTutorCatalog,
   getTutorCatalog
 } from '../services/ai-service.js';
-import { BYO_PROVIDERS, chatgptMissingMessage, grokMissingMessage, groqMissingMessage, isChatGptModelId, isGrokModelId, isGroqModelId } from '../services/ai-models.js';
+import { BYO_PROVIDERS, chatgptMissingMessage, geminiMissingMessage, grokMissingMessage, groqMissingMessage, isChatGptModelId, isGeminiModelId, isGrokModelId, isGroqModelId } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { visualForAnswer } from '../services/tutor-visuals.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
@@ -62,6 +62,9 @@ function keyedUnavailable(error) {
   }
   if (isChatGptModelId(getPreferredAiModel()) && /ChatGPT cannot answer/.test(message)) {
     return { answer: message, label: 'Tutor AI · ChatGPT unavailable' };
+  }
+  if (isGeminiModelId(getPreferredAiModel()) && /Gemini cannot answer/.test(message)) {
+    return { answer: message, label: 'Tutor AI · Gemini unavailable' };
   }
   return null;
 }
@@ -213,8 +216,11 @@ export function renderGuidedTutor(view) {
     const chatgptNote = catalog.chatgptConfigured
       ? ((catalog.groqConfigured || catalog.grokConfigured) ? ' ChatGPT is next if the earlier models are busy.' : ' Auto uses ChatGPT first when Groq and Grok are not configured.')
       : ` ${catalog.chatgptMessage || chatgptMissingMessage()}`;
+    const geminiNote = catalog.geminiConfigured
+      ? ' Gemini Flash can answer from the server when it is configured. Answers are study help, not personalized financial advice.'
+      : ` ${catalog.geminiMessage || geminiMissingMessage()}`;
     const liteNote = canUseNetwork() ? '' : ' Lite mode or offline study keeps answers on this device.';
-    modelStatus.textContent = `${groqNote}${grokNote}${chatgptNote}${liteNote} Do not type ID numbers or passwords.`;
+    modelStatus.textContent = `${groqNote}${grokNote}${chatgptNote}${geminiNote}${liteNote} Do not type ID numbers or passwords.`;
   };
 
   const describe = () => {

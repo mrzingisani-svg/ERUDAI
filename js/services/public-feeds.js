@@ -71,6 +71,31 @@ export async function loadBulletins() {
   }
 }
 
+export async function loadCandles(symbol = 'BTCUSDT') {
+  if (!canUseNetwork()) {
+    return {
+      available: false,
+      candles: [],
+      notice: 'Lite mode or offline study is on, so live candles are paused. MANCI AI does not invent prices or synthetic candles.'
+    };
+  }
+  try {
+    const data = await readApi(`/api/markets/candles?symbol=${encodeURIComponent(symbol)}`);
+    if (data?.available && Array.isArray(data.candles) && data.candles.length) return data;
+    return {
+      available: false,
+      candles: [],
+      notice: data?.notice || 'Candles are unavailable right now. MANCI AI does not invent prices or synthetic candles.'
+    };
+  } catch {
+    return {
+      available: false,
+      candles: [],
+      notice: 'Candles are unavailable right now. MANCI AI does not invent prices or synthetic candles.'
+    };
+  }
+}
+
 export async function loadMarkets() {
   if (!canUseNetwork()) {
     const saved = readJson(MARKET_KEY, null);
