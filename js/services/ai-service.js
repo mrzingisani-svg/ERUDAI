@@ -1,14 +1,25 @@
-import { FREE_AI_MODELS, BYO_PROVIDERS, createCooldownTracker } from './ai-models.js';
+import {
+  AUTO_MODEL_ID,
+  FREE_AI_MODELS,
+  BYO_PROVIDERS,
+  buildTutorCatalog,
+  createCooldownTracker,
+  groqMissingMessage,
+  isGroqModelId,
+  isServerModelId
+} from './ai-models.js';
 import { updateUsage } from './plans.js';
 import { updateProgress } from './progress.js';
 
 const BYO_STORAGE_KEY = 'erudaiByoAiKey';
+const MODEL_STORAGE_KEY = 'erudaiAiModel';
 const SYSTEM = 'You are Tutor AI for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
 
 const clientCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
 let lastProviderId = '';
 let lastFallbackUsed = false;
 let lastServerModels = null;
+let lastCatalog = null;
 
 function notifyModels() {
   if (typeof window !== 'undefined') {
@@ -27,6 +38,56 @@ export function getAiModelStatus() {
 
 export function getLastAiMeta() {
   return { provider: lastProviderId, fallbackUsed: lastFallbackUsed };
+}
+
+export function getPreferredAiModel() {
+  try {
+    const stored = localStorage.getItem(MODEL_STORAGE_KEY);
+    if (stored === AUTO_MODEL_ID || stored === 'firebase-ai' || isServerModelId(stored)) return stored;
+  } catch {
+    // Storage unavailable.
+  }
+  return AUTO_MODEL_ID;
+}
+
+export function setPreferredAiModel(modelId) {
+  const next = modelId === 'firebase-ai' || isServerModelId(modelId) ? modelId : AUTO_MODEL_ID;
+  try { localStorage.setItem(MODEL_STORAGE_KEY, next); } catch { /* ignore */ }
+  notifyModels();
+  return next;
+}
+
+export function getTutorCatalog() {
+  return lastCatalog || buildTutorCatalog({ groqConfigured: false, staticHost: isStaticHost() });
+}
+
+export async function loadTutorCatalog() {
+  if (isStaticHost()) {
+    lastCatalog = buildTutorCatalog({ groqConfigured: false, staticHost: true });
+    notifyModels();
+    return lastCatalog;
+  }
+  try {
+    const response = await fetch('/api/tutor/models', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    });
+    if (response.ok) {
+      const data = await response.json();
+      lastCatalog = {
+        groqConfigured: Boolean(data.groqConfigured),
+        groqMessage: String(data.groqMessage || ''),
+        models: Array.isArray(data.models) ? data.models : buildTutorCatalog().models
+      };
+      notifyModels();
+      return lastCatalog;
+    }
+  } catch {
+    // Fall through to the local catalog.
+  }
+  lastCatalog = buildTutorCatalog({ groqConfigured: false, staticHost: isStaticHost() });
+  notifyModels();
+  return lastCatalog;
 }
 
 export function getByoConfig() {
@@ -115,6 +176,10 @@ async function readCompletionText(response) {
     const data = JSON.parse(raw);
     const content = data?.choices?.[0]?.message?.content;
     if (typeof content === 'string' && content.trim()) return content.trim();
+    if (Array.isArray(content)) {
+      const joined = content.map(part => typeof part === 'string' ? part : (part?.text || '')).join('').trim();
+      if (joined) return joined;
+    }
     if (typeof data?.answer === 'string' && data.answer.trim()) return data.answer.trim();
   } catch {
     // Plain-text fallback
@@ -122,7 +187,7 @@ async function readCompletionText(response) {
   return raw;
 }
 
-export async function askDirectFreeAi(question, { mode = 'explain', context = null, history = [], signal, fetchImpl = fetch, tracker = clientCooldowns } = {}) {
+export async function askDirectFreeAi(question, { mode = 'explain', context = null, history = [], signal, fetchImpl = fetch, tracker = clientCooldowns, preferredModel = AUTO_MODEL_ID } = {}) {
   const safeHistory = Array.isArray(history)
     ? history.slice(-8).filter(item => item && (item.role === 'user' || item.role === 'assistant'))
       .map(item => ({ role: item.role, content: cleanText(item.content, 800) }))
@@ -145,7 +210,10 @@ export async function askDirectFreeAi(question, { mode = 'explain', context = nu
     maxTokensGenerate: 1800
   }] : [];
 
-  const { ready, cooling } = tracker.orderModels(FREE_AI_MODELS);
+  const pool = FREE_AI_MODELS.some(model => model.id === preferredModel)
+    ? [FREE_AI_MODELS.find(model => model.id === preferredModel), ...FREE_AI_MODELS.filter(model => model.id !== preferredModel)]
+    : FREE_AI_MODELS;
+  const { ready, cooling } = tracker.orderModels(pool);
   const candidates = [...byoCandidate, ...(ready.length ? [...ready, ...cooling.slice(0, 1)] : cooling)];
   const attempts = [];
   let busy = false;
@@ -318,9 +386,75 @@ async function askFirebaseFirst(question, { cleanMode, context, history, signal,
   }
 }
 
+async function askServerTutor(question, { endpoint, cleanMode, context, history, signal, preferredModel }) {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 50000);
+  const onAbort = () => timeout.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+  let response;
+  let tryDirectFallback = false;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: timeout.signal,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        question,
+        mode: cleanMode,
+        model: preferredModel,
+        ...(context ? { context } : {}),
+        ...(history ? { history } : {})
+      })
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw new Error('Tutor AI took too long. Try again, or use the local tools.');
+    tryDirectFallback = true;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+  }
+
+  if (tryDirectFallback || (response && response.status === 404)) {
+    if (isGroqModelId(preferredModel)) throw new Error(groqMissingMessage({ staticHost: true }));
+    return askDirectFreeAi(question, { mode: cleanMode, context, history, signal, preferredModel });
+  }
+
+  const contentType = response.headers?.get?.('content-type') || '';
+  if (!contentType.includes('application/json') && response.status !== 401 && response.status !== 429 && response.status !== 503) {
+    if (isGroqModelId(preferredModel)) throw new Error(groqMissingMessage({ staticHost: true }));
+    return askDirectFreeAi(question, { mode: cleanMode, context, history, signal, preferredModel });
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) throw new Error('Sign in again to use Tutor AI.');
+  if (response.status === 503 || response.status === 429) {
+    throw new Error(data.error || 'The free tutor is busy. Try again later, or use the local tools.');
+  }
+  if (!response.ok) throw new Error(data.error || 'Tutor AI could not answer just now.');
+  const answer = String(data.answer ?? '').trim();
+  if (!answer) throw new Error('Tutor AI returned an empty answer.');
+  if (data.provider) lastProviderId = data.provider;
+  lastFallbackUsed = Boolean(data.fallbackUsed);
+  if (Array.isArray(data.models)) lastServerModels = data.models;
+  if (typeof data.groqConfigured === 'boolean') {
+    lastCatalog = buildTutorCatalog({ groqConfigured: data.groqConfigured });
+  }
+  notifyModels();
+  updateUsage(data.usage);
+  return {
+    mode: data.mode || 'live',
+    provider: data.provider || '',
+    modelName: data.modelName || data.provider || 'Free AI',
+    fallbackUsed: Boolean(data.fallbackUsed),
+    answer: answer.slice(0, 4000),
+    ...(data.material ? { material: data.material } : {})
+  };
+}
+
 export function createAiService({ endpoint = '/api/tutor' } = {}) {
   return {
-    async ask(prompt, { signal, live = true, mode = 'explain', context, history, onChunk } = {}) {
+    async ask(prompt, { signal, live = true, mode = 'explain', context, history, onChunk, model } = {}) {
       const question = String(prompt ?? '').trim();
       if (!question) {
         return { mode: 'demo', answer: 'Ask a question to get a study explanation.' };
@@ -332,93 +466,58 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
         };
       }
       const cleanMode = ['hint', 'explain', 'socratic', 'adaptive', 'reveal', 'generate', 'career'].includes(mode) ? mode : 'explain';
-      const firebase = await askFirebaseFirst(
-        question.slice(0, cleanMode === 'generate' ? 6000 : 1200),
-        { cleanMode, context, history, signal, onChunk }
-      );
-      if (firebase) {
-        saveTutorTurn(cleanMode, question, history, firebase.answer);
-        return firebase;
-      }
+      const clipped = question.slice(0, cleanMode === 'generate' ? 6000 : 1200);
+      const preferred = model === 'firebase-ai' || isServerModelId(model) ? model : getPreferredAiModel();
+      const catalog = lastCatalog || await loadTutorCatalog();
       const byo = typeof localStorage !== 'undefined' ? getByoConfig() : null;
 
-      // On Firebase Hosting / static mode OR when learner configured their own free key,
-      // call the 4-model free AI fallback router directly from the browser.
+      if (isGroqModelId(preferred)) {
+        if (isStaticHost() || !catalog.groqConfigured) {
+          throw new Error(catalog.groqMessage || groqMissingMessage({ staticHost: isStaticHost() }));
+        }
+        const groq = await askServerTutor(clipped, {
+          endpoint, cleanMode, context, history, signal, preferredModel: preferred
+        });
+        saveTutorTurn(cleanMode, question, history, groq.answer);
+        return groq;
+      }
+
+      if (preferred === AUTO_MODEL_ID && catalog.groqConfigured && !isStaticHost()) {
+        try {
+          const groqFirst = await askServerTutor(clipped, {
+            endpoint, cleanMode, context, history, signal, preferredModel: AUTO_MODEL_ID
+          });
+          saveTutorTurn(cleanMode, question, history, groqFirst.answer);
+          return groqFirst;
+        } catch (error) {
+          if (signal?.aborted) throw error;
+        }
+      }
+
+      const tryFirebase = preferred === AUTO_MODEL_ID || preferred === 'firebase-ai';
+      if (tryFirebase) {
+        const firebase = await askFirebaseFirst(clipped, { cleanMode, context, history, signal, onChunk });
+        if (firebase) {
+          saveTutorTurn(cleanMode, question, history, firebase.answer);
+          return firebase;
+        }
+      }
+
       if (isStaticHost() || byo) {
-        const direct = await askDirectFreeAi(question.slice(0, cleanMode === 'generate' ? 6000 : 1200), {
-          mode: cleanMode, context, history, signal
+        const direct = await askDirectFreeAi(clipped, {
+          mode: cleanMode, context, history, signal, preferredModel: preferred
         });
         saveTutorTurn(cleanMode, question, history, direct.answer);
         return direct;
       }
 
-      const timeout = new AbortController();
-      const timer = setTimeout(() => timeout.abort(), 50000);
-      const onAbort = () => timeout.abort();
-      signal?.addEventListener('abort', onAbort, { once: true });
-      let response;
-      let tryDirectFallback = false;
-      try {
-        response = await fetch(endpoint, {
-          method: 'POST',
-          credentials: 'same-origin',
-          signal: timeout.signal,
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            question: question.slice(0, cleanMode === 'generate' ? 6000 : 1200),
-            mode: cleanMode,
-            ...(context ? { context } : {}),
-            ...(history ? { history } : {})
-          })
-        });
-      } catch (error) {
-        if (error?.name === 'AbortError') throw new Error('Tutor AI took too long. Try again, or use the local tools.');
-        tryDirectFallback = true;
-      } finally {
-        clearTimeout(timer);
-        signal?.removeEventListener('abort', onAbort);
-      }
-
-      if (tryDirectFallback || (response && response.status === 404)) {
-        const direct = await askDirectFreeAi(question.slice(0, cleanMode === 'generate' ? 6000 : 1200), {
-          mode: cleanMode, context, history, signal
-        });
-        saveTutorTurn(cleanMode, question, history, direct.answer);
-        return direct;
-      }
-
-      const contentType = response.headers?.get?.('content-type') || '';
-      if (!contentType.includes('application/json') && response.status !== 401 && response.status !== 429 && response.status !== 503) {
-        // Static hosting rewrite returned index.html instead of API JSON
-        const direct = await askDirectFreeAi(question.slice(0, cleanMode === 'generate' ? 6000 : 1200), {
-          mode: cleanMode, context, history, signal
-        });
-        saveTutorTurn(cleanMode, question, history, direct.answer);
-        return direct;
-      }
-
-      const data = await response.json().catch(() => ({}));
-      if (response.status === 401) throw new Error('Sign in again to use Tutor AI.');
-      if (response.status === 503 || response.status === 429) {
-        throw new Error(data.error || 'The free tutor is busy. Try again later, or use the local tools.');
-      }
-      if (!response.ok) throw new Error(data.error || 'Tutor AI could not answer just now.');
-      const answer = String(data.answer ?? '').trim();
-      if (!answer) throw new Error('Tutor AI returned an empty answer.');
-      if (data.provider) lastProviderId = data.provider;
-      lastFallbackUsed = Boolean(data.fallbackUsed);
-      if (Array.isArray(data.models)) lastServerModels = data.models;
-      notifyModels();
-      updateUsage(data.usage);
-      saveTutorTurn(cleanMode, question, history, answer);
-      return {
-        mode: data.mode || 'live',
-        provider: data.provider || '',
-        modelName: data.modelName || data.provider || 'Free AI',
-        fallbackUsed: Boolean(data.fallbackUsed),
-        answer: answer.slice(0, 4000),
-        ...(data.material ? { material: data.material } : {})
-      };
+      const serverModel = preferred === 'firebase-ai' || preferred === AUTO_MODEL_ID ? AUTO_MODEL_ID : preferred;
+      const server = await askServerTutor(clipped, {
+        endpoint, cleanMode, context, history, signal, preferredModel: serverModel
+      });
+      if (preferred === 'firebase-ai') server.fallbackUsed = true;
+      saveTutorTurn(cleanMode, question, history, server.answer);
+      return server;
     }
   };
 }

@@ -1,5 +1,5 @@
 import { hashPassword, hashToken, createSessionToken, normaliseUsername, publicLearner, validPassword, validUsername, verifyPassword } from './auth.mjs';
-import { askLiveTutor, cleanContext, cleanHistory, TUTOR_MODES } from './tutor.mjs';
+import { askLiveTutor, cleanContext, cleanHistory, cleanPreferredModel, getTutorCatalog, TUTOR_MODES } from './tutor.mjs';
 import { planStatus, setLearnerPlan, reserveAi } from './plans.mjs';
 import { readProgress, writeProgress } from './progress-sync.mjs';
 import { createCommunityApi } from './community.mjs';
@@ -104,7 +104,7 @@ function sameOrigin(request) {
   }
 }
 
-export function createApi(db, { tutorFetch = fetch } = {}) {
+export function createApi(db, { tutorFetch = fetch, groqApiKey } = {}) {
   const handleCommunity = createCommunityApi(db, { json, readBody });
   return async function handleApi(request, response) {
     const url = new URL(request.url, 'http://localhost');
@@ -213,6 +213,11 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
         return true;
       }
 
+      if (request.method === 'GET' && url.pathname === '/api/tutor/models') {
+        json(response, 200, getTutorCatalog({ groqApiKey }));
+        return true;
+      }
+
       if (request.method === 'POST' && url.pathname === '/api/tutor') {
         const body = await readBody(request, 32_000);
         if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Ask a question.'), { status: 400 });
@@ -226,10 +231,11 @@ export function createApi(db, { tutorFetch = fetch } = {}) {
         const context = body.context || ['socratic', 'adaptive', 'reveal'].includes(mode)
           ? cleanContext(body.context, learner.grade)
           : null;
+        const preferredModel = cleanPreferredModel(body.model);
         const refund = reserveAi(db, learner.id, mode);
         let result;
         try {
-          result = await askLiveTutor({ question, mode, tutorFetch, context, history });
+          result = await askLiveTutor({ question, mode, tutorFetch, context, history, preferredModel, groqApiKey });
         } catch (error) {
           refund();
           throw error;

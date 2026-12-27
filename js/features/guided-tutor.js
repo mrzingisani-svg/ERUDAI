@@ -1,8 +1,16 @@
 import { escapeHtml as e } from '../shared/dom.js';
 import { askTutor, askLocalExplanation } from '../services/tutor.js';
-import { createAiService, getAiModelStatus, getByoConfig, saveByoConfig, clearByoConfig, getLastAiMeta } from '../services/ai-service.js';
-import { getFirebaseTutorStatus } from '../services/firebase-ai.js';
-import { BYO_PROVIDERS } from '../services/ai-models.js';
+import {
+  createAiService,
+  getByoConfig,
+  saveByoConfig,
+  clearByoConfig,
+  getPreferredAiModel,
+  setPreferredAiModel,
+  loadTutorCatalog,
+  getTutorCatalog
+} from '../services/ai-service.js';
+import { BYO_PROVIDERS, groqMissingMessage, isGroqModelId } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
 import { getLearner } from '../services/learner.js';
@@ -10,10 +18,33 @@ import { tutorContext } from '../services/learning.js';
 import { encyclopedia } from '../data/knowledge.js';
 import { studyModules } from '../data/modules.js';
 import { params, speak, stopSpeech, speechSupported } from './study-ui.js';
-import { labeledIcon } from '../components/icons.js';
+import { icon, labeledIcon } from '../components/icons.js';
 
 function body(text) {
   return e(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+function prettyLabel(title, source) {
+  const labels = {
+    'live-ai': 'Live AI',
+    'live-ai · fallback': 'Live AI · fallback',
+    'live-ai (fallback)': 'Live AI · fallback',
+    solver: 'Local solver',
+    lite: 'Lite mode',
+    local: 'On this device',
+    'groq-unavailable': 'Groq unavailable',
+    safeEval: 'Calculator',
+    converter: 'Unit converter',
+    stats: 'Statistics',
+    dictionary: 'Dictionary',
+    kb: 'Saved notes',
+    wikipedia: 'Wikipedia'
+  };
+  const sourceLabel = labels[source] || source;
+  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable'].includes(source)) {
+    return title;
+  }
+  return `${title} · ${sourceLabel}`;
 }
 
 function localMatch(question) {
@@ -56,75 +87,115 @@ export function renderGuidedTutor(view) {
   let busy = false;
   let disposed = false;
   let controller = null;
+  let catalog = getTutorCatalog();
 
   container.innerHTML = `
-    <div class="ai-model-strip" id="ai-model-strip" aria-label="Tutor AI with Firebase Gemini and free fallback models"></div>
-    <form id="tutor-form" class="tool-card stack">
-      <label>Question or equation
-        <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: explain photosynthesis, 2x+3=11, convert 2 km to m">${e(initial.slice(0, 240))}</textarea>
-      </label>
-      <label>Help style
-        <select id="tutor-mode">
-          <option value="socratic">Socratic · ask me questions first</option>
-          <option value="adaptive">Adaptive · guide me step by step</option>
-          <option value="hint">Guide me with a hint</option>
-          <option value="explain">Explain fully</option>
-        </select>
-      </label>
-      <p class="muted" id="tutor-adaptation"></p>
-      <button class="primary-button" type="submit">${labeledIcon('send', 'Ask Tutor AI')}</button>
-      <p class="muted">Do not type ID numbers or passwords. Tutor AI tries Firebase Gemini first, then the existing free fallback models if Firebase is unavailable.</p>
-      <details class="ai-key-drawer" id="ai-key-drawer">
-        <summary>Optional: add your own free AI key (stored only in your browser)</summary>
-        <div class="stack" style="margin-top:10px">
-          <label>Provider
-            <select id="byo-provider">
-              ${Object.entries(BYO_PROVIDERS).map(([id, p]) => `<option value="${e(id)}">${e(p.label)}</option>`).join('')}
+    <div class="ai-chat">
+      <div class="ai-chat-top">
+        <button class="ghost-button" type="button" id="tutor-new">${labeledIcon('plus', 'New chat')}</button>
+      </div>
+      <div id="tutor-output" class="ai-chat-thread" aria-live="polite"></div>
+      <form id="tutor-form" class="ai-composer">
+        <div class="ai-composer-controls">
+          <label class="ai-picker">Model
+            <select id="tutor-model" aria-label="AI model"></select>
+          </label>
+          <label class="ai-picker">Help style
+            <select id="tutor-mode">
+              <option value="socratic">Socratic</option>
+              <option value="adaptive">Adaptive</option>
+              <option value="hint">Hint</option>
+              <option value="explain" selected>Explain fully</option>
             </select>
           </label>
-          <label>API key
-            <input id="byo-key" type="password" autocomplete="off" placeholder="Paste your personal free key (never sent to our server)">
-          </label>
-          <div class="row">
-            <button class="outline-button" type="button" id="byo-save">Save key locally</button>
-            <button class="ghost-button" type="button" id="byo-clear">Use free built-in models</button>
-          </div>
-          <p class="muted" id="byo-status" role="status"></p>
         </div>
-      </details>
-    </form>
-    <div id="tutor-output" class="study-gap" aria-live="polite"></div>`;
+        <div class="ai-composer-box">
+          <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 10–12 work">${e(initial.slice(0, 240))}</textarea>
+          <button class="ai-send" type="submit" aria-label="Send">${icon('send')}</button>
+        </div>
+        <p class="muted ai-composer-note" id="ai-model-status" role="status"></p>
+        <p class="muted ai-composer-note" id="tutor-adaptation"></p>
+        <details class="ai-key-drawer" id="ai-key-drawer">
+          <summary>Optional: add your own free AI key (stored only in your browser)</summary>
+          <div class="stack" style="margin-top:10px">
+            <label>Provider
+              <select id="byo-provider">
+                ${Object.entries(BYO_PROVIDERS).map(([id, p]) => `<option value="${e(id)}">${e(p.label)}</option>`).join('')}
+              </select>
+            </label>
+            <label>API key
+              <input id="byo-key" type="password" autocomplete="off" placeholder="Paste your personal free key (never sent to our server)">
+            </label>
+            <div class="row">
+              <button class="outline-button" type="button" id="byo-save">Save key locally</button>
+              <button class="ghost-button" type="button" id="byo-clear">Use built-in models</button>
+            </div>
+            <p class="muted" id="byo-status" role="status"></p>
+          </div>
+        </details>
+      </form>
+    </div>`;
 
   const form = container.querySelector('#tutor-form');
   const input = container.querySelector('#tutor-input');
   const mode = container.querySelector('#tutor-mode');
+  const modelSelect = container.querySelector('#tutor-model');
   const output = container.querySelector('#tutor-output');
   const adaptation = container.querySelector('#tutor-adaptation');
-  const modelStrip = container.querySelector('#ai-model-strip');
+  const modelStatus = container.querySelector('#ai-model-status');
   const byoProvider = container.querySelector('#byo-provider');
   const byoKey = container.querySelector('#byo-key');
   const byoStatus = container.querySelector('#byo-status');
+  const newChat = container.querySelector('#tutor-new');
 
-  const renderModelStrip = () => {
-    if (!modelStrip || disposed) return;
-    const byo = getByoConfig();
-    const models = getAiModelStatus();
-    const byoChip = byo ? `<span class="model-pill is-ready is-byo" title="Your personal key runs first"><span class="model-dot"></span><strong>0.</strong> ${e(BYO_PROVIDERS[byo.provider].label.split(' (')[0])} <small>BYO</small></span>` : '';
-    const firebaseActive = getLastAiMeta().provider === 'firebase-ai';
-    const firebaseError = getFirebaseTutorStatus().error;
-    const firebaseState = firebaseActive ? 'Active' : (firebaseError ? 'Fallback' : 'Ready');
-    const firebaseChip = `<span class="model-pill ${firebaseActive ? 'is-active' : (firebaseError ? 'is-cooldown' : 'is-ready')}" title="${e(firebaseError || 'Firebase AI Logic · Gemini')}"><span class="model-dot"></span><strong>AI.</strong> Tutor AI · Gemini <small>${firebaseState}</small></span>`;
-    modelStrip.innerHTML = `<div class="ai-strip-head"><strong>Tutor AI</strong><span class="muted">Firebase Gemini first, then free fallback models</span></div><div class="ai-strip-pills">${firebaseChip}${byoChip}${models.map((m, idx) => {
-      const cls = m.status === 'cooldown' ? 'is-cooldown' : (m.active ? 'is-active' : 'is-ready');
-      const stateLabel = m.status === 'cooldown' ? `Limit · ${m.retryInSec}s` : (m.active ? 'Active' : 'Ready');
-      return `<span class="model-pill ${cls}" title="${e(m.provider)} · ${e(m.model)}${m.lastLatencyMs ? ` · ${m.lastLatencyMs}ms` : ''}"><span class="model-dot"></span><strong>${idx + 1}.</strong> ${e(m.name)} <small>${e(stateLabel)}</small></span>`;
-    }).join('')}</div>`;
+  const resizeInput = () => {
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
   };
-  renderModelStrip();
+
+  const renderModelPicker = () => {
+    if (!modelSelect || disposed) return;
+    const selected = getPreferredAiModel();
+    modelSelect.innerHTML = catalog.models.map(item => {
+      const suffix = item.available === false ? ' · unavailable' : '';
+      return `<option value="${e(item.id)}" ${item.id === selected ? 'selected' : ''}>${e(item.name)}${suffix}</option>`;
+    }).join('');
+    const groqNote = catalog.groqConfigured
+      ? 'Auto uses Groq first, then the other live models if Groq is busy.'
+      : (catalog.groqMessage || groqMissingMessage());
+    const liteNote = canUseNetwork() ? '' : ' Lite mode or offline study keeps answers on this device.';
+    modelStatus.textContent = `${groqNote}${liteNote} Do not type ID numbers or passwords.`;
+  };
+
+  const describe = () => {
+    const progress = getSnapshot().progress;
+    const context = tutorContext(progress, input.value);
+    const labels = { foundation: 'Extra support', standard: 'Standard', challenge: 'Challenge' };
+    adaptation.textContent = `Grade ${learner?.grade || '10'} · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
+  };
+
+  renderModelPicker();
+  describe();
+  resizeInput();
+  loadTutorCatalog().then(next => {
+    if (disposed) return;
+    catalog = next;
+    renderModelPicker();
+  });
+
+  modelSelect.addEventListener('change', () => {
+    setPreferredAiModel(modelSelect.value);
+    renderModelPicker();
+  });
+  input.addEventListener('input', () => {
+    describe();
+    resizeInput();
+  });
+
   const existingByo = getByoConfig();
   if (existingByo && byoProvider && byoStatus) {
     byoProvider.value = existingByo.provider;
-    byoStatus.textContent = `Saved locally: ${BYO_PROVIDERS[existingByo.provider].label}. Runs first before the 4 free fallback models.`;
+    byoStatus.textContent = `Saved locally: ${BYO_PROVIDERS[existingByo.provider].label}.`;
   }
   container.querySelector('#byo-save')?.addEventListener('click', () => {
     const saved = saveByoConfig(byoProvider.value, byoKey.value);
@@ -134,85 +205,63 @@ export function renderGuidedTutor(view) {
     } else {
       byoStatus.textContent = 'Enter a valid API key to save locally.';
     }
-    renderModelStrip();
   });
   container.querySelector('#byo-clear')?.addEventListener('click', () => {
     clearByoConfig();
     byoKey.value = '';
-    byoStatus.textContent = 'Cleared. Using the 4 built-in free AI models with auto-fallback.';
-    renderModelStrip();
+    byoStatus.textContent = 'Cleared. Using the built-in models.';
   });
-  const onModelsChanged = () => renderModelStrip();
-  window.addEventListener('erudai-ai-models-changed', onModelsChanged);
-  const stripTimer = window.setInterval(renderModelStrip, 5000);
-
-  const describe = () => {
-    const progress = getSnapshot().progress;
-    const context = tutorContext(progress, input.value);
-    const labels = { foundation: 'Extra support', standard: 'Standard', challenge: 'Challenge' };
-    adaptation.textContent = `Grade ${learner?.grade || '10'} · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
-  };
-  describe();
-  input.addEventListener('input', describe);
 
   const recordTurn = () => {
     const turns = getSnapshot().progress.learning.tutorTurns || 0;
     updateProgress(p => { p.learning.tutorTurns = turns + 1; });
-    // Limit tutor XP to a few turns per day while still counting study activity.
     const today = new Date().toDateString();
     const awarded = getSnapshot().progress.events.filter(event => event.ruleId === 'tutor-turn' && new Date(event.at).toDateString() === today).length;
     if (awarded < 5) award('tutor-turn', 'Guided tutor');
     else recordActivity();
   };
 
+  const emptyState = () => `
+    <div class="ai-empty">
+      <p class="ai-empty-kicker">Tutor AI</p>
+      <h2>How can I help you study?</h2>
+      <p class="muted">Ask a question, paste an equation, or try convert 2 km to m. Auto picks a live model. You can also choose one yourself.</p>
+    </div>`;
+
   const paint = (status = '') => {
     if (disposed) return;
     if (!session) {
-      output.innerHTML = status ? `<p class="muted">${e(status)}</p>` : '';
+      output.innerHTML = status ? `<p class="muted ai-thread-status">${e(status)}</p>` : emptyState();
+      input.placeholder = 'Ask anything about Grade 10–12 work';
       return;
     }
-    output.innerHTML = `<article class="dashboard-panel stack tutor-conversation">
-      <div class="row study-between"><span class="chip">${e(session.label)}</span><button class="ghost-button" type="button" id="tutor-new">${labeledIcon('plus', 'New question')}</button></div>
-      <div class="tutor-messages">${session.messages.map((message, index) => `
-        <div class="tutor-message ${message.role === 'user' ? 'from-learner' : 'from-tutor'}">
-          <strong>${message.role === 'user' ? 'You' : 'Tutor AI'}</strong>
-          <p>${body(message.content)}</p>
-          ${message.role === 'assistant' && speechSupported() ? `<button class="ghost-button" type="button" data-tutor-speak="${index}">${labeledIcon('listen', 'Listen')}</button>` : ''}
-        </div>`).join('')}</div>
+    output.innerHTML = `
+      <div class="tutor-messages">
+        ${session.messages.map((message, index) => `
+          <div class="tutor-message ${message.role === 'user' ? 'from-learner' : 'from-tutor'}">
+            <strong>${message.role === 'user' ? 'You' : 'Tutor AI'}</strong>
+            <p>${body(message.content)}</p>
+            ${message.role === 'assistant' && message.content && speechSupported() ? `<button class="ghost-button" type="button" data-tutor-speak="${index}">${labeledIcon('listen', 'Listen')}</button>` : ''}
+          </div>`).join('')}
+      </div>
       <p id="tutor-status" role="status" class="muted">${e(status)}</p>
       ${session.conversational && !session.revealed ? `
-        <form id="tutor-followup" class="stack">
-          <label>Your response <textarea id="tutor-reply" rows="2" maxlength="600" required placeholder="Write what you think…" ${busy ? 'disabled' : ''}></textarea></label>
-          <div class="row">
-            <button class="primary-button" type="submit" ${busy ? 'disabled' : ''}>${labeledIcon('send', 'Send response')}</button>
-            <button class="outline-button" type="button" id="tutor-stuck" ${busy ? 'disabled' : ''}>${labeledIcon('help', "I'm stuck")}</button>
-          </div>
-        </form>
-        ${session.attempts > 0 ? `<button class="outline-button" type="button" id="tutor-reveal" ${busy ? 'disabled' : ''}>${labeledIcon('spark', 'Show full explanation')}</button>` : '<p class="muted">Try answering the tutor first. You can then ask for the full explanation.</p>'}` : ''}
+        <div class="row ai-thread-actions">
+          <button class="outline-button" type="button" id="tutor-stuck" ${busy ? 'disabled' : ''}>${labeledIcon('help', "I'm stuck")}</button>
+          ${session.attempts > 0 ? `<button class="outline-button" type="button" id="tutor-reveal" ${busy ? 'disabled' : ''}>${labeledIcon('spark', 'Show full explanation')}</button>` : ''}
+        </div>
+        ${session.attempts > 0 ? '' : '<p class="muted">Try answering the tutor first. You can then ask for the full explanation.</p>'}` : ''}
       <div class="row tutor-feedback">
         <span class="muted">How does this feel?</span>
         <button class="ghost-button" type="button" data-understanding="hard" ${busy ? 'disabled' : ''}>${labeledIcon('help', 'I need more help')}</button>
         <button class="ghost-button" type="button" data-understanding="good" ${busy ? 'disabled' : ''}>${labeledIcon('check', 'I understand')}</button>
-      </div>
-    </article>`;
-
-    output.querySelector('#tutor-new').addEventListener('click', () => {
-      controller?.abort();
-      busy = false;
-      session = null;
-      stopSpeech();
-      paint();
-      input.value = '';
-      input.focus();
-    });
+      </div>`;
+    if (session.conversational && !session.revealed) {
+      input.placeholder = 'Write what you think…';
+    }
     output.querySelectorAll('[data-tutor-speak]').forEach(button => button.addEventListener('click', () => {
       speak(session.messages[Number(button.dataset.tutorSpeak)].content, output.querySelector('#tutor-status'));
     }));
-    output.querySelector('#tutor-followup')?.addEventListener('submit', event => {
-      event.preventDefault();
-      const reply = output.querySelector('#tutor-reply').value.trim();
-      if (reply) followUp(reply);
-    });
     output.querySelector('#tutor-stuck')?.addEventListener('click', () => {
       session.support = true;
       followUp("I'm stuck. Can you give me a smaller hint?");
@@ -222,7 +271,6 @@ export function renderGuidedTutor(view) {
       const understood = button.dataset.understanding === 'good';
       updateProgress(p => {
         const id = `tutor:${session.question.toLowerCase().slice(0, 80)}`;
-        // Store tutor self-assessment separately from scored mastery.
         p.learning.tutorFeedback = {
           ...(p.learning.tutorFeedback || {}),
           [id]: { question: session.question.slice(0, 120), understood, at: Date.now() }
@@ -235,7 +283,10 @@ export function renderGuidedTutor(view) {
         ? 'Saved. Try a related short lesson or quiz to check your understanding.'
         : 'Saved. Your next guided response will use smaller steps.';
     }));
+    output.scrollTop = output.scrollHeight;
   };
+
+  paint();
 
   function contextFor(question) {
     const progress = getSnapshot().progress;
@@ -255,9 +306,15 @@ export function renderGuidedTutor(view) {
     return [...messages.slice(0, 2), ...messages.slice(-6)];
   }
 
+  function setBusy(next) {
+    busy = next;
+    form.querySelector('[type="submit"]').disabled = next;
+    input.disabled = next;
+  }
+
   async function followUp(reply) {
     if (busy || !session) return;
-    busy = true;
+    setBusy(true);
     const history = historyForRequest();
     session.messages.push({ role: 'user', content: reply });
     session.attempts += 1;
@@ -284,23 +341,28 @@ export function renderGuidedTutor(view) {
       answer = result.answer;
       const modelTag = result.modelName ? ` · ${result.modelName}${result.fallbackUsed ? ' (fallback)' : ''}` : ' · live AI';
       session.label = (session.mode === 'socratic' ? 'Socratic Tutor AI' : 'Adaptive Tutor AI') + modelTag;
-    } catch {
+    } catch (error) {
       if (disposed || controller.signal.aborted) return;
       if (session.messages.at(-1)?.role === 'assistant') session.messages.pop();
-      answer = offlineGuidance(session.question, session.attempts);
-      session.label = 'Tutor AI · saved guidance';
+      if (isGroqModelId(getPreferredAiModel()) && error?.message) {
+        answer = error.message;
+        session.label = 'Tutor AI · Groq unavailable';
+      } else {
+        answer = offlineGuidance(session.question, session.attempts);
+        session.label = 'Tutor AI · saved guidance';
+      }
     }
     if (disposed || !session) return;
     session.messages.push({ role: 'assistant', content: answer });
-    busy = false;
+    setBusy(false);
     recordTurn();
-    paint();
-    output.querySelector('#tutor-reply')?.focus({ preventScroll: true });
+    paint(session.label);
+    input.focus({ preventScroll: true });
   }
 
   async function reveal() {
     if (busy || !session || session.attempts < 1) return;
-    busy = true;
+    setBusy(true);
     paint('Preparing the explanation…');
     controller = new AbortController();
     let answer;
@@ -319,7 +381,7 @@ export function renderGuidedTutor(view) {
       const query = session.question.replace(/^(solve|calculate|what is)\s+/i, '').replace(/[?]$/, '').trim();
       answer = match?.answer || await askLocalExplanation(query);
       if (!answer) {
-        busy = false;
+        setBusy(false);
         const reason = canUseNetwork()
           ? (error.message || 'Tutor AI could not answer just now.')
           : 'Tutor AI is unavailable while you are offline or using Lite mode.';
@@ -330,9 +392,22 @@ export function renderGuidedTutor(view) {
     if (disposed || !session) return;
     session.messages.push({ role: 'assistant', content: answer });
     session.revealed = true;
-    busy = false;
+    setBusy(false);
     paint();
   }
+
+  function resetChat() {
+    controller?.abort();
+    setBusy(false);
+    session = null;
+    stopSpeech();
+    paint();
+    input.value = '';
+    resizeInput();
+    input.focus();
+  }
+
+  newChat.addEventListener('click', resetChat);
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -340,6 +415,12 @@ export function renderGuidedTutor(view) {
     const question = input.value.trim();
     if (!question) {
       output.innerHTML = '<div class="error-state"><p>Type a question or an equation.</p></div>';
+      return;
+    }
+    if (session?.conversational && !session.revealed) {
+      input.value = '';
+      resizeInput();
+      await followUp(question);
       return;
     }
     stopSpeech();
@@ -359,10 +440,11 @@ export function renderGuidedTutor(view) {
     if (Object.values(feedback).some(item => !item.understood && item.question.toLowerCase() === question.toLowerCase().slice(0, 120))) {
       session.support = true;
     }
-    busy = true;
-    form.querySelector('[type="submit"]').disabled = true;
+    input.value = '';
+    resizeInput();
+    setBusy(true);
     controller = new AbortController();
-    output.innerHTML = '<p class="muted">Working…</p>';
+    paint('Working…');
     try {
       if (conversational) {
         let answer;
@@ -386,14 +468,19 @@ export function renderGuidedTutor(view) {
           answer = result.answer;
           const modelTag = result.modelName ? ` · ${result.modelName}${result.fallbackUsed ? ' (fallback)' : ''}` : ' · live AI';
           session.label = (selected === 'socratic' ? 'Socratic Tutor AI' : 'Adaptive Tutor AI') + modelTag;
-        } catch {
+        } catch (error) {
           if (disposed || controller.signal.aborted) return;
           if (session.messages.at(-1)?.role === 'assistant') session.messages.pop();
-          const match = localMatch(question);
-          answer = selected === 'adaptive' && match
-            ? `${match.answer.split(/(?<=[.!?])\s/).slice(0, 2).join(' ')} How would you explain this in your own words?`
-            : offlineGuidance(question, 0);
-          session.label = 'Tutor AI · saved guidance';
+          if (isGroqModelId(getPreferredAiModel()) && error?.message) {
+            answer = error.message;
+            session.label = 'Tutor AI · Groq unavailable';
+          } else {
+            const match = localMatch(question);
+            answer = selected === 'adaptive' && match
+              ? `${match.answer.split(/(?<=[.!?])\s/).slice(0, 2).join(' ')} How would you explain this in your own words?`
+              : offlineGuidance(question, 0);
+            session.label = 'Tutor AI · saved guidance';
+          }
         }
         if (disposed || !session) return;
         session.messages.push({ role: 'assistant', content: answer });
@@ -413,10 +500,10 @@ export function renderGuidedTutor(view) {
         });
         session.messages.pop();
         if (disposed || !session) return;
-        session.label = `${result.title} · ${result.source}`;
+        session.label = prettyLabel(result.title, result.source);
         session.messages.push({ role: 'assistant', content: result.body });
-        busy = false;
-        paint();
+        setBusy(false);
+        paint(session.label);
         if (result.url) {
           const link = document.createElement('a');
           link.className = 'outline-button';
@@ -424,17 +511,23 @@ export function renderGuidedTutor(view) {
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
           link.textContent = 'Open source';
-          output.querySelector('article')?.append(link);
+          output.append(link);
         }
         return;
       }
-      busy = false;
-      paint();
+      setBusy(false);
+      paint(session.label);
     } catch (error) {
       if (!disposed) output.innerHTML = `<div class="error-state"><p>${e(error.message)}</p></div>`;
     } finally {
-      busy = false;
-      if (!disposed) form.querySelector('[type="submit"]').disabled = false;
+      setBusy(false);
+    }
+  });
+
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
     }
   });
 
@@ -442,7 +535,5 @@ export function renderGuidedTutor(view) {
     disposed = true;
     controller?.abort();
     stopSpeech();
-    window.removeEventListener('erudai-ai-models-changed', onModelsChanged);
-    window.clearInterval(stripTimer);
   };
 }

@@ -1,11 +1,39 @@
-import { FREE_AI_MODELS, createCooldownTracker } from '../js/services/ai-models.js';
+import {
+  AUTO_MODEL_ID,
+  FREE_AI_MODELS,
+  GROQ_AI_MODELS,
+  buildTutorCatalog,
+  createCooldownTracker,
+  groqMissingMessage,
+  isGroqModelId,
+  isServerModelId
+} from '../js/services/ai-models.js';
 
 const SYSTEM = 'You are Tutor AI for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
 
 const serverCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
 
-export function getTutorModelStatus() {
-  return serverCooldowns.snapshot(FREE_AI_MODELS);
+export function readGroqApiKey(explicit) {
+  const value = explicit == null ? process.env.GROQ_API_KEY : explicit;
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+export function isGroqConfigured(explicit) {
+  return Boolean(readGroqApiKey(explicit));
+}
+
+export function getTutorCatalog({ groqApiKey } = {}) {
+  return buildTutorCatalog({ groqConfigured: isGroqConfigured(groqApiKey) });
+}
+
+export function getTutorModelStatus({ groqApiKey } = {}) {
+  const models = isGroqConfigured(groqApiKey) ? [...GROQ_AI_MODELS, ...FREE_AI_MODELS] : FREE_AI_MODELS;
+  return serverCooldowns.snapshot(models);
+}
+
+export function cleanPreferredModel(value) {
+  const id = typeof value === 'string' ? value.trim() : '';
+  return isServerModelId(id) || id === 'firebase-ai' ? id : AUTO_MODEL_ID;
 }
 
 export function resetTutorCooldowns() {
@@ -76,6 +104,10 @@ async function readAnswer(response) {
     const data = JSON.parse(body);
     const content = data?.choices?.[0]?.message?.content;
     if (typeof content === 'string' && content.trim()) return content.trim();
+    if (Array.isArray(content)) {
+      const joined = content.map(part => typeof part === 'string' ? part : (part?.text || '')).join('').trim();
+      if (joined) return joined;
+    }
     if (typeof data?.answer === 'string' && data.answer.trim()) return data.answer.trim();
   } catch {
     // Plain-text providers return the answer directly.
@@ -130,17 +162,49 @@ function socraticAnswer(answer, firstTurn) {
   return question;
 }
 
-export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fetch, context = null, history = [], tracker = serverCooldowns }) {
+function groqUnavailableError() {
+  const error = new Error(groqMissingMessage());
+  error.status = 503;
+  return error;
+}
+
+function serverModelPool(preferredModel, groqConfigured) {
+  if (isGroqModelId(preferredModel)) {
+    if (!groqConfigured) throw groqUnavailableError();
+    return GROQ_AI_MODELS.filter(model => model.id === preferredModel);
+  }
+  if (FREE_AI_MODELS.some(model => model.id === preferredModel)) {
+    const chosen = FREE_AI_MODELS.find(model => model.id === preferredModel);
+    return [chosen, ...FREE_AI_MODELS.filter(model => model.id !== preferredModel)];
+  }
+  return groqConfigured ? [...GROQ_AI_MODELS, ...FREE_AI_MODELS] : [...FREE_AI_MODELS];
+}
+
+export async function askLiveTutor({
+  question,
+  mode = 'explain',
+  tutorFetch = fetch,
+  context = null,
+  history = [],
+  tracker = serverCooldowns,
+  preferredModel = AUTO_MODEL_ID,
+  groqApiKey
+} = {}) {
+  const key = readGroqApiKey(groqApiKey);
+  const groqConfigured = Boolean(key);
+  const preferred = cleanPreferredModel(preferredModel);
+  const pool = serverModelPool(preferred === 'firebase-ai' ? AUTO_MODEL_ID : preferred, groqConfigured);
   const messages = [
     { role: 'system', content: buildSystemPrompt(mode, context) },
     ...history,
     { role: 'user', content: mode === 'generate' ? `Source text:\n<source>\n${question}\n</source>` : question }
   ];
-  const { ready, cooling } = tracker.orderModels(FREE_AI_MODELS);
+  const { ready, cooling } = tracker.orderModels(pool);
   const candidates = ready.length ? [...ready, ...cooling.slice(0, 1)] : cooling;
   const attempts = [];
   let busy = false;
   const deadline = Date.now() + 45_000;
+  const statusModels = groqConfigured ? [...GROQ_AI_MODELS, ...FREE_AI_MODELS] : FREE_AI_MODELS;
 
   for (let i = 0; i < candidates.length; i += 1) {
     const provider = candidates[i];
@@ -150,9 +214,11 @@ export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fe
     let response;
     let answer;
     try {
+      const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' };
+      if (isGroqModelId(provider.id)) headers.Authorization = `Bearer ${key}`;
       response = await tutorFetch(provider.url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' },
+        headers,
         body: JSON.stringify({
           model: provider.model,
           messages,
@@ -197,7 +263,8 @@ export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fe
         modelId: provider.model,
         fallbackUsed: i > 0 || ready.length === 0,
         attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
-        models: tracker.snapshot(FREE_AI_MODELS),
+        models: tracker.snapshot(statusModels),
+        groqConfigured,
         answer: 'Study material created.',
         material
       };
@@ -211,13 +278,14 @@ export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fe
       modelId: provider.model,
       fallbackUsed: i > 0 || ready.length === 0,
       attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
-      models: tracker.snapshot(FREE_AI_MODELS),
+      models: tracker.snapshot(statusModels),
+      groqConfigured,
       answer
     };
   }
 
   // Final emergency plain-text Pollinations GET fallback for non-generate chat
-  if (mode !== 'generate' && deadline - Date.now() > 4000) {
+  if (mode !== 'generate' && deadline - Date.now() > 4000 && !isGroqModelId(preferred)) {
     try {
       const promptText = `${messages[0].content}\n\nStudent: ${question}\nTutor:`.slice(0, 1400);
       const getUrl = `https://text.pollinations.ai/${encodeURIComponent(promptText)}?model=openai-fast`;
@@ -236,7 +304,8 @@ export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fe
             modelId: 'openai-fast',
             fallbackUsed: true,
             attempts: [...attempts, { id: 'pollinations', name: 'Pollinations Fast (backup)', status: 'ok' }],
-            models: tracker.snapshot(FREE_AI_MODELS),
+            models: tracker.snapshot(statusModels),
+            groqConfigured,
             answer: mode === 'socratic' ? socraticAnswer(answer, history.length === 0) : answer
           };
         }
@@ -246,7 +315,12 @@ export async function askLiveTutor({ question, mode = 'explain', tutorFetch = fe
     }
   }
 
-  const error = new Error(busy ? 'All 4 free AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.');
+  const groqOnly = isGroqModelId(preferred);
+  const error = new Error(
+    groqOnly
+      ? (busy ? 'Groq reached its rate limit. Try Auto, or try again in a moment.' : 'Groq could not answer just now.')
+      : (busy ? 'The live AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.')
+  );
   error.status = busy ? 503 : 502;
   throw error;
 }

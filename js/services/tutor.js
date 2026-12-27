@@ -111,7 +111,12 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
         fallbackUsed: Boolean(live.fallbackUsed)
       };
     } catch (error) {
-      return { title: 'Local Tutor AI', body: `${error.message} Try the practice page for a saved hint.`, source: 'local' };
+      const groqBlocked = /Groq cannot answer/.test(error.message || '');
+      return {
+        title: groqBlocked ? 'Groq unavailable' : 'Tutor AI',
+        body: error.message || 'Tutor AI could not answer just now.',
+        source: groqBlocked ? 'groq-unavailable' : 'local'
+      };
     }
   }
 
@@ -184,9 +189,11 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
     };
   } catch (error) {
     return {
-      title: 'Local Tutor AI',
-      body: `${error.message} You can still use an equation, convert 2 km to m, stats 4 8 8 10, a known term, or wikipedia followed by a topic.`,
-      source: 'local'
+      title: /Groq cannot answer/.test(error.message || '') ? 'Groq unavailable' : 'Tutor AI',
+      body: /Groq cannot answer/.test(error.message || '')
+        ? error.message
+        : `${error.message} You can still use an equation, convert 2 km to m, stats 4 8 8 10, a known term, or wikipedia followed by a topic.`,
+      source: /Groq cannot answer/.test(error.message || '') ? 'groq-unavailable' : 'local'
     };
   }
 }

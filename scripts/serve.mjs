@@ -55,9 +55,12 @@ function fileMetadata(file) {
   return entry;
 }
 
-export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch } = {}) {
+export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey } = {}) {
   const db = openDatabase(dbPath);
-  const handleApi = createApi(db, tutorFetch ? { tutorFetch } : {});
+  const handleApi = createApi(db, {
+    ...(tutorFetch ? { tutorFetch } : {}),
+    ...(groqApiKey !== undefined ? { groqApiKey } : {})
+  });
   const server = createServer(async (request, response) => {
     if (request.url?.startsWith('/api/')) {
       await handleApi(request, response);
