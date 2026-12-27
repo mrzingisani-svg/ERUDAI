@@ -9,6 +9,7 @@ import { mountAuthGate } from './features/auth-gate.js';
 import { readText } from './core/storage.js';
 import { restoreSession, isStaticMode, startLocalLearner } from './services/learner.js';
 import { hydrateProgressFromServer, loadLearnerState } from './services/progress.js';
+import { mountStarfield } from './components/starfield.js';
 
 document.documentElement.dataset.app = 'erudai';
 if ((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) {
@@ -20,6 +21,7 @@ document.documentElement.dataset.theme = savedTheme;
 const themeColor = document.querySelector('meta[name="theme-color"]');
 if (themeColor) themeColor.setAttribute('content', savedTheme === 'dark' ? '#000000' : '#ffffff');
 renderBrandIdentity();
+mountStarfield();
 closeNavigationOnEscape();
 installErrorHandler(notify);
 applyLiteMode();

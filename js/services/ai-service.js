@@ -5,8 +5,10 @@ import {
   buildTutorCatalog,
   chatgptMissingMessage,
   createCooldownTracker,
+  grokMissingMessage,
   groqMissingMessage,
   isChatGptModelId,
+  isGrokModelId,
   isGroqModelId,
   isServerModelId
 } from './ai-models.js';
@@ -15,7 +17,7 @@ import { updateProgress } from './progress.js';
 
 const BYO_STORAGE_KEY = 'erudaiByoAiKey';
 const MODEL_STORAGE_KEY = 'erudaiAiModel';
-const SYSTEM = 'You are Tutor AI for South African Grades 10 to 12. Stay at school level. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. If you are unsure, say so.';
+const SYSTEM = 'You are Tutor AI for MANCI AI. School help is Grade 12 only: Mathematics, Mathematical Literacy, Physics or Science, English, Afrikaans FAL and past-paper practice. You may also help with modern skills such as freelancing, content creation, AI, money, investing education, fake news checks, news, CVs, opportunities, knowledge, DIY safety, bursaries, code, vibe coding, defensive digital safety, economics, history, theories and news bulletins. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. Do not help with crime, unauthorised access, or sharing personal data. If you are unsure, say so.';
 
 const clientCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
 let lastProviderId = '';
@@ -60,12 +62,12 @@ export function setPreferredAiModel(modelId) {
 }
 
 export function getTutorCatalog() {
-  return lastCatalog || buildTutorCatalog({ groqConfigured: false, chatgptConfigured: false, staticHost: isStaticHost() });
+  return lastCatalog || buildTutorCatalog({ groqConfigured: false, chatgptConfigured: false, grokConfigured: false, staticHost: isStaticHost() });
 }
 
 export async function loadTutorCatalog() {
   if (isStaticHost()) {
-    lastCatalog = buildTutorCatalog({ groqConfigured: false, chatgptConfigured: false, staticHost: true });
+    lastCatalog = buildTutorCatalog({ groqConfigured: false, chatgptConfigured: false, grokConfigured: false, staticHost: true });
     notifyModels();
     return lastCatalog;
   }
@@ -81,6 +83,8 @@ export async function loadTutorCatalog() {
         groqMessage: String(data.groqMessage || ''),
         chatgptConfigured: Boolean(data.chatgptConfigured),
         chatgptMessage: String(data.chatgptMessage || ''),
+        grokConfigured: Boolean(data.grokConfigured),
+        grokMessage: String(data.grokMessage || ''),
         models: Array.isArray(data.models) ? data.models : buildTutorCatalog().models
       };
       notifyModels();
@@ -89,7 +93,7 @@ export async function loadTutorCatalog() {
   } catch {
     // Fall through to the local catalog.
   }
-  lastCatalog = buildTutorCatalog({ groqConfigured: false, chatgptConfigured: false, staticHost: isStaticHost() });
+  lastCatalog = buildTutorCatalog({ groqConfigured: false, chatgptConfigured: false, grokConfigured: false, staticHost: isStaticHost() });
   notifyModels();
   return lastCatalog;
 }
@@ -421,6 +425,7 @@ async function askServerTutor(question, { endpoint, cleanMode, context, history,
 
   if (tryDirectFallback || (response && response.status === 404)) {
     if (isGroqModelId(preferredModel)) throw new Error(groqMissingMessage({ staticHost: true }));
+    if (isGrokModelId(preferredModel)) throw new Error(grokMissingMessage({ staticHost: true }));
     if (isChatGptModelId(preferredModel)) throw new Error(chatgptMissingMessage({ staticHost: true }));
     return askDirectFreeAi(question, { mode: cleanMode, context, history, signal, preferredModel });
   }
@@ -428,6 +433,7 @@ async function askServerTutor(question, { endpoint, cleanMode, context, history,
   const contentType = response.headers?.get?.('content-type') || '';
   if (!contentType.includes('application/json') && response.status !== 401 && response.status !== 429 && response.status !== 503) {
     if (isGroqModelId(preferredModel)) throw new Error(groqMissingMessage({ staticHost: true }));
+    if (isGrokModelId(preferredModel)) throw new Error(grokMissingMessage({ staticHost: true }));
     if (isChatGptModelId(preferredModel)) throw new Error(chatgptMissingMessage({ staticHost: true }));
     return askDirectFreeAi(question, { mode: cleanMode, context, history, signal, preferredModel });
   }
@@ -443,10 +449,11 @@ async function askServerTutor(question, { endpoint, cleanMode, context, history,
   if (data.provider) lastProviderId = data.provider;
   lastFallbackUsed = Boolean(data.fallbackUsed);
   if (Array.isArray(data.models)) lastServerModels = data.models;
-  if (typeof data.groqConfigured === 'boolean' || typeof data.chatgptConfigured === 'boolean') {
+  if (typeof data.groqConfigured === 'boolean' || typeof data.chatgptConfigured === 'boolean' || typeof data.grokConfigured === 'boolean') {
     lastCatalog = buildTutorCatalog({
       groqConfigured: Boolean(data.groqConfigured),
-      chatgptConfigured: Boolean(data.chatgptConfigured)
+      chatgptConfigured: Boolean(data.chatgptConfigured),
+      grokConfigured: Boolean(data.grokConfigured)
     });
   }
   notifyModels();
@@ -491,6 +498,17 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
         return groq;
       }
 
+      if (isGrokModelId(preferred)) {
+        if (isStaticHost() || !catalog.grokConfigured) {
+          throw new Error(catalog.grokMessage || grokMissingMessage({ staticHost: isStaticHost() }));
+        }
+        const grok = await askServerTutor(clipped, {
+          endpoint, cleanMode, context, history, signal, preferredModel: preferred
+        });
+        saveTutorTurn(cleanMode, question, history, grok.answer);
+        return grok;
+      }
+
       if (isChatGptModelId(preferred)) {
         if (isStaticHost() || !catalog.chatgptConfigured) {
           throw new Error(catalog.chatgptMessage || chatgptMissingMessage({ staticHost: isStaticHost() }));
@@ -502,7 +520,7 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
         return chatgpt;
       }
 
-      if (preferred === AUTO_MODEL_ID && (catalog.groqConfigured || catalog.chatgptConfigured) && !isStaticHost()) {
+      if (preferred === AUTO_MODEL_ID && (catalog.groqConfigured || catalog.grokConfigured || catalog.chatgptConfigured) && !isStaticHost()) {
         try {
           const keyedFirst = await askServerTutor(clipped, {
             endpoint, cleanMode, context, history, signal, preferredModel: AUTO_MODEL_ID

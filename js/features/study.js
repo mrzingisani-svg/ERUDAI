@@ -60,9 +60,22 @@ export function pathMarkup(progress, limit = 6) {
 export function overviewStudyMarkup(progress) {
   const learning = normaliseLearning(progress.learning);
   const due = dueCards(progress).length;
+  const earned = new Set(progress.badges);
+  const nextBadge = badges.find(badge => !earned.has(badge.id));
   return `
     ${!learning.onboarding.done ? `<section class="dashboard-panel onboarding-prompt"><div><h2>Set up your free study plan</h2><p>Choose your subjects, daily goal and preferred way to learn.</p></div><a class="primary-button" href="#/welcome">Set up my study plan</a></section>` : ''}
     ${statsMarkup(progress)}
+    <section class="dashboard-panel study-record study-gap">
+      <div class="row study-between">
+        <h2>Study record</h2>
+        <a href="#/xp">XP and badges</a>
+      </div>
+      <p class="muted">${earned.size} of ${badges.length} badges earned. Points mark completed study. They are not a school mark.</p>
+      <ul class="badge-row">
+        ${badges.map(badge => `<li class="${earned.has(badge.id) ? 'is-earned' : ''}"><strong>${e(badge.name)}</strong><span>${earned.has(badge.id) ? 'Earned' : e(badge.rule)}</span></li>`).join('')}
+      </ul>
+      ${nextBadge ? `<p class="muted">Next badge: ${e(nextBadge.name)} — ${e(nextBadge.rule)}.</p>` : '<p class="muted">Every listed badge is earned.</p>'}
+    </section>
     <div class="study-shortcuts">
       <a class="study-shortcut" href="#/study"><strong>Short lessons</strong><span>Learn in 4–6 minutes</span></a>
       <a class="study-shortcut" href="#/create"><strong>Create from notes</strong><span>Quizzes and flashcards</span></a>
@@ -82,7 +95,7 @@ export function renderWelcome(view) {
     ${header(`Welcome${learner ? `, ${learner.name.split(' ')[0]}` : ''}`, 'Set up your free study plan. You can change these choices later.')}
     <form class="tool-card stack onboarding-card" id="onboarding-form">
       <label>Grade
-        <select id="welcome-grade">${['10', '11', '12'].map(grade => `<option value="${grade}" ${String(learner?.grade || '10') === grade ? 'selected' : ''}>Grade ${grade}</option>`).join('')}</select>
+        <select id="welcome-grade">${['12'].map(grade => `<option value="${grade}" ${String(learner?.grade || '12') === grade ? 'selected' : ''}>Grade ${grade}</option>`).join('')}</select>
       </label>
       <fieldset class="choice-group"><legend>Subjects you want to study</legend>
         <div class="subject-options">${subjects.map(subject => `<label class="choice"><input type="checkbox" name="subject" value="${e(subject.name)}" ${defaults.includes(subject.name) ? 'checked' : ''}><span>${e(subject.name)}</span></label>`).join('')}</div>
@@ -178,15 +191,14 @@ export function renderStudy(view) {
   if (!module) {
     const learner = getLearner();
     const available = availableModules(learner, progress);
-    const others = studyModules.filter(item => !available.includes(item));
-    view.innerHTML = `${header('Short lessons', 'Each lesson takes a few minutes and ends with a quick quiz.')}
+    view.innerHTML = `${header('Grade 12 lessons', 'Each lesson takes a few minutes and ends with a quick quiz. School study is Grade 12 only. Curriculum labels are unofficial.')}
       <label class="study-filter">Filter by subject
-        <select id="module-filter"><option value="">All subjects</option>${[...new Set(studyModules.map(item => item.subject))].map(subject => `<option>${e(subject)}</option>`).join('')}</select>
+        <select id="module-filter"><option value="">All subjects</option>${[...new Set(available.map(item => item.subject))].map(subject => `<option>${e(subject)}</option>`).join('')}</select>
       </label>
       <div class="card-grid" id="module-list"></div>`;
     const paint = () => {
       const filter = view.querySelector('#module-filter').value;
-      const list = [...available, ...others].filter(item => !filter || item.subject === filter);
+      const list = available.filter(item => !filter || item.subject === filter);
       view.querySelector('#module-list').innerHTML = list.map(item => moduleCard(item, learningNow())).join('');
     };
     view.querySelector('#module-filter').addEventListener('change', paint);

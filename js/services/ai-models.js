@@ -88,6 +88,22 @@ export const OPENAI_AI_MODELS = Object.freeze([
   })
 ]);
 
+export const XAI_API_URL = 'https://api.x.ai/v1/chat/completions';
+
+export const XAI_AI_MODELS = Object.freeze([
+  Object.freeze({
+    id: 'grok',
+    name: 'Grok',
+    provider: 'xAI',
+    model: 'grok-4.7',
+    url: XAI_API_URL,
+    format: 'openai',
+    maxTokensChat: 900,
+    maxTokensGenerate: 1800,
+    tier: 'server-key'
+  })
+]);
+
 export const FIREBASE_PICKER_MODEL = Object.freeze({
   id: 'firebase-ai',
   name: 'Tutor AI · Gemini',
@@ -110,6 +126,12 @@ export function chatgptMissingMessage({ staticHost = false } = {}) {
     : 'ChatGPT cannot answer because OPENAI_API_KEY is not set on the server.';
 }
 
+export function grokMissingMessage({ staticHost = false } = {}) {
+  return staticHost
+    ? 'Grok cannot answer on this host because Grok runs only through the MANCI AI server with XAI_API_KEY.'
+    : 'Grok cannot answer because XAI_API_KEY is not set on the server.';
+}
+
 export function isGroqModelId(id) {
   return GROQ_AI_MODELS.some(model => model.id === id);
 }
@@ -118,22 +140,29 @@ export function isChatGptModelId(id) {
   return OPENAI_AI_MODELS.some(model => model.id === id);
 }
 
+export function isGrokModelId(id) {
+  return XAI_AI_MODELS.some(model => model.id === id);
+}
+
 export function isKeyedServerModelId(id) {
-  return isGroqModelId(id) || isChatGptModelId(id);
+  return isGroqModelId(id) || isChatGptModelId(id) || isGrokModelId(id);
 }
 
 export function isServerModelId(id) {
   return id === AUTO_MODEL_ID || isKeyedServerModelId(id) || FREE_AI_MODELS.some(model => model.id === id);
 }
 
-export function buildTutorCatalog({ groqConfigured = false, chatgptConfigured = false, staticHost = false } = {}) {
+export function buildTutorCatalog({ groqConfigured = false, chatgptConfigured = false, grokConfigured = false, staticHost = false } = {}) {
   const groqReason = groqConfigured ? '' : groqMissingMessage({ staticHost });
   const chatgptReason = chatgptConfigured ? '' : chatgptMissingMessage({ staticHost });
+  const grokReason = grokConfigured ? '' : grokMissingMessage({ staticHost });
   return {
     groqConfigured: Boolean(groqConfigured) && !staticHost,
     groqMessage: groqConfigured && !staticHost ? '' : groqReason,
     chatgptConfigured: Boolean(chatgptConfigured) && !staticHost,
     chatgptMessage: chatgptConfigured && !staticHost ? '' : chatgptReason,
+    grokConfigured: Boolean(grokConfigured) && !staticHost,
+    grokMessage: grokConfigured && !staticHost ? '' : grokReason,
     models: [
       { id: AUTO_MODEL_ID, name: 'Auto', provider: 'MANCI AI', available: true, reason: '' },
       ...GROQ_AI_MODELS.map(model => ({
@@ -143,6 +172,14 @@ export function buildTutorCatalog({ groqConfigured = false, chatgptConfigured = 
         model: model.model,
         available: Boolean(groqConfigured) && !staticHost,
         reason: groqConfigured && !staticHost ? '' : groqReason
+      })),
+      ...XAI_AI_MODELS.map(model => ({
+        id: model.id,
+        name: model.name,
+        provider: model.provider,
+        model: model.model,
+        available: Boolean(grokConfigured) && !staticHost,
+        reason: grokConfigured && !staticHost ? '' : grokReason
       })),
       ...OPENAI_AI_MODELS.map(model => ({
         id: model.id,

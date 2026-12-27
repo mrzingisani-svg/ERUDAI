@@ -249,17 +249,53 @@
 .tutor-lightbox-body svg,
 .tutor-lightbox-body img { width: 100%; height: auto; display: block; }
 .overview-quote-bg {
-  margin: 0 0 16px;
-  padding: 4px 2px 8px;
+  margin: 0 0 18px;
+  padding: 8px 2px 12px;
+  border-bottom: 1px solid var(--erud-border);
 }
+.overview-quote-bg blockquote { margin: 0; }
 .overview-quote-bg p {
   margin: 0;
-  font-size: clamp(1.35rem, 3.2vw, 2.35rem);
+  font-size: clamp(1.25rem, 2.8vw, 2.05rem);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.03em;
-  color: #1c1c1e;
+  color: var(--erud-text);
 }
+.overview-quote-bg footer {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.overview-quote-bg cite {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--erud-text);
+}
+.overview-quote-bg a { color: var(--erud-muted); font-size: 0.86rem; }
+.study-record h2 { margin: 0; }
+.badge-row {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+.badge-row li {
+  border: 1px solid var(--erud-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+.badge-row li span { color: var(--erud-muted); font-size: 0.8rem; }
+.badge-row li.is-earned { border-color: var(--erud-text); }
+.skill-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 8px; }
+.knowledge-essay p { max-width: 68ch; line-height: 1.65; }
+.source-list { margin: 8px 0 0; padding-left: 1.2rem; }
+.atp-term { margin-top: 16px; }
+.atp-term h3 { margin: 0 0 8px; }
 .tutor-feedback {
   border-top: 1px solid var(--erud-border);
   padding-top: 10px;

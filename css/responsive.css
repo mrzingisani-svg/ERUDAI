@@ -18,7 +18,7 @@
 }
 
 @media (max-width: 700px) {
-  .brand-mark, .brand-mark svg, .brand-mark img { width: 32px; height: 32px; }
+  .brand-mark, .brand-mark svg, .brand-mark img { width: 36px; height: 36px; }
   .top-actions { gap: 4px; }
   .theme-toggle { padding-inline: 0; }
   .page-content { padding-inline: 18px; }
@@ -40,6 +40,13 @@
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
   }
+  .logo-svg,
+  .logo-spark,
+  .logo-ai-ring,
+  .live-light,
+  .intel-light,
+  .brand-mark .logo-svg,
+  .auth-logo .logo-svg,
   .icon,
   .nav-list a:hover .icon,
   .mobile-nav a:hover .icon,

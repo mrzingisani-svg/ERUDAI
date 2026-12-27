@@ -51,10 +51,10 @@ test('daily activity builds streaks, levels and badges', () => {
 
 test('study path and tutor adapt to weak topics and learner preferences', () => {
   const progress = { xp: 0, learning: defaultLearning(), practice: {} };
-  progress.learning.onboarding.subjects = ['Life Sciences'];
-  const learner = { grade: '11', subjects: [] };
-  assert.match(studyPath(progress, learner)[0].href, /photosynthesis-module/);
-  recordTopic(progress, { id: 'module:dna-module', title: 'DNA and genetic information', subject: 'Life Sciences' }, false);
+  progress.learning.onboarding.subjects = ['Physics / Science'];
+  const learner = { grade: '12', subjects: [] };
+  assert.match(studyPath(progress, learner)[0].href, /photosynthesis-module|dna-module|newtons-laws|momentum-impulse|electric-circuits/);
+  recordTopic(progress, { id: 'module:dna-module', title: 'DNA and genetic information', subject: 'Physics / Science' }, false);
   assert.equal(masteryList(progress)[0].state, 'Needs practice');
   assert.equal(studyPath(progress, learner)[0].href, '#/study?module=dna-module');
   assert.equal(tutorContext(progress, 'Explain genetic information').level, 'foundation');

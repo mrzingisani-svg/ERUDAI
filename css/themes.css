@@ -28,7 +28,7 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="dark"] body {
-  background: #000000;
+  background: transparent;
   color: #ffffff;
 }
 html[data-theme="dark"] body::before,
@@ -41,7 +41,8 @@ html[data-theme="dark"] .nav-list a[aria-current="page"] {
   border-color: transparent;
 }
 html[data-theme="dark"] .brand-word { color: #ffffff; }
-html[data-theme="dark"] .brand-ai { color: #ffffff; background: none; }
+html[data-theme="dark"] .brand-ai { color: #ffffff; background: none; border-color: #ffffff; }
+html[data-theme="dark"] .brand-split { background: #ffffff; }
 html[data-theme="dark"] .outline-button {
   background: transparent;
   color: #ffffff;
@@ -146,7 +147,14 @@ html[data-theme="dark"] .icon-button[aria-pressed="true"] {
 }
 html[data-theme="dark"] .mobile-nav { background: #000000; }
 html[data-theme="dark"] .model-pill.is-cooldown { color: #ffffff; }
-html[data-theme="dark"] .overview-quote-bg p { color: #f5f5f7; }
+html[data-theme="dark"] .overview-quote-bg p,
+html[data-theme="dark"] .overview-quote-bg cite { color: #f5f5f7; }
+html[data-theme="dark"] .logo-plate { fill: #ffffff; }
+html[data-theme="dark"] .logo-m { fill: #000000; }
+html[data-theme="dark"] .logo-split,
+html[data-theme="dark"] .logo-ai-ring,
+html[data-theme="dark"] .logo-ai-ray { stroke: #000000; }
+html[data-theme="dark"] .logo-spark { fill: #000000; }
 html[data-theme="dark"] .tutor-visual,
 html[data-theme="dark"] .tutor-lightbox-card {
   background: #000000;

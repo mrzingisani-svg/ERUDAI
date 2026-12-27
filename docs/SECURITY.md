@@ -24,7 +24,7 @@ Theme, eye care and Lite mode stay in `localStorage`. After sign-in, the browser
 
 ## Tutor AI
 
-When Lite mode is off and the device is online, a question that the local tools cannot answer can go to Groq, ChatGPT, Firebase AI Logic, or the free server models. Auto uses Groq first only when the server has `GROQ_API_KEY`, then ChatGPT when the server has `OPENAI_API_KEY`. The browser never receives those keys. If a key is missing, Tutor AI keeps the remaining fallbacks and tells the learner that the model is not configured. The page includes the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check. It does not include a Gemini API key, a Groq API key, an OpenAI API key, or an App Check debug token. If Firebase AI Logic is unavailable, rate-limited, or App Check is not ready, the question is posted to `/api/tutor`. The server calls Groq when configured, then ChatGPT when configured, then free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. The question leaves the learner's device. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip live requests.
+When Lite mode is off and the device is online, a question that the local tools cannot answer can go to Groq, Grok, ChatGPT, Firebase AI Logic, or the free server models. Auto uses Groq first only when the server has `GROQ_API_KEY`, then Grok when the server has `XAI_API_KEY`, then ChatGPT when the server has `OPENAI_API_KEY`. The browser never receives those keys. If a key is missing, Tutor AI keeps the remaining fallbacks and tells the learner that the model is not configured. The page includes the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check. It does not include a Gemini API key, a Groq API key, an xAI API key, an OpenAI API key, or an App Check debug token. If Firebase AI Logic is unavailable, rate-limited, or App Check is not ready, the question is posted to `/api/tutor`. The server calls Groq when configured, then Grok when configured, then ChatGPT when configured, then free OVHcloud and Pollinations text APIs, and tries the next one if the first is busy. The question leaves the learner's device. Learners should not type passwords, ID numbers, OTPs or NSFAS login details. Lite mode and offline use skip live requests.
 
 App Check debug mode is enabled only on localhost. Other hosts use reCAPTCHA Enterprise. See `docs/FIREBASE.md`.
 
@@ -34,7 +34,11 @@ Uploaded notes and PDFs are read in the browser. Instant study-set generation st
 
 ## Plans and advertising
 
-Checkout is not live. Any signed-in learner can change their own plan for review. Set `ERUDAI_DEMO_PLANS=off` before a public release and connect a payment provider whose verified server-side events update `learner_plans`. The app collects no payment details. Free-tier ads are local placeholders and make no requests to advertising networks. Premium tools that run offline are controlled by the browser interface.
+Checkout is not live. Any signed-in learner can change their own plan for review. Set `ERUDAI_DEMO_PLANS=off` before a public release and connect a payment provider whose verified server-side events update `learner_plans`. The app collects no payment details. Study pages show no ads and make no requests to advertising networks. Premium tools that run offline are controlled by the browser interface.
+
+## Chat, comments, posting and private notes
+
+Study chat, comments and posts stay on the learner's device. The forms reject phone numbers, email addresses, 13-digit ID numbers and similar personal details. Private notes stay on the Private page and are not copied into posting, comments or chat. Study rooms remain private and still reject contact details.
 
 ## Family sharing and study rooms
 

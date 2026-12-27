@@ -253,11 +253,10 @@ export function masteryList(progress) {
 }
 
 export function availableModules(learner, progress) {
-  const grade = String(learner?.grade || '10');
   const preferences = normaliseLearning(progress.learning).onboarding;
   const chosen = preferences.subjects.length ? preferences.subjects : (learner?.subjects || []);
   return studyModules
-    .filter(module => module.grades.includes(grade) || module.grades.some(item => Number(item) < Number(grade)))
+    .filter(module => module.grades.includes('12'))
     .sort((a, b) => {
       const rank = module => (chosen.includes(module.subject) ? 0 : module.subject === 'Study skills' ? 2 : 1);
       return rank(a) - rank(b);
@@ -303,7 +302,7 @@ export function studyPath(progress, learner, now = Date.now()) {
     add({
       key: `module:${module.id}`,
       title: module.title,
-      reason: record ? 'Continue this short module.' : chosen.includes(module.subject) ? `One of your chosen subjects · ${module.minutes} min` : `Suggested for Grade ${learner?.grade || '10'} · ${module.minutes} min`,
+      reason: record ? 'Continue this short module.' : chosen.includes(module.subject) ? `One of your chosen subjects · ${module.minutes} min` : `Suggested for Grade 12 · ${module.minutes} min`,
       href: `#/study?module=${module.id}`,
       module
     });

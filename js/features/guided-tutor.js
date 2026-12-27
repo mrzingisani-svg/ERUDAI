@@ -10,7 +10,7 @@ import {
   loadTutorCatalog,
   getTutorCatalog
 } from '../services/ai-service.js';
-import { BYO_PROVIDERS, chatgptMissingMessage, groqMissingMessage, isChatGptModelId, isGroqModelId } from '../services/ai-models.js';
+import { BYO_PROVIDERS, chatgptMissingMessage, grokMissingMessage, groqMissingMessage, isChatGptModelId, isGrokModelId, isGroqModelId } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { visualForAnswer } from '../services/tutor-visuals.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
@@ -57,6 +57,9 @@ function keyedUnavailable(error) {
   if (isGroqModelId(getPreferredAiModel()) && /Groq cannot answer/.test(message)) {
     return { answer: message, label: 'Tutor AI · Groq unavailable' };
   }
+  if (isGrokModelId(getPreferredAiModel()) && /Grok cannot answer/.test(message)) {
+    return { answer: message, label: 'Tutor AI · Grok unavailable' };
+  }
   if (isChatGptModelId(getPreferredAiModel()) && /ChatGPT cannot answer/.test(message)) {
     return { answer: message, label: 'Tutor AI · ChatGPT unavailable' };
   }
@@ -73,6 +76,7 @@ function prettyLabel(title, source) {
     local: 'On this device',
     'groq-unavailable': 'Groq unavailable',
     'chatgpt-unavailable': 'ChatGPT unavailable',
+    'grok-unavailable': 'Grok unavailable',
     safeEval: 'Calculator',
     converter: 'Unit converter',
     stats: 'Statistics',
@@ -81,7 +85,7 @@ function prettyLabel(title, source) {
     wikipedia: 'Wikipedia'
   };
   const sourceLabel = labels[source] || source;
-  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable', 'chatgpt-unavailable'].includes(source)) {
+  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable', 'chatgpt-unavailable', 'grok-unavailable'].includes(source)) {
     return title;
   }
   return `${title} · ${sourceLabel}`;
@@ -150,7 +154,7 @@ export function renderGuidedTutor(view) {
           </label>
         </div>
         <div class="ai-composer-box">
-          <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 10–12 work">${e(initial.slice(0, 240))}</textarea>
+          <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 12 work or a modern skill">${e(initial.slice(0, 240))}</textarea>
           <button class="ai-send" type="submit" aria-label="Send">${icon('send')}</button>
         </div>
         <p class="muted ai-composer-note" id="ai-model-status" role="status"></p>
@@ -203,18 +207,21 @@ export function renderGuidedTutor(view) {
     const groqNote = catalog.groqConfigured
       ? 'Auto uses Groq first when it is configured.'
       : (catalog.groqMessage || groqMissingMessage());
+    const grokNote = catalog.grokConfigured
+      ? (catalog.groqConfigured ? ' Grok is next if Groq is busy.' : ' Auto uses Grok first when Groq is not configured.')
+      : ` ${catalog.grokMessage || grokMissingMessage()}`;
     const chatgptNote = catalog.chatgptConfigured
-      ? (catalog.groqConfigured ? ' ChatGPT is next if Groq is busy.' : ' Auto uses ChatGPT first when Groq is not configured.')
+      ? ((catalog.groqConfigured || catalog.grokConfigured) ? ' ChatGPT is next if the earlier models are busy.' : ' Auto uses ChatGPT first when Groq and Grok are not configured.')
       : ` ${catalog.chatgptMessage || chatgptMissingMessage()}`;
     const liteNote = canUseNetwork() ? '' : ' Lite mode or offline study keeps answers on this device.';
-    modelStatus.textContent = `${groqNote}${chatgptNote}${liteNote} Do not type ID numbers or passwords.`;
+    modelStatus.textContent = `${groqNote}${grokNote}${chatgptNote}${liteNote} Do not type ID numbers or passwords.`;
   };
 
   const describe = () => {
     const progress = getSnapshot().progress;
     const context = tutorContext(progress, input.value);
     const labels = { foundation: 'Extra support', standard: 'Standard', challenge: 'Challenge' };
-    adaptation.textContent = `Grade ${learner?.grade || '10'} · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
+    adaptation.textContent = `Grade 12 · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
   };
 
   renderModelPicker();
@@ -275,7 +282,7 @@ export function renderGuidedTutor(view) {
     if (disposed) return;
     if (!session) {
       output.innerHTML = status ? `<p class="muted ai-thread-status">${e(status)}</p>` : emptyState();
-      input.placeholder = 'Ask anything about Grade 10–12 work';
+      input.placeholder = 'Ask anything about Grade 12 work or a modern skill';
       return;
     }
     output.innerHTML = `

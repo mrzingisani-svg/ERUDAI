@@ -27,6 +27,16 @@ const PATHS = {
   premium: '<path d="M12 3v3M12 18v3M4.9 6.5l2.1 2.1M17 15.4l2.1 2.1M3 12h3M18 12h3M4.9 17.5l2.1-2.1M17 8.6l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',
   plans: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>',
   profile: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  papers: '<path d="M7 4h8l4 4v12H7z"/><path d="M15 4v4h4"/><path d="M9 12h6M9 16h4"/>',
+  skills: '<path d="M12 3v4M12 17v4M4.5 12h4M15.5 12h4"/><path d="m7 7 2.2 2.2M14.8 14.8 17 17M17 7l-2.2 2.2M9.2 14.8 7 17"/>',
+  chat: '<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H10l-4 4v-4H7.5A2.5 2.5 0 0 1 5 12.5z"/>',
+  comments: '<path d="M6 5h12v9H9l-3 3z"/>',
+  live: '<circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 14 0"/><path d="M2.5 12a9.5 9.5 0 0 1 19 0"/>',
+  posting: '<path d="M12 5v14M5 12h14"/>',
+  bulletins: '<path d="M5 6h14v9H8l-3 3z"/><path d="M8 10h8M8 13h5"/>',
+  markets: '<path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M22 19H2"/>',
+  ainav: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/><path d="m6.2 6.2 1.8 1.8M16 16l1.8 1.8M17.8 6.2 16 8M8 16l-1.8 1.8"/>',
+  private: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   moon: '<path d="M16.5 13.2A6.5 6.5 0 0 1 10.8 4 7 7 0 1 0 20 13.8a6.4 6.4 0 0 1-3.5-.6z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>',
@@ -78,7 +88,17 @@ export const NAV_ICONS = {
   offline: 'offline',
   premium: 'premium',
   plans: 'plans',
-  profile: 'profile'
+  profile: 'profile',
+  papers: 'papers',
+  skills: 'skills',
+  bulletins: 'bulletins',
+  markets: 'markets',
+  ainav: 'ainav',
+  chat: 'chat',
+  comments: 'comments',
+  live: 'live',
+  posting: 'posting',
+  private: 'private'
 };
 
 export function icon(name, { filled = false, className = 'icon' } = {}) {

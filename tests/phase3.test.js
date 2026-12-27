@@ -142,7 +142,7 @@ test('certificates require completed courses or paths and are issued once', asyn
       progress: {
         lessons,
         quizzes: { [course.id]: { passed: true, correct: 3, total: 3 } },
-        learning: { modules: { 'newtons-laws': { completed: true }, 'electric-circuits': { completed: true } } }
+        learning: { modules: { 'newtons-laws': { completed: true }, 'electric-circuits': { completed: true }, 'momentum-impulse': { completed: true } } }
       }
     });
     const issued = await learner.call('/api/certificates', 'POST', { programId: 'course-intro-ai' });

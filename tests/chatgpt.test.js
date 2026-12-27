@@ -45,6 +45,7 @@ test('choosing ChatGPT without a server key fails clearly and Auto still uses th
       question: 'Explain photosynthesis',
       groqApiKey: '',
       openaiApiKey: '',
+      xaiApiKey: '',
       preferredModel: 'chatgpt',
       tutorFetch: async () => new Response('should not be called', { status: 500 })
     }),
@@ -55,6 +56,7 @@ test('choosing ChatGPT without a server key fails clearly and Auto still uses th
     question: 'Explain photosynthesis',
     groqApiKey: '',
     openaiApiKey: '',
+    xaiApiKey: '',
     preferredModel: 'auto',
     tutorFetch: async () => new Response(JSON.stringify({
       choices: [{ message: { content: 'Plants make glucose from light.' } }]
@@ -73,6 +75,7 @@ test('configured ChatGPT is used when Auto has no Groq key and stays on the serv
     preferredModel: 'auto',
     groqApiKey: '',
     openaiApiKey: 'test-openai-key',
+    xaiApiKey: '',
     tutorFetch: async (url, init) => {
       calls.push({ url: String(url), auth: init.headers.Authorization || '', model: JSON.parse(init.body).model });
       if (String(url).includes('api.openai.com')) {
@@ -148,6 +151,9 @@ test('tutor visuals match lesson pictures and study quotes stay short', () => {
   assert.match(photo.note, /not been independently verified/);
   const solver = findTutorVisual('2x+3=11', 'x = 4');
   assert.ok(solver);
-  assert.ok(studyQuotes.every(quote => quote.length < 80));
-  assert.equal(typeof quoteForDay(new Date('2026-12-27')), 'string');
+  assert.ok(studyQuotes.every(quote => quote.text && quote.author && quote.source && quote.url));
+  assert.ok(studyQuotes.some(quote => quote.author === 'Nelson Mandela' && quote.text === 'Education is the most powerful weapon we can use to change the world.'));
+  const daily = quoteForDay(new Date('2026-12-27'));
+  assert.equal(typeof daily.text, 'string');
+  assert.ok(daily.author);
 });

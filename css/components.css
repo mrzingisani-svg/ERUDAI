@@ -1,14 +1,68 @@
 .brand-word { letter-spacing: -0.9px; }
+.brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-split {
+  width: 1px;
+  height: 1.05em;
+  background: currentColor;
+  opacity: 0.45;
+}
 .brand-ai {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.8em;
+  margin-left: 0;
+  padding: 2px 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
   color: var(--erud-text);
-  margin-left: 1px;
+  font-size: 0.72em;
+  letter-spacing: 0.12em;
 }
 .brand-name small { letter-spacing: 1.35px; }
+.auth-wordmark { margin: 0; }
 
 .logo-svg { overflow: visible; color: var(--erud-text); }
+.logo-plate {
+  fill: var(--erud-text);
+}
+.logo-m { fill: var(--erud-cloud); }
+.logo-split,
+.logo-ai-ring,
+.logo-ai-ray {
+  fill: none;
+  stroke: var(--erud-cloud);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.logo-spark {
+  fill: var(--erud-cloud);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.brand-mark .logo-svg,
+.auth-logo .logo-svg {
+  animation: logo-float 5.6s ease-in-out infinite;
+}
+.logo-spark { animation: logo-spark 2.8s ease-in-out infinite; }
+.logo-ai-ring { animation: logo-ring 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes logo-spark {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes logo-ring {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.auth-brand { display: grid; justify-items: start; gap: 8px; }
+.auth-tagline { margin: 0; color: var(--erud-muted); font-size: 0.92rem; font-weight: 600; }
 .auth-logo {
-  width: 44px;
-  height: 44px;
+  width: 72px;
+  height: 72px;
   color: var(--erud-text);
 }
 .auth-logo .logo-svg { width: 72px; height: 72px; }
@@ -345,8 +399,8 @@ input[type="radio"], input[type="checkbox"] {
 .auth-card p { margin: 0; }
 .auth-card label { gap: 4px; }
 .auth-card input, .auth-card select { padding: 8px 10px; }
-.auth-logo { width: 44px; height: 44px; }
-.auth-logo .logo-svg { width: 44px; height: 44px; }
+.auth-logo { width: 72px; height: 72px; }
+.auth-logo .logo-svg { width: 72px; height: 72px; }
 .auth-card h1 { margin: 0; font-family: var(--erud-font-display); font-size: 1.45rem; line-height: 1.15; }
 .connection-banner {
   margin: 0;
