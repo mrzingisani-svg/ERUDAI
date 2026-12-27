@@ -14,6 +14,7 @@ export function renderSkills(view) {
       <article class="tool-card stack">
         <p class="chip">${e(selected.group)}</p>
         <p>${e(selected.lesson)}</p>
+        ${selected.steps?.length ? `<h2>Do this now</h2><ol class="skill-steps">${selected.steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>` : ''}
         <p class="muted">These notes are unofficial study aids for work, learning and life.</p>
       </article>`;
     return;

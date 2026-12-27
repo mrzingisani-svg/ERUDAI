@@ -4,6 +4,8 @@ import { subjects, curriculumScope, schoolSubjects } from '../js/data/subjects.j
 import { studyModules } from '../js/data/modules.js';
 import { modernSkills } from '../js/data/skills.js';
 import { pastPapers } from '../js/data/papers.js';
+import { encyclopedia, essayWordCount } from '../js/data/knowledge.js';
+import { studyQuotes } from '../js/data/study-quotes.js';
 import { containsPersonalData } from '../js/shared/validation.js';
 import { APP_CONFIG } from '../js/core/config.js';
 
@@ -45,4 +47,31 @@ test('community routes are registered', () => {
   for (const route of ['chat', 'comments', 'live', 'posting', 'private', 'skills', 'papers']) {
     assert.ok(APP_CONFIG.routes.includes(route), route);
   }
+});
+
+test('Grade 12 checklists follow CAPS ATP terms and stay unverified study help', () => {
+  assert.match(curriculumScope.status, /Aligned study help/);
+  assert.match(curriculumScope.status, /not been independently verified/);
+  assert.ok(curriculumScope.sources.length >= 4);
+  for (const subject of subjects) {
+    assert.ok(subject.terms.length >= 4, subject.name);
+    assert.ok(subject.topics['12'].length >= 4, subject.name);
+    assert.match(subject.atpNote, /ATP|JOP/);
+  }
+});
+
+test('modern skills include practical steps a learner can do', () => {
+  for (const skill of modernSkills) {
+    assert.ok(Array.isArray(skill.steps) && skill.steps.length >= 4, skill.id);
+    assert.ok(skill.steps.every(step => step.length > 12 && step.length < 160), skill.id);
+  }
+});
+
+test('encyclopedia essays are long, sourced, and quotes stay attributed', () => {
+  for (const entry of encyclopedia) {
+    assert.ok(essayWordCount(entry) >= 220, entry.id);
+    assert.ok(entry.sources.length >= 1, entry.id);
+    assert.ok(entry.sources.every(source => source.url.startsWith('https://') || source.url.startsWith('http://')), entry.id);
+  }
+  assert.ok(studyQuotes.every(quote => quote.author && quote.source));
 });

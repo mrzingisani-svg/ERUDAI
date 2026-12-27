@@ -6,11 +6,53 @@
 .brand-name small { letter-spacing: 1.35px; }
 
 .logo-svg { overflow: visible; color: var(--erud-text); }
+.logo-plate {
+  fill: var(--erud-text);
+}
+.logo-page {
+  fill: var(--erud-cloud);
+  stroke: var(--erud-cloud);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.logo-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.logo-spine,
+.logo-line {
+  fill: none;
+  stroke: var(--erud-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.logo-spark { fill: var(--erud-cloud); }
+.brand-mark .logo-svg,
+.auth-logo .logo-svg {
+  animation: logo-float 5.6s ease-in-out infinite;
+}
+.logo-page-left { animation: logo-page-left 5.6s ease-in-out infinite; }
+.logo-page-right { animation: logo-page-right 5.6s ease-in-out infinite; }
+.logo-spark { animation: logo-spark 2.8s ease-in-out infinite; }
+@keyframes logo-page-left {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-4deg); }
+}
+@keyframes logo-page-right {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes logo-spark {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
 .auth-brand { display: grid; justify-items: start; gap: 8px; }
 .auth-tagline { margin: 0; color: var(--erud-muted); font-size: 0.92rem; font-weight: 600; }
 .auth-logo {
-  width: 44px;
-  height: 44px;
+  width: 72px;
+  height: 72px;
   color: var(--erud-text);
 }
 .auth-logo .logo-svg { width: 72px; height: 72px; }
@@ -347,8 +389,8 @@ input[type="radio"], input[type="checkbox"] {
 .auth-card p { margin: 0; }
 .auth-card label { gap: 4px; }
 .auth-card input, .auth-card select { padding: 8px 10px; }
-.auth-logo { width: 44px; height: 44px; }
-.auth-logo .logo-svg { width: 44px; height: 44px; }
+.auth-logo { width: 72px; height: 72px; }
+.auth-logo .logo-svg { width: 72px; height: 72px; }
 .auth-card h1 { margin: 0; font-family: var(--erud-font-display); font-size: 1.45rem; line-height: 1.15; }
 .connection-banner {
   margin: 0;

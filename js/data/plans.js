@@ -1,7 +1,7 @@
 export const plans = Object.freeze([
   {
-    id: 'free', name: 'Free', price: 0, ads: true, aiDaily: 10, decks: 5,
-    summary: 'Core study tools, supported by ads.',
+    id: 'free', name: 'Free', price: 0, ads: false, aiDaily: 10, decks: 5,
+    summary: 'Core study tools, with no ads.',
     features: [],
     includes: [
       'All short lessons, flashcards, quizzes and spaced repetition',
@@ -9,7 +9,7 @@ export const plans = Object.freeze([
       'Instant study sets created on your device',
       '10 live AI requests per day',
       'Up to 5 saved study sets',
-      'Placeholder ads between study sessions'
+      'No advertising on study pages'
     ]
   },
   {
@@ -17,7 +17,7 @@ export const plans = Object.freeze([
     summary: 'An ad-free plan for everyday schoolwork.',
     features: ['revision'],
     includes: [
-      'Everything in Free, without ads',
+      'Everything in Free',
       '40 live AI requests per day',
       'Up to 10 saved study sets',
       'Downloadable revision sheets for lessons and study sets'

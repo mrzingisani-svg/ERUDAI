@@ -2,7 +2,7 @@
 export const studyModules = Object.freeze([
   {
     id: 'linear-equations', title: 'Solving linear equations', subject: 'Mathematics', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Equations revision' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Equations revision' },
     text: 'A linear equation has an unknown with the highest power of one. To solve a linear equation, perform the same operation on both sides to keep the equation balanced. Inverse operations undo each other: subtraction undoes addition, and division undoes multiplication. For 3x + 4 = 19, subtract 4 from both sides to get 3x = 15. Then divide both sides by 3 to get x = 5. Substitute the answer into the original equation to check that both sides are equal.',
     summary: ['Do the same operation to both sides.', 'Use inverse operations to isolate the unknown.', 'Substitute your answer to check it.'],
     diagram: [
@@ -23,7 +23,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'quadratic-equations', title: 'Quadratic equations and the discriminant', subject: 'Mathematics', grades: ['12'], minutes: 6,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Quadratic equations', exam: 'National Senior Certificate (NSC)' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Quadratic equations', exam: 'National Senior Certificate (NSC)' },
     prerequisite: 'linear-equations',
     text: 'A quadratic equation can be written as ax² + bx + c = 0, where a is not zero. The discriminant is Δ = b² − 4ac. If the discriminant is positive, the equation has two different real roots. If the discriminant is zero, the equation has one repeated real root. If the discriminant is negative, the equation has no real roots. The quadratic formula is x = [−b ± √(b² − 4ac)] / 2a. For x² − 5x + 6 = 0, the discriminant is 25 − 24 = 1, and the roots are 2 and 3.',
     summary: ['Write the equation in standard form.', 'Calculate Δ = b² − 4ac.', 'The sign of Δ tells you how many real roots exist.'],
@@ -44,7 +44,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'sequences-series', title: 'Sequences and series', subject: 'Mathematics', grades: ['12'], minutes: 6,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Sequences and series', exam: 'National Senior Certificate (NSC)' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Sequences and series', exam: 'National Senior Certificate (NSC)' },
     text: 'An arithmetic sequence has a constant difference between consecutive terms. The nth term is Tn = a + (n − 1)d, where a is the first term and d is the common difference. A geometric sequence has a constant ratio r. The nth term is Tn = a r^(n−1). A series is the sum of the terms of a sequence. For a finite arithmetic series, Sn = n/2 [2a + (n − 1)d]. Check the first few terms before you use a formula.',
     summary: ['Arithmetic sequences add a constant difference.', 'Geometric sequences multiply by a constant ratio.', 'A series is a sum of terms.'],
     diagram: [
@@ -64,7 +64,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'math-lit-budgets', title: 'Budgets and finance plans', subject: 'Mathematical Literacy', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Budgets' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Budgets' },
     text: 'A budget compares income with expenses over a set time. Income is money coming in. Expenses are money going out. A surplus remains when income is greater than expenses. A deficit appears when expenses are greater than income. Fixed expenses, such as rent, stay similar each month. Variable expenses, such as airtime, can change. Write the period, list the amounts, then subtract total expenses from total income.',
     summary: ['Income minus expenses gives surplus or deficit.', 'Fixed expenses stay similar; variable expenses change.', 'Name the time period of the budget.'],
     diagram: [
@@ -84,7 +84,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'newtons-laws', title: "Newton's second law", subject: 'Physics / Science', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Newton’s laws revision', exam: 'National Senior Certificate (NSC)' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Newton’s laws revision', exam: 'National Senior Certificate (NSC)' },
     text: "Newton's second law states that the net force on an object equals its mass multiplied by its acceleration. Force is measured in newtons, mass in kilograms, and acceleration in metres per second squared. A larger net force produces a larger acceleration for the same mass. A larger mass produces a smaller acceleration for the same net force. If the net force is zero, the acceleration is zero. For a 4 kg object accelerating at 2 m/s², the net force is 8 N.",
     summary: ['Net force = mass × acceleration.', 'Zero net force means zero acceleration.', 'Use kilograms, metres and seconds.'],
     diagram: [
@@ -104,7 +104,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'momentum-impulse', title: 'Momentum and impulse', subject: 'Physics / Science', grades: ['12'], minutes: 6,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Momentum and impulse', exam: 'National Senior Certificate (NSC)' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Momentum and impulse', exam: 'National Senior Certificate (NSC)' },
     text: 'Momentum is the product of mass and velocity: p = m v. It is a vector, so direction matters. The SI unit is kg·m/s. Impulse is the change in momentum, and it also equals the net force multiplied by the time it acts: Fnet Δt = Δp. A longer stopping time can reduce the force for the same change in momentum. Choose a positive direction before you substitute values.',
     summary: ['Momentum p = m v.', 'Impulse equals change in momentum.', 'Direction must be chosen before calculating.'],
     diagram: [
@@ -124,7 +124,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'electric-circuits', title: 'Current, voltage and resistance', subject: 'Physics / Science', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Electric circuits revision' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Electric circuits revision' },
     text: 'Electric current is the rate of flow of charge and is measured in amperes. Potential difference is measured in volts. Resistance is measured in ohms. For an ohmic conductor at constant temperature, potential difference equals current multiplied by resistance: V = I × R. In a series circuit, the same current flows through each component. In a parallel circuit, each branch has the same potential difference across it.',
     summary: ['V = I × R for an ohmic conductor at constant temperature.', 'Series components carry the same current.', 'Parallel branches share the same potential difference.'],
     diagram: [
@@ -144,7 +144,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'photosynthesis-module', title: 'Photosynthesis', subject: 'Physics / Science', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Energy transformations revision' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Energy transformations revision' },
     text: 'Photosynthesis is the process by which plants use light energy to make glucose from carbon dioxide and water. Chlorophyll is the green pigment that absorbs light in chloroplasts. Oxygen is released as a product of photosynthesis. The light-dependent reactions take place in the thylakoid membranes. The Calvin cycle takes place in the stroma and uses ATP and NADPH to build sugars. Light intensity, carbon dioxide concentration and temperature can limit the rate of photosynthesis.',
     summary: ['Plants use carbon dioxide, water and light.', 'Photosynthesis produces glucose and releases oxygen.', 'Light, carbon dioxide and temperature affect the rate.'],
     diagram: [
@@ -164,8 +164,8 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'dna-module', title: 'DNA and genetic information', subject: 'Physics / Science', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'DNA and RNA', exam: 'National Senior Certificate (NSC)' },
-    text: 'DNA stores genetic information as a sequence of nucleotide bases. The four bases in DNA are adenine, thymine, cytosine and guanine. Adenine pairs with thymine, and cytosine pairs with guanine. DNA has a double helix structure made of two strands. A gene is a segment of DNA that contains information for making RNA or a protein. DNA replication is semi-conservative because each new DNA molecule contains one original strand and one new strand.',
+    alignment: null,
+    text: 'This is general science reading, not a Grade 12 Physical Sciences ATP topic. DNA stores genetic information as a sequence of nucleotide bases. The four bases in DNA are adenine, thymine, cytosine and guanine. Adenine pairs with thymine, and cytosine pairs with guanine. DNA has a double helix structure made of two strands. A gene is a segment of DNA that contains information for making RNA or a protein. DNA replication is semi-conservative because each new DNA molecule contains one original strand and one new strand.',
     summary: ['DNA stores genetic information.', 'A pairs with T; C pairs with G.', 'Replication keeps one original strand in each new molecule.'],
     diagram: [
       { label: 'Nucleotides', detail: 'Sugar, phosphate and base' },
@@ -184,7 +184,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'english-paper1', title: 'English Paper 1 skills', subject: 'English', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Paper 1 skills' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Language in context' },
     text: 'English Paper 1 usually checks comprehension, summary and language. Read the questions before a long passage so you know what to look for. In a summary, keep the main points and use your own words. For language questions, look at the whole sentence, not only one word. Tone is the writer’s attitude. Register is the level of formality. Check spelling of names and subject words before you finish.',
     summary: ['Read the questions first.', 'Summarise in your own words.', 'Tone is attitude; register is formality.'],
     diagram: [
@@ -204,7 +204,7 @@ export const studyModules = Object.freeze([
   },
   {
     id: 'fal-exam', title: 'Afrikaans FAL exam skills', subject: 'Afrikaans FAL', grades: ['12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Eksamenvaardighede' },
+    alignment: { curriculum: 'CAPS ATP aligned study help', grade: '12', topic: 'Luister, lees, skryf en taal' },
     text: 'In Afrikaans First Additional Language, exam tasks often include a begripstoets, an opsomming, letterkunde and transactional writing. Read the instruction words carefully: noem, verduidelik and bespreek ask for different kinds of answers. Keep to the required length. Match the register of a letter, dialogue or report to the task. Check verb forms and word order before you finish.',
     summary: ['Read instruction words carefully.', 'Keep to the required length.', 'Match register to the task.'],
     diagram: [

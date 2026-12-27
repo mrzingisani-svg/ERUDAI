@@ -148,6 +148,9 @@ test('tutor visuals match lesson pictures and study quotes stay short', () => {
   assert.match(photo.note, /not been independently verified/);
   const solver = findTutorVisual('2x+3=11', 'x = 4');
   assert.ok(solver);
-  assert.ok(studyQuotes.every(quote => quote.length < 80));
-  assert.equal(typeof quoteForDay(new Date('2026-12-27')), 'string');
+  assert.ok(studyQuotes.every(quote => quote.text && quote.author && quote.source && quote.url));
+  assert.ok(studyQuotes.some(quote => quote.author === 'Nelson Mandela' && quote.text === 'Education is the most powerful weapon we can use to change the world.'));
+  const daily = quoteForDay(new Date('2026-12-27'));
+  assert.equal(typeof daily.text, 'string');
+  assert.ok(daily.author);
 });

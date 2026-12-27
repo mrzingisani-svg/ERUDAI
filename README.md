@@ -33,7 +33,7 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 - Academy courses, picture quizzes with instant feedback, and local certificates
 - Practice with mastery stars, hints and worked solutions
 - Tutor AI: local solvers first, then Firebase AI Logic, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
-- Unofficial Grade 12 checklists for Mathematics, Mathematical Literacy, Physics / Science, English and Afrikaans FAL
+- Grade 12 CAPS ATP aligned study-help checklists for Mathematics, Mathematical Literacy, Physics / Science, English and Afrikaans FAL. Alignment has not been independently verified.
 - Unofficial Grade 12 past-paper practice
 - Modern skills, plus Chat, Comments, Live, Posting and Private
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
@@ -77,8 +77,8 @@ Checkout is not live. The **Plans** page lets a reviewer switch between plans wi
 
 | Plan | Proposed price | Included |
 | --- | --- | --- |
-| Free | R0 | Core lessons, flashcards, quizzes, progress, study paths and offline study; 10 live AI requests per day; 5 saved study sets; labelled placeholder ads |
-| Student Pass | R29 | No ads; 40 live AI requests per day; 10 saved study sets; downloadable revision sheets |
+| Free | R0 | Core lessons, flashcards, quizzes, progress, study paths and offline study; 10 live AI requests per day; 5 saved study sets; no ads |
+| Student Pass | R29 | 40 live AI requests per day; 10 saved study sets; downloadable revision sheets |
 | Pro | R79 | Student Pass features; 100 live AI requests per day; 20 saved study sets; timed practice exams; subject reports |
 | Career | R149 | Pro features; 200 live AI requests per day; career roadmaps; CV builder; interview practice |
 

@@ -10,7 +10,7 @@ import { dayKey } from '../services/learning.js';
 import { cleanLearnerText } from '../shared/validation.js';
 import { courses } from '../data/courses.js';
 import { encyclopedia, flashcards } from '../data/knowledge.js';
-import { subjects, curriculumScope } from '../data/subjects.js';
+import { subjects, curriculumScope, topicsForGrade } from '../data/subjects.js';
 import { careers } from '../data/careers.js';
 import { experiments } from '../data/experiments.js';
 import { SIMS } from '../data/simulations.js';
@@ -182,8 +182,14 @@ function renderOverview(view, snapshot) {
   const mastery = practiceSummary(progress);
   const quote = quoteForDay();
   view.innerHTML = `
-    <section class="overview-quote-bg" aria-label="Study reminder">
-      <p>${escapeHtml(quote)}</p>
+    <section class="overview-quote-bg" aria-label="Quote from an intellectual">
+      <blockquote>
+        <p>${escapeHtml(quote.text)}</p>
+        <footer>
+          <cite>${escapeHtml(quote.author)}</cite>
+          <a href="${escapeHtml(quote.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(quote.source)}</a>
+        </footer>
+      </blockquote>
     </section>
     <section class="hero-panel">
       <p class="hero-kicker">${learner ? `Grade 12 · ${escapeHtml(learner.name)}` : 'Grade 12 study'}</p>
@@ -199,9 +205,9 @@ function renderOverview(view, snapshot) {
     ${overviewStudyMarkup(progress)}
     <section class="dashboard-panel study-gap">
       <h2>Grade 12 school</h2>
-      <p class="muted">Mathematics, Mathematical Literacy, Physics / Science, English, Afrikaans FAL and past papers. Curriculum labels are unofficial.</p>
+      <p class="muted">Mathematics, Mathematical Literacy, Physics / Science, English, Afrikaans FAL and past papers. Checklists are aligned study help for CAPS ATPs. Alignment has not been independently verified.</p>
       <div class="study-shortcuts">
-        <a class="study-shortcut" href="#/curriculum"><strong>Grade 12 checklists</strong><span>Unofficial topic lists</span></a>
+        <a class="study-shortcut" href="#/curriculum"><strong>Grade 12 checklists</strong><span>CAPS ATP aligned study help</span></a>
         <a class="study-shortcut" href="#/papers"><strong>Past papers</strong><span>Unofficial practice papers</span></a>
         <a class="study-shortcut" href="#/practice"><strong>Practice</strong><span>One question at a time</span></a>
       </div>
@@ -299,8 +305,26 @@ function bindTimer() {
 }
 
 function renderKnowledge(view) {
+  const articleId = new URLSearchParams(location.hash.split('?')[1] || '').get('article');
+  const article = encyclopedia.find(entry => entry.id === articleId);
+  if (article) {
+    view.innerHTML = `
+      <a class="back-link" href="#/knowledge">← All knowledge essays</a>
+      ${pageHeader(article.title, article.summary)}
+      <article class="tool-card knowledge-essay">
+        <p class="chip">${escapeHtml(article.subject)}</p>
+        ${(article.essay || []).map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join('')}
+        <h2>Sources</h2>
+        <ul class="source-list">
+          ${(article.sources || []).map(source => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a></li>`).join('')}
+        </ul>
+        <p class="muted">These essays paraphrase public sources and include only claims those sources support. They are study help, not official curriculum documents.</p>
+        <a class="outline-button" href="#/create?lesson=${encodeURIComponent(`knowledge:${article.id}`)}">Create quiz and flashcards</a>
+      </article>`;
+    return;
+  }
   view.innerHTML = `
-    ${pageHeader('Knowledge', canUseNetwork() ? 'Browse a starter encyclopedia, search Wikipedia, and review flashcards. Wikipedia needs a network connection.' : 'Lite or offline mode is on. The saved encyclopedia and flashcards still work. Wikipedia waits until you have a connection and Lite mode is off.')}
+    ${pageHeader('Knowledge', canUseNetwork() ? 'Read long encyclopedia essays with visible sources, search Wikipedia, and review flashcards. Essays paraphrase public sources. They are study help, not official curriculum documents.' : 'Lite or offline mode is on. The saved encyclopedia essays and flashcards still work. Wikipedia waits until you have a connection and Lite mode is off.')}
     <div class="grid-2">
       <section class="tool-card stack">
         <h2>Encyclopedia</h2>
@@ -330,14 +354,14 @@ function renderKnowledge(view) {
   const list = view.querySelector('#ency-list');
   const drawList = (filter = '') => {
     const needle = filter.toLowerCase();
-    const items = encyclopedia.filter(entry => `${entry.title} ${entry.subject} ${entry.summary}`.toLowerCase().includes(needle));
+    const items = encyclopedia.filter(entry => `${entry.title} ${entry.subject} ${entry.summary} ${(entry.essay || []).join(' ')}`.toLowerCase().includes(needle));
     list.innerHTML = items.length ? items.map(entry => `
       <article class="feature-card">
         <p class="chip">${escapeHtml(entry.subject)}</p>
         <h3>${escapeHtml(entry.title)}</h3>
         <p>${escapeHtml(entry.summary)}</p>
-        <p>${escapeHtml(entry.body)}</p>
-          <a href="#/create?lesson=${encodeURIComponent(`knowledge:${entry.id}`)}">Create quiz and flashcards</a>
+        <a class="outline-button" href="#/knowledge?article=${encodeURIComponent(entry.id)}">Read essay</a>
+        <a href="#/create?lesson=${encodeURIComponent(`knowledge:${entry.id}`)}">Create quiz and flashcards</a>
       </article>`).join('') : emptyState('No matching articles', 'Try a broader word, or search Wikipedia.');
   };
   drawList();
@@ -527,9 +551,10 @@ function renderTutor(view) {
 function renderCurriculum(view, snapshot) {
   view.innerHTML = `
     <section class="curriculum-hero">
-      <p class="hero-kicker">Unofficial Grade 12 checklists</p>
+      <p class="hero-kicker">Aligned study help · Grade 12 CAPS ATP</p>
       <h1>Grade 12 subjects</h1>
-      <p>${escapeHtml(curriculumScope.status)} These lists help you plan revision. They are not a substitute for official CAPS documents. Alignment has not been independently verified.</p>
+      <p>${escapeHtml(curriculumScope.status)} These lists help you plan revision. They are not a substitute for official CAPS or ATP documents.</p>
+      <ul class="source-list">${curriculumScope.sources.map(source => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a></li>`).join('')}</ul>
     </section>
     <div class="curriculum-controls tool-card row">
       <label>Subject
@@ -543,17 +568,22 @@ function renderCurriculum(view, snapshot) {
     const subject = subjects.find(item => item.id === view.querySelector('#subject-select').value) || subjects[0];
     const grade = '12';
     view.querySelector('#subject-cards').innerHTML = subjects.map(item => `<button class="subject-card" type="button" data-id="${item.id}"><strong>${escapeHtml(item.name)}</strong><span class="muted">${escapeHtml(item.field)}</span></button>`).join('');
-    const topics = subject.topics[grade] || [];
+    const topics = topicsForGrade(subject, grade);
     const done = snapshot.progress.curriculum;
+    const terms = subject.terms || [{ id: 'all', label: 'Grade 12', topics }];
     view.querySelector('#curriculum-detail').innerHTML = `
       <h2>${escapeHtml(subject.name)} · Grade 12</h2>
-      <div class="alignment"><span class="chip">Unofficial topic checklist · ${escapeHtml(subject.name)} · Grade 12</span><span class="chip">Revision for Grade 12 exams, including the National Senior Certificate (NSC)</span><small>Starter checklist. Alignment has not been independently verified. <a href="https://www.education.gov.za/" target="_blank" rel="noopener noreferrer">Official Department of Basic Education website</a></small></div>
-      <ul class="checklist">
-        ${topics.map(topic => {
-          const key = `${subject.id}:${grade}:${topic}`;
-          return `<li><label><input type="checkbox" data-key="${escapeHtml(key)}" ${done[key] ? 'checked' : ''}> ${escapeHtml(topic)}</label></li>`;
-        }).join('')}
-      </ul>`;
+      <div class="alignment"><span class="chip">Aligned study help · ${escapeHtml(subject.name)} · Grade 12 CAPS ATP</span><span class="chip">Revision for Grade 12 exams, including the National Senior Certificate (NSC)</span><small>${escapeHtml(subject.atpNote || '')} Alignment has not been independently verified. <a href="https://www.education.gov.za/" target="_blank" rel="noopener noreferrer">Official Department of Basic Education website</a></small></div>
+      ${terms.map(term => `
+        <section class="atp-term">
+          <h3>${escapeHtml(term.label)}</h3>
+          <ul class="checklist">
+            ${term.topics.map(topic => {
+              const key = `${subject.id}:${grade}:${topic}`;
+              return `<li><label><input type="checkbox" data-key="${escapeHtml(key)}" ${done[key] ? 'checked' : ''}> ${escapeHtml(topic)}</label></li>`;
+            }).join('')}
+          </ul>
+        </section>`).join('')}`;
   };
   paint();
   view.querySelector('#subject-select').addEventListener('change', paint);

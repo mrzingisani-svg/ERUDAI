@@ -60,9 +60,22 @@ export function pathMarkup(progress, limit = 6) {
 export function overviewStudyMarkup(progress) {
   const learning = normaliseLearning(progress.learning);
   const due = dueCards(progress).length;
+  const earned = new Set(progress.badges);
+  const nextBadge = badges.find(badge => !earned.has(badge.id));
   return `
     ${!learning.onboarding.done ? `<section class="dashboard-panel onboarding-prompt"><div><h2>Set up your free study plan</h2><p>Choose your subjects, daily goal and preferred way to learn.</p></div><a class="primary-button" href="#/welcome">Set up my study plan</a></section>` : ''}
     ${statsMarkup(progress)}
+    <section class="dashboard-panel study-record study-gap">
+      <div class="row study-between">
+        <h2>Study record</h2>
+        <a href="#/xp">XP and badges</a>
+      </div>
+      <p class="muted">${earned.size} of ${badges.length} badges earned. Points mark completed study. They are not a school mark.</p>
+      <ul class="badge-row">
+        ${badges.map(badge => `<li class="${earned.has(badge.id) ? 'is-earned' : ''}"><strong>${e(badge.name)}</strong><span>${earned.has(badge.id) ? 'Earned' : e(badge.rule)}</span></li>`).join('')}
+      </ul>
+      ${nextBadge ? `<p class="muted">Next badge: ${e(nextBadge.name)} — ${e(nextBadge.rule)}.</p>` : '<p class="muted">Every listed badge is earned.</p>'}
+    </section>
     <div class="study-shortcuts">
       <a class="study-shortcut" href="#/study"><strong>Short lessons</strong><span>Learn in 4–6 minutes</span></a>
       <a class="study-shortcut" href="#/create"><strong>Create from notes</strong><span>Quizzes and flashcards</span></a>
