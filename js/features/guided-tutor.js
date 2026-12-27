@@ -150,7 +150,7 @@ export function renderGuidedTutor(view) {
           </label>
         </div>
         <div class="ai-composer-box">
-          <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 10–12 work">${e(initial.slice(0, 240))}</textarea>
+          <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 12 work or a modern skill">${e(initial.slice(0, 240))}</textarea>
           <button class="ai-send" type="submit" aria-label="Send">${icon('send')}</button>
         </div>
         <p class="muted ai-composer-note" id="ai-model-status" role="status"></p>
@@ -214,7 +214,7 @@ export function renderGuidedTutor(view) {
     const progress = getSnapshot().progress;
     const context = tutorContext(progress, input.value);
     const labels = { foundation: 'Extra support', standard: 'Standard', challenge: 'Challenge' };
-    adaptation.textContent = `Grade ${learner?.grade || '10'} · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
+    adaptation.textContent = `Grade 12 · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
   };
 
   renderModelPicker();
@@ -275,7 +275,7 @@ export function renderGuidedTutor(view) {
     if (disposed) return;
     if (!session) {
       output.innerHTML = status ? `<p class="muted ai-thread-status">${e(status)}</p>` : emptyState();
-      input.placeholder = 'Ask anything about Grade 10–12 work';
+      input.placeholder = 'Ask anything about Grade 12 work or a modern skill';
       return;
     }
     output.innerHTML = `

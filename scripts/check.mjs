@@ -52,6 +52,10 @@ const required = [
   'server/tutor.mjs',
   'js/data/modules.js',
   'js/data/study-quotes.js',
+  'js/data/skills.js',
+  'js/data/papers.js',
+  'js/features/skills.js',
+  'js/features/social.js',
   'js/services/tutor-visuals.js',
   'js/services/learning.js',
   'js/services/generate.js',
@@ -132,6 +136,9 @@ const checks = [
   ['Tutor AI branding', /Tutor AI/.test(existsSync(resolve(root, 'js/features/pages.js')) ? readFileSync(resolve(root, 'js/features/pages.js'), 'utf8') : '')],
   ['free tutor fallback', /askLiveTutor/.test(existsSync(resolve(root, 'server/api.mjs')) ? readFileSync(resolve(root, 'server/api.mjs'), 'utf8') : '')],
   ['practice route', /practice/.test(progress)],
+  ['tagline under logo', /Built for work, learning, and life\./.test(index)],
+  ['Grade 12 papers route', /papers/.test(progress)],
+  ['modern skills route', /skills/.test(progress)],
 ];
 for (const [label, ok] of checks) {
   if (!ok) {

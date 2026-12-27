@@ -1,8 +1,8 @@
 // Original MANCI AI study material. Curriculum links are indicative and have not been independently verified.
 export const studyModules = Object.freeze([
   {
-    id: 'linear-equations', title: 'Solving linear equations', subject: 'Mathematics', grades: ['10', '11', '12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '10', topic: 'Equations and inequalities' },
+    id: 'linear-equations', title: 'Solving linear equations', subject: 'Mathematics', grades: ['12'], minutes: 5,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Equations revision' },
     text: 'A linear equation has an unknown with the highest power of one. To solve a linear equation, perform the same operation on both sides to keep the equation balanced. Inverse operations undo each other: subtraction undoes addition, and division undoes multiplication. For 3x + 4 = 19, subtract 4 from both sides to get 3x = 15. Then divide both sides by 3 to get x = 5. Substitute the answer into the original equation to check that both sides are equal.',
     summary: ['Do the same operation to both sides.', 'Use inverse operations to isolate the unknown.', 'Substitute your answer to check it.'],
     diagram: [
@@ -22,8 +22,8 @@ export const studyModules = Object.freeze([
     ]
   },
   {
-    id: 'quadratic-equations', title: 'Quadratic equations and the discriminant', subject: 'Mathematics', grades: ['11', '12'], minutes: 6,
-    alignment: { curriculum: 'CAPS', grade: '11', topic: 'Quadratic equations', exam: 'National Senior Certificate (NSC)' },
+    id: 'quadratic-equations', title: 'Quadratic equations and the discriminant', subject: 'Mathematics', grades: ['12'], minutes: 6,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Quadratic equations', exam: 'National Senior Certificate (NSC)' },
     prerequisite: 'linear-equations',
     text: 'A quadratic equation can be written as ax² + bx + c = 0, where a is not zero. The discriminant is Δ = b² − 4ac. If the discriminant is positive, the equation has two different real roots. If the discriminant is zero, the equation has one repeated real root. If the discriminant is negative, the equation has no real roots. The quadratic formula is x = [−b ± √(b² − 4ac)] / 2a. For x² − 5x + 6 = 0, the discriminant is 25 − 24 = 1, and the roots are 2 and 3.',
     summary: ['Write the equation in standard form.', 'Calculate Δ = b² − 4ac.', 'The sign of Δ tells you how many real roots exist.'],
@@ -43,28 +43,48 @@ export const studyModules = Object.freeze([
     ]
   },
   {
-    id: 'linear-functions', title: 'Linear functions and gradients', subject: 'Mathematics', grades: ['10', '11', '12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '10', topic: 'Functions and graphs' },
-    text: 'A function assigns each allowed input exactly one output. A linear function can be written as y = mx + c. The gradient m measures the change in y divided by the change in x. The value c is the y-intercept, where the graph crosses the y-axis. A positive gradient means the line rises from left to right, and a negative gradient means the line falls. For y = 2x + 1, the gradient is 2 and the y-intercept is 1.',
-    summary: ['Each input has exactly one output.', 'Gradient = change in y / change in x.', 'In y = mx + c, c is the y-intercept.'],
+    id: 'sequences-series', title: 'Sequences and series', subject: 'Mathematics', grades: ['12'], minutes: 6,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Sequences and series', exam: 'National Senior Certificate (NSC)' },
+    text: 'An arithmetic sequence has a constant difference between consecutive terms. The nth term is Tn = a + (n − 1)d, where a is the first term and d is the common difference. A geometric sequence has a constant ratio r. The nth term is Tn = a r^(n−1). A series is the sum of the terms of a sequence. For a finite arithmetic series, Sn = n/2 [2a + (n − 1)d]. Check the first few terms before you use a formula.',
+    summary: ['Arithmetic sequences add a constant difference.', 'Geometric sequences multiply by a constant ratio.', 'A series is a sum of terms.'],
     diagram: [
-      { label: 'Input x', detail: 'Choose x = 3' },
-      { label: 'Rule', detail: 'y = 2x + 1' },
-      { label: 'Output y', detail: 'y = 7' }
+      { label: 'First term', detail: 'a = 4' },
+      { label: 'Common difference', detail: 'd = 3' },
+      { label: 'Fifth term', detail: 'T5 = 16' }
     ],
     cards: [
-      { front: 'How is the gradient of a straight line calculated?', back: 'Change in y divided by change in x.' },
-      { front: 'What does c represent in y = mx + c?', back: 'The y-intercept.' }
+      { front: 'What is the nth term of an arithmetic sequence?', back: 'Tn = a + (n − 1)d' },
+      { front: 'What stays constant in a geometric sequence?', back: 'The common ratio.' }
     ],
     quiz: [
-      { q: 'What is the gradient of y = −3x + 2?', options: ['2', '3', '−3', '−2'], answer: 2, explanation: 'The coefficient of x is −3.' },
-      { q: 'If f(x) = 2x + 1, what is f(4)?', options: ['9', '8', '7', '11'], answer: 0, explanation: '2 × 4 + 1 = 9.' },
-      { q: 'Where does y = 5x − 3 cross the y-axis?', options: ['5', '3', '0', '−3'], answer: 3, explanation: 'When x = 0, y = −3.' }
+      { q: 'The first term is 5 and d = 2. What is T4?', options: ['9', '11', '13', '8'], answer: 1, explanation: 'T4 = 5 + 3×2 = 11.' },
+      { q: 'Which sequence is geometric?', options: ['2, 4, 6, 8', '3, 6, 12, 24', '1, 1, 2, 3', '10, 7, 4, 1'], answer: 1, explanation: 'Each term is multiplied by 2.' },
+      { q: 'A series is…', options: ['a single term', 'the sum of terms', 'only a graph', 'a remainder'], answer: 1, explanation: 'A series adds the terms of a sequence.' }
     ]
   },
   {
-    id: 'newtons-laws', title: "Newton's second law", subject: 'Physical Sciences', grades: ['11', '12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '11', topic: 'Newton’s laws', exam: 'National Senior Certificate (NSC)' },
+    id: 'math-lit-budgets', title: 'Budgets and finance plans', subject: 'Mathematical Literacy', grades: ['12'], minutes: 5,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Budgets' },
+    text: 'A budget compares income with expenses over a set time. Income is money coming in. Expenses are money going out. A surplus remains when income is greater than expenses. A deficit appears when expenses are greater than income. Fixed expenses, such as rent, stay similar each month. Variable expenses, such as airtime, can change. Write the period, list the amounts, then subtract total expenses from total income.',
+    summary: ['Income minus expenses gives surplus or deficit.', 'Fixed expenses stay similar; variable expenses change.', 'Name the time period of the budget.'],
+    diagram: [
+      { label: 'Income', detail: 'R2 000' },
+      { label: 'Expenses', detail: 'R1 550' },
+      { label: 'Surplus', detail: 'R450' }
+    ],
+    cards: [
+      { front: 'What is a surplus?', back: 'Income is greater than expenses.' },
+      { front: 'Give an example of a fixed expense.', back: 'Rent that stays the same each month.' }
+    ],
+    quiz: [
+      { q: 'Income is R1 200 and expenses are R900. The surplus is…', options: ['R300', 'R900', 'R2 100', 'R1 200'], answer: 0, explanation: '1200 − 900 = 300.' },
+      { q: 'A deficit means…', options: ['Income equals expenses', 'Expenses are greater than income', 'There is no income', 'The budget is weekly'], answer: 1, explanation: 'A deficit appears when spending is higher than income.' },
+      { q: 'Airtime that changes each month is usually a…', options: ['Fixed expense', 'Variable expense', 'Surplus', 'Tax refund'], answer: 1, explanation: 'Variable expenses can change from one period to the next.' }
+    ]
+  },
+  {
+    id: 'newtons-laws', title: "Newton's second law", subject: 'Physics / Science', grades: ['12'], minutes: 5,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Newton’s laws revision', exam: 'National Senior Certificate (NSC)' },
     text: "Newton's second law states that the net force on an object equals its mass multiplied by its acceleration. Force is measured in newtons, mass in kilograms, and acceleration in metres per second squared. A larger net force produces a larger acceleration for the same mass. A larger mass produces a smaller acceleration for the same net force. If the net force is zero, the acceleration is zero. For a 4 kg object accelerating at 2 m/s², the net force is 8 N.",
     summary: ['Net force = mass × acceleration.', 'Zero net force means zero acceleration.', 'Use kilograms, metres and seconds.'],
     diagram: [
@@ -83,8 +103,28 @@ export const studyModules = Object.freeze([
     ]
   },
   {
-    id: 'electric-circuits', title: 'Current, voltage and resistance', subject: 'Physical Sciences', grades: ['10', '11', '12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '10', topic: 'Electric circuits' },
+    id: 'momentum-impulse', title: 'Momentum and impulse', subject: 'Physics / Science', grades: ['12'], minutes: 6,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Momentum and impulse', exam: 'National Senior Certificate (NSC)' },
+    text: 'Momentum is the product of mass and velocity: p = m v. It is a vector, so direction matters. The SI unit is kg·m/s. Impulse is the change in momentum, and it also equals the net force multiplied by the time it acts: Fnet Δt = Δp. A longer stopping time can reduce the force for the same change in momentum. Choose a positive direction before you substitute values.',
+    summary: ['Momentum p = m v.', 'Impulse equals change in momentum.', 'Direction must be chosen before calculating.'],
+    diagram: [
+      { label: 'Mass', detail: '2 kg' },
+      { label: 'Velocity', detail: '3 m/s' },
+      { label: 'Momentum', detail: '6 kg·m/s' }
+    ],
+    cards: [
+      { front: 'Write the formula for momentum.', back: 'p = m v' },
+      { front: 'What is impulse equal to?', back: 'The change in momentum.' }
+    ],
+    quiz: [
+      { q: 'A 4 kg object moves at 2 m/s. Its momentum is…', options: ['2 kg·m/s', '6 kg·m/s', '8 kg·m/s', '0.5 kg·m/s'], answer: 2, explanation: 'p = 4 × 2 = 8 kg·m/s.' },
+      { q: 'Impulse equals…', options: ['mass only', 'change in momentum', 'speed only', 'distance'], answer: 1, explanation: 'Impulse is the change in momentum.' },
+      { q: 'Momentum is a…', options: ['scalar only', 'vector', 'unit of time', 'type of energy'], answer: 1, explanation: 'Momentum has magnitude and direction.' }
+    ]
+  },
+  {
+    id: 'electric-circuits', title: 'Current, voltage and resistance', subject: 'Physics / Science', grades: ['12'], minutes: 5,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Electric circuits revision' },
     text: 'Electric current is the rate of flow of charge and is measured in amperes. Potential difference is measured in volts. Resistance is measured in ohms. For an ohmic conductor at constant temperature, potential difference equals current multiplied by resistance: V = I × R. In a series circuit, the same current flows through each component. In a parallel circuit, each branch has the same potential difference across it.',
     summary: ['V = I × R for an ohmic conductor at constant temperature.', 'Series components carry the same current.', 'Parallel branches share the same potential difference.'],
     diagram: [
@@ -103,8 +143,8 @@ export const studyModules = Object.freeze([
     ]
   },
   {
-    id: 'photosynthesis-module', title: 'Photosynthesis', subject: 'Life Sciences', grades: ['10', '11', '12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '11', topic: 'Energy transformations' },
+    id: 'photosynthesis-module', title: 'Photosynthesis', subject: 'Physics / Science', grades: ['12'], minutes: 5,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Energy transformations revision' },
     text: 'Photosynthesis is the process by which plants use light energy to make glucose from carbon dioxide and water. Chlorophyll is the green pigment that absorbs light in chloroplasts. Oxygen is released as a product of photosynthesis. The light-dependent reactions take place in the thylakoid membranes. The Calvin cycle takes place in the stroma and uses ATP and NADPH to build sugars. Light intensity, carbon dioxide concentration and temperature can limit the rate of photosynthesis.',
     summary: ['Plants use carbon dioxide, water and light.', 'Photosynthesis produces glucose and releases oxygen.', 'Light, carbon dioxide and temperature affect the rate.'],
     diagram: [
@@ -123,7 +163,7 @@ export const studyModules = Object.freeze([
     ]
   },
   {
-    id: 'dna-module', title: 'DNA and genetic information', subject: 'Life Sciences', grades: ['12'], minutes: 5,
+    id: 'dna-module', title: 'DNA and genetic information', subject: 'Physics / Science', grades: ['12'], minutes: 5,
     alignment: { curriculum: 'CAPS', grade: '12', topic: 'DNA and RNA', exam: 'National Senior Certificate (NSC)' },
     text: 'DNA stores genetic information as a sequence of nucleotide bases. The four bases in DNA are adenine, thymine, cytosine and guanine. Adenine pairs with thymine, and cytosine pairs with guanine. DNA has a double helix structure made of two strands. A gene is a segment of DNA that contains information for making RNA or a protein. DNA replication is semi-conservative because each new DNA molecule contains one original strand and one new strand.',
     summary: ['DNA stores genetic information.', 'A pairs with T; C pairs with G.', 'Replication keeps one original strand in each new molecule.'],
@@ -143,47 +183,47 @@ export const studyModules = Object.freeze([
     ]
   },
   {
-    id: 'demand-supply-module', title: 'Demand and supply', subject: 'Economics', grades: ['10', '11', '12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '10', topic: 'Demand and supply' },
-    text: 'Demand is the quantity of a good that buyers are willing and able to buy at different prices. Supply is the quantity that sellers are willing and able to sell at different prices. When the price of a normal good rises, the quantity demanded usually falls, if other factors stay the same. When the price rises, the quantity supplied usually increases. Market equilibrium occurs where quantity demanded equals quantity supplied. Changes in income or tastes can shift the demand curve.',
-    summary: ['Demand comes from buyers; supply comes from sellers.', 'A change in the good’s own price causes movement along a curve.', 'Equilibrium is where quantity demanded equals quantity supplied.'],
+    id: 'english-paper1', title: 'English Paper 1 skills', subject: 'English', grades: ['12'], minutes: 5,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Paper 1 skills' },
+    text: 'English Paper 1 usually checks comprehension, summary and language. Read the questions before a long passage so you know what to look for. In a summary, keep the main points and use your own words. For language questions, look at the whole sentence, not only one word. Tone is the writer’s attitude. Register is the level of formality. Check spelling of names and subject words before you finish.',
+    summary: ['Read the questions first.', 'Summarise in your own words.', 'Tone is attitude; register is formality.'],
     diagram: [
-      { label: 'Price rises', detail: 'Other factors unchanged' },
-      { label: 'Buyers and sellers respond', detail: 'Quantity demanded falls; quantity supplied rises' },
-      { label: 'Market adjusts', detail: 'Towards equilibrium' }
+      { label: 'Read', detail: 'Questions, then passage' },
+      { label: 'Answer', detail: 'Main points in own words' },
+      { label: 'Check', detail: 'Tone, register and spelling' }
     ],
     cards: [
-      { front: 'What is market equilibrium?', back: 'The point where quantity demanded equals quantity supplied.' },
-      { front: 'Name two factors that can shift demand.', back: 'Income and tastes.' }
+      { front: 'What is tone in a text?', back: 'The writer’s attitude.' },
+      { front: 'What should a summary use?', back: 'Your own words and the main points.' }
     ],
     quiz: [
-      { q: 'When is a market in equilibrium?', options: ['When price is zero', 'When supply is greatest', 'When quantity demanded equals quantity supplied', 'When all buyers stop buying'], answer: 2, explanation: 'Equilibrium balances the quantities buyers and sellers want to exchange.' },
-      { q: 'Which change can shift the demand curve?', options: ['A change in consumer income', 'Only a change in the good’s own price', 'Reading the graph', 'Labelling the axes'], answer: 0, explanation: 'Income is a non-price determinant of demand.' },
-      { q: 'If price rises and other factors stay the same, quantity supplied usually…', options: ['Falls', 'Increases', 'Becomes zero', 'Equals demand immediately'], answer: 1, explanation: 'Sellers are usually willing to supply more at a higher price.' }
+      { q: 'A summary should…', options: ['Copy the passage', 'Use your own words', 'Ignore the main points', 'Add a new story'], answer: 1, explanation: 'A summary restates the main points in your own words.' },
+      { q: 'Register describes…', options: ['The page number', 'The level of formality', 'The author’s age', 'The font'], answer: 1, explanation: 'Register is how formal or informal the language is.' },
+      { q: 'Tone is…', options: ['The writer’s attitude', 'The title only', 'A type of rhyme', 'The word count'], answer: 0, explanation: 'Tone is the attitude in the writing.' }
     ]
   },
   {
-    id: 'accounting-equation', title: 'The accounting equation', subject: 'Accounting', grades: ['10', '11', '12'], minutes: 5,
-    alignment: { curriculum: 'CAPS', grade: '10', topic: 'Accounting equation' },
-    text: 'The accounting equation is Assets = Equity + Liabilities. Assets are resources controlled by a business that provide future economic benefits. Liabilities are debts or obligations that a business owes to others. Equity is the owner’s residual interest in the assets after liabilities are deducted. Income increases equity, while expenses decrease equity. Every transaction affects the accounting equation so that it remains balanced.',
-    summary: ['Assets = Equity + Liabilities.', 'Liabilities are amounts owed to others.', 'Income increases equity; expenses decrease it.'],
+    id: 'fal-exam', title: 'Afrikaans FAL exam skills', subject: 'Afrikaans FAL', grades: ['12'], minutes: 5,
+    alignment: { curriculum: 'CAPS', grade: '12', topic: 'Eksamenvaardighede' },
+    text: 'In Afrikaans First Additional Language, exam tasks often include a begripstoets, an opsomming, letterkunde and transactional writing. Read the instruction words carefully: noem, verduidelik and bespreek ask for different kinds of answers. Keep to the required length. Match the register of a letter, dialogue or report to the task. Check verb forms and word order before you finish.',
+    summary: ['Read instruction words carefully.', 'Keep to the required length.', 'Match register to the task.'],
     diagram: [
-      { label: 'Assets', detail: 'R10 000' },
-      { label: 'Equity', detail: 'R7 000' },
-      { label: 'Liabilities', detail: 'R3 000' }
+      { label: 'Lees', detail: 'Opdrag en teks' },
+      { label: 'Skryf', detail: 'Antwoord volgens die vraag' },
+      { label: 'Kontroleer', detail: 'Lengte, register en spelling' }
     ],
     cards: [
-      { front: 'Write the accounting equation.', back: 'Assets = Equity + Liabilities.' },
-      { front: 'How do expenses affect equity?', back: 'Expenses decrease equity.' }
+      { front: 'What is a begripstoets?', back: 'A comprehension test.' },
+      { front: 'What is an opsomming?', back: 'A summary.' }
     ],
     quiz: [
-      { q: 'Assets are R20 000 and liabilities are R8 000. What is equity?', options: ['R28 000', 'R8 000', 'R20 000', 'R12 000'], answer: 3, explanation: 'Equity = 20 000 − 8 000 = 12 000.' },
-      { q: 'A bank loan owed by a business is a…', options: ['Liability', 'Revenue item', 'Type of income', 'Discount'], answer: 0, explanation: 'A loan is an obligation to repay.' },
-      { q: 'How does income affect equity?', options: ['It decreases equity', 'It increases equity', 'It always removes liabilities', 'It has no effect'], answer: 1, explanation: 'Income increases the owner’s equity.' }
+      { q: 'Begripstoets means…', options: ['A poem', 'A comprehension test', 'A dictionary', 'A speech only'], answer: 1, explanation: 'Begripstoets is a comprehension test.' },
+      { q: 'Opsomming means…', options: ['Summary', 'Novel', 'Greeting', 'Title'], answer: 0, explanation: 'Opsomming is a summary.' },
+      { q: 'A transactional text should match…', options: ['Any register', 'The register the task asks for', 'Only slang', 'No greeting'], answer: 1, explanation: 'Match the formality the task requires.' }
     ]
   },
   {
-    id: 'study-module', title: 'Remembering what you study', subject: 'Study skills', grades: ['10', '11', '12'], minutes: 4,
+    id: 'study-module', title: 'Remembering what you study', subject: 'Study skills', grades: ['12'], minutes: 4,
     alignment: null,
     text: 'Retrieval practice means trying to recall information without looking at your notes. Spaced repetition means reviewing information at increasing intervals over time. Closing your book and writing down what you remember is one form of retrieval practice. Short study sessions with breaks help you stay focused. Checking your recalled answers against your notes helps you correct mistakes. Explaining an idea in your own words can show you which parts you still need to study.',
     summary: ['Try to recall information before checking.', 'Review over increasing intervals.', 'Use short sessions and correct mistakes.'],

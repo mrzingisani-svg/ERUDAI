@@ -30,7 +30,7 @@ export const practiceSets = Object.freeze([
   {
     id: 'science-forces',
     title: 'Forces and electricity',
-    subject: 'Physical Sciences',
+    subject: 'Physics / Science',
     questions: [
       {
         id: 'newton-1',

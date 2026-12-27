@@ -3,7 +3,7 @@ import { quizArt } from './quiz-art.js';
 export const assessments = Object.freeze([
   {
     id: 'science-mix',
-    title: 'Science mixed check',
+    title: 'Grade 12 Physics / Science check',
     passMark: 2,
     questions: [
       { q: 'Which gas do plants take in for photosynthesis?', options: ['Oxygen', 'Carbon dioxide', 'Nitrogen'], answer: 1, art: quizArt.photosynthesis },
@@ -13,7 +13,7 @@ export const assessments = Object.freeze([
   },
   {
     id: 'maths-mix',
-    title: 'Mathematics mixed check',
+    title: 'Grade 12 Mathematics check',
     passMark: 2,
     questions: [
       { q: 'The discriminant of ax² + bx + c is…', options: ['b² − 4ac', '2a', 'b / 2a'], answer: 0, art: quizArt.quadratic },

@@ -32,28 +32,38 @@ import { alignmentMarkup, stopSpeech } from './study-ui.js';
 import { recordActivity, getSyncStatus, syncProgress } from '../services/progress.js';
 import { navIcon } from '../components/icons.js';
 import { quoteForDay } from '../data/study-quotes.js';
+import { renderSkills, renderPapers } from './skills.js';
+import { renderChat, renderComments, renderLive, renderPosting, renderPrivate } from './social.js';
+import { modernSkills } from '../data/skills.js';
 
 const NAV = [
   ['overview', 'Overview'],
-  ['study', 'Short lessons'],
-  ['create', 'Create study set'],
-  ['review', 'Flashcard review'],
+  ['study', 'Grade 12 lessons'],
+  ['papers', 'Past papers'],
+  ['practice', 'Practice'],
+  ['curriculum', 'Grade 12 curriculum'],
+  ['assessments', 'Assessments'],
+  ['tutor', 'Tutor AI'],
+  ['skills', 'Modern skills'],
   ['knowledge', 'Knowledge'],
   ['academy', 'Academy'],
-  ['tutor', 'Tutor AI'],
-  ['practice', 'Practice'],
-  ['curriculum', 'Curriculum'],
-  ['assessments', 'Assessments'],
-  ['careers', 'Careers'],
+  ['careers', 'CV and careers'],
+  ['opportunities', 'Opportunities'],
+  ['create', 'Create study set'],
+  ['review', 'Flashcard review'],
+  ['chat', 'Chat'],
+  ['comments', 'Comments'],
+  ['live', 'Live'],
+  ['posting', 'Posting'],
+  ['private', 'Private'],
+  ['rooms', 'Study rooms'],
   ['simulations', 'Simulations'],
   ['experiments', 'Labs'],
-  ['opportunities', 'Opportunities'],
   ['resources', 'Free resources'],
   ['xp', 'XP & badges'],
   ['progress', 'Progress'],
   ['goals', 'Goals'],
   ['plan', 'Plan'],
-  ['rooms', 'Study rooms'],
   ['certificates', 'Certificates'],
   ['family', 'Share with a parent'],
   ['offline', 'Offline study'],
@@ -81,7 +91,7 @@ export function renderNav(active) {
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
     mobile.innerHTML = [
-      ['overview', 'Home'], ['study', 'Lessons'], ['tutor', 'Tutor AI'], ['review', 'Review'], ['progress', 'Progress']
+      ['overview', 'Home'], ['study', 'Grade 12'], ['skills', 'Skills'], ['chat', 'Chat'], ['private', 'Private']
     ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a>`).join('');
   }
 }
@@ -118,6 +128,13 @@ export function renderPage(route, view) {
     practice: renderPractice,
     curriculum: renderCurriculum,
     assessments: renderAssessments,
+    papers: renderPapers,
+    skills: renderSkills,
+    chat: renderChat,
+    comments: renderComments,
+    live: renderLive,
+    posting: renderPosting,
+    private: renderPrivate,
     careers: renderCareers,
     simulations: renderSimulations,
     experiments: renderExperiments,
@@ -169,17 +186,39 @@ function renderOverview(view, snapshot) {
       <p>${escapeHtml(quote)}</p>
     </section>
     <section class="hero-panel">
-      <p class="hero-kicker">${learner ? `Grade ${escapeHtml(learner.grade)} · ${escapeHtml(learner.name)}` : 'FET study'}</p>
-      <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Where intelligence meets education'}</h1>
-      <p>Take a short lesson, review your flashcards, or work through a question with Tutor AI.</p>
+      <p class="hero-kicker">${learner ? `Grade 12 · ${escapeHtml(learner.name)}` : 'Grade 12 study'}</p>
+      <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Built for work, learning, and life.'}</h1>
+      <p>Study Grade 12, practise a modern skill, or open chat, live study and private notes.</p>
       <div class="row">
-        <a class="primary-button" href="#/study">Start a short lesson</a>
+        <a class="primary-button" href="#/study">Start a Grade 12 lesson</a>
+        <a class="outline-button" href="#/papers">Open past papers</a>
+        <a class="outline-button" href="#/skills">Browse modern skills</a>
         <a class="outline-button" href="#/tutor">Ask Tutor AI</a>
-        <a class="outline-button" href="#/academy">Continue ${escapeHtml(lastCourse.title)}</a>
       </div>
     </section>
     ${overviewStudyMarkup(progress)}
+    <section class="dashboard-panel study-gap">
+      <h2>Grade 12 school</h2>
+      <p class="muted">Mathematics, Mathematical Literacy, Physics / Science, English, Afrikaans FAL and past papers. Curriculum labels are unofficial.</p>
+      <div class="study-shortcuts">
+        <a class="study-shortcut" href="#/curriculum"><strong>Grade 12 checklists</strong><span>Unofficial topic lists</span></a>
+        <a class="study-shortcut" href="#/papers"><strong>Past papers</strong><span>Unofficial practice papers</span></a>
+        <a class="study-shortcut" href="#/practice"><strong>Practice</strong><span>One question at a time</span></a>
+      </div>
+    </section>
+    <section class="dashboard-panel study-gap">
+      <h2>Modern skills</h2>
+      <div class="study-shortcuts">
+        ${modernSkills.slice(0, 8).map(item => `<a class="study-shortcut" href="${escapeHtml(item.href)}"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.summary)}</span></a>`).join('')}
+      </div>
+      <p><a href="#/skills">See all modern skills</a></p>
+    </section>
     <div class="study-shortcuts community-shortcuts study-gap">
+      <a class="study-shortcut" href="#/chat"><strong>Chat</strong><span>Study chat and Tutor AI</span></a>
+      <a class="study-shortcut" href="#/comments"><strong>Comments</strong><span>Reply to a study post</span></a>
+      <a class="study-shortcut" href="#/live"><strong>Live</strong><span>Join a live study block</span></a>
+      <a class="study-shortcut" href="#/posting"><strong>Posting</strong><span>Share a study post, no personal data</span></a>
+      <a class="study-shortcut" href="#/private"><strong>Private</strong><span>Notes and rooms stay private</span></a>
       <a class="study-shortcut" href="#/rooms"><strong>Study rooms</strong><span>Study with other learners</span></a>
       <a class="study-shortcut" href="#/certificates"><strong>Certificates</strong><span>See your completed courses</span></a>
       <a class="study-shortcut" href="#/family"><strong>Share with a parent</strong><span>Choose who can see your progress</span></a>
@@ -488,29 +527,27 @@ function renderTutor(view) {
 function renderCurriculum(view, snapshot) {
   view.innerHTML = `
     <section class="curriculum-hero">
-      <p class="hero-kicker">CAPS starter checklists</p>
-      <h1>14 FET subjects</h1>
-      <p>${escapeHtml(curriculumScope.status)} These lists help you plan revision. They are not a substitute for official CAPS documents.</p>
+      <p class="hero-kicker">Unofficial Grade 12 checklists</p>
+      <h1>Grade 12 subjects</h1>
+      <p>${escapeHtml(curriculumScope.status)} These lists help you plan revision. They are not a substitute for official CAPS documents. Alignment has not been independently verified.</p>
     </section>
     <div class="curriculum-controls tool-card row">
       <label>Subject
         <select id="subject-select">${subjects.map(subject => `<option value="${subject.id}">${escapeHtml(subject.name)}</option>`).join('')}</select>
       </label>
-      <label>Grade
-        <select id="grade-select">${['10', '11', '12'].map(grade => `<option ${getLearner()?.grade === grade ? 'selected' : ''}>${grade}</option>`).join('')}</select>
-      </label>
+      <p class="muted">Grade 12 only</p>
     </div>
     <div class="subject-chip-row" id="subject-cards" style="margin-top:16px"></div>
     <article class="curriculum-detail" id="curriculum-detail" style="margin-top:16px"></article>`;
   const paint = () => {
     const subject = subjects.find(item => item.id === view.querySelector('#subject-select').value) || subjects[0];
-    const grade = view.querySelector('#grade-select').value;
+    const grade = '12';
     view.querySelector('#subject-cards').innerHTML = subjects.map(item => `<button class="subject-card" type="button" data-id="${item.id}"><strong>${escapeHtml(item.name)}</strong><span class="muted">${escapeHtml(item.field)}</span></button>`).join('');
     const topics = subject.topics[grade] || [];
     const done = snapshot.progress.curriculum;
     view.querySelector('#curriculum-detail').innerHTML = `
-      <h2>${escapeHtml(subject.name)} · Grade ${escapeHtml(grade)}</h2>
-      <div class="alignment"><span class="chip">CAPS topic checklist · ${escapeHtml(subject.name)} · Grade ${escapeHtml(grade)}</span>${grade === '12' ? '<span class="chip">Revision for Grade 12 exams, including the National Senior Certificate (NSC)</span>' : ''}<small>Starter checklist. Alignment has not been independently verified. <a href="https://www.education.gov.za/" target="_blank" rel="noopener noreferrer">Official Department of Basic Education website</a></small></div>
+      <h2>${escapeHtml(subject.name)} · Grade 12</h2>
+      <div class="alignment"><span class="chip">Unofficial topic checklist · ${escapeHtml(subject.name)} · Grade 12</span><span class="chip">Revision for Grade 12 exams, including the National Senior Certificate (NSC)</span><small>Starter checklist. Alignment has not been independently verified. <a href="https://www.education.gov.za/" target="_blank" rel="noopener noreferrer">Official Department of Basic Education website</a></small></div>
       <ul class="checklist">
         ${topics.map(topic => {
           const key = `${subject.id}:${grade}:${topic}`;
@@ -520,7 +557,6 @@ function renderCurriculum(view, snapshot) {
   };
   paint();
   view.querySelector('#subject-select').addEventListener('change', paint);
-  view.querySelector('#grade-select').addEventListener('change', paint);
   view.querySelector('#subject-cards').addEventListener('click', event => {
     const button = event.target.closest('[data-id]');
     if (!button) return;
@@ -538,12 +574,12 @@ function renderCurriculum(view, snapshot) {
 
 function practiceAlignment(id) {
   const map = {
-    'linear-1': { curriculum: 'CAPS', grade: '10', topic: 'Equations and inequalities' },
-    'linear-2': { curriculum: 'CAPS', grade: '10', topic: 'Equations and inequalities' },
-    'quad-1': { curriculum: 'CAPS', grade: '11', topic: 'Quadratic equations', exam: 'National Senior Certificate (NSC)' },
-    'newton-1': { curriculum: 'CAPS', grade: '11', topic: 'Newton’s laws' },
-    'ohm-1': { curriculum: 'CAPS', grade: '11', topic: 'Electric circuits' },
-    'photo-1': { curriculum: 'CAPS', grade: '11', topic: 'Energy transformations' }
+    'linear-1': { curriculum: 'CAPS', grade: '12', topic: 'Equations revision' },
+    'linear-2': { curriculum: 'CAPS', grade: '12', topic: 'Equations revision' },
+    'quad-1': { curriculum: 'CAPS', grade: '12', topic: 'Quadratic equations', exam: 'National Senior Certificate (NSC)' },
+    'newton-1': { curriculum: 'CAPS', grade: '12', topic: 'Newton’s laws' },
+    'ohm-1': { curriculum: 'CAPS', grade: '12', topic: 'Electric circuits' },
+    'photo-1': { curriculum: 'CAPS', grade: '12', topic: 'Energy transformations' }
   };
   return map[id] || null;
 }
@@ -551,7 +587,7 @@ function practiceAlignment(id) {
 function renderPractice(view, snapshot) {
   const set = practiceSets[0];
   view.innerHTML = `
-    ${pageHeader('Practice', 'Work one question at a time. A hint comes before the answer, and a correct answer adds a mastery star.')}
+    ${pageHeader('Practice', 'Grade 12 practice. Work one question at a time. A hint comes before the answer, and a correct answer adds a mastery star. These items are unofficial.')}
     <div class="subject-chip-row" id="practice-sets">
       ${practiceSets.map(item => `<button class="subject-card" type="button" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><span class="muted">${escapeHtml(item.subject)}</span></button>`).join('')}
     </div>
@@ -619,7 +655,7 @@ function renderPractice(view, snapshot) {
 
 function renderAssessments(view, snapshot) {
   view.innerHTML = `
-    ${pageHeader('Assessments', 'Short knowledge checks. A pass awards XP and a badge. These are practice items, not NSC papers.')}
+    ${pageHeader('Assessments', 'Grade 12 knowledge checks. A pass awards XP and a badge. These are unofficial practice items, not NSC papers.')}
     <div class="stack">
       ${assessments.map(assessment => {
         const saved = snapshot.progress.quizzes[assessment.id];
@@ -656,7 +692,7 @@ function renderAssessments(view, snapshot) {
 
 function renderCareers(view, snapshot) {
   view.innerHTML = `
-    ${pageHeader('Careers', 'Starter career notes for FET subject choices. Confirm entry requirements with the institution.')}
+    ${pageHeader('CV and careers', 'Build a CV and read starter career notes after Grade 12. Confirm entry requirements with the institution.')}
     <section class="dashboard-panel row study-between study-gap">
       <div><h2>Career preparation</h2><p class="muted">Build a CV, follow a career roadmap and practise interviews with the Career plan.</p></div>
       <a class="outline-button" href="#/premium?feature=career">Open career preparation</a>
@@ -919,7 +955,7 @@ function statusLabel(status) {
 
 function renderOpportunities(view) {
   view.innerHTML = `
-    ${pageHeader('Opportunities', `NSFAS, government bursaries and scholarships. Dates were checked on ${opportunitiesCheckedOn}. Always confirm on the official site before you apply. MANCI AI never charges a fee and never asks for an NSFAS password.`)}
+    ${pageHeader('Opportunities and bursaries', `NSFAS, government bursaries and scholarships. Dates were checked on ${opportunitiesCheckedOn}. Always confirm on the official site before you apply. MANCI AI never charges a fee and never asks for an NSFAS password.`)}
     <div class="stack">
       ${opportunities.map(item => `
         <article class="feature-card opportunity-card">
@@ -980,7 +1016,7 @@ function renderProfile(view) {
     return;
   }
 
-  const learner = getLearner() || { name: '', grade: '10', school: '', province: '', subjects: [] };
+  const learner = getLearner() || { name: '', grade: '12', school: '', province: '', subjects: [] };
   view.innerHTML = `
     ${pageHeader('My profile', 'These details are saved to your MANCI AI account.')}
     <form id="profile-form" class="tool-card stack">
@@ -988,7 +1024,7 @@ function renderProfile(view) {
       <label>Full name <input id="profile-name" maxlength="80" required value="${escapeHtml(learner.name)}"></label>
       <label>Grade
         <select id="profile-grade">
-          ${['10', '11', '12'].map(grade => `<option ${learner.grade === grade ? 'selected' : ''}>${grade}</option>`).join('')}
+          ${['12'].map(grade => `<option ${learner.grade === grade ? 'selected' : ''}>${grade}</option>`).join('')}
         </select>
       </label>
       <label>School <input id="profile-school" maxlength="80" value="${escapeHtml(learner.school || '')}"></label>

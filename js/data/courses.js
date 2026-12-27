@@ -25,7 +25,7 @@ export const courses = Object.freeze([
   },
   {
     id: 'study-skills',
-    title: 'FET study skills',
+    title: 'Grade 12 study skills',
     level: 'Beginner',
     durationMinutes: 20,
     summary: 'Plan short focus sessions, retrieve ideas from memory, and keep a simple weekly plan.',

@@ -7,5 +7,5 @@ export function renderBrandIdentity() {
     name.innerHTML = '<span class="brand-word">MANCI</span><span class="brand-ai"> AI</span>';
   }
   const strapline = document.querySelector('.brand-lockup small');
-  if (strapline) strapline.textContent = 'WHERE INTELLIGENCE MEETS EDUCATION';
+  if (strapline) strapline.textContent = 'Built for work, learning, and life.';
 }

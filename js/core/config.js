@@ -11,8 +11,9 @@ export const APP_CONFIG = Object.freeze({
   }),
   legacyStorageKeys: Object.freeze(['qondaProgress', 'qondaTheme', 'qondaEngagement']),
   routes: Object.freeze([
-    'overview', 'welcome', 'study', 'create', 'review', 'knowledge', 'academy', 'tutor', 'practice', 'curriculum', 'assessments',
-    'careers', 'simulations', 'experiments', 'opportunities', 'resources',
+    'overview', 'welcome', 'study', 'create', 'review', 'knowledge', 'academy', 'tutor', 'practice', 'curriculum', 'assessments', 'papers',
+    'skills', 'careers', 'simulations', 'experiments', 'opportunities', 'resources',
+    'chat', 'comments', 'live', 'posting', 'private',
     'xp', 'progress', 'goals', 'plan', 'profile', 'offline', 'premium', 'plans', 'family', 'rooms', 'certificates'
   ])
 });

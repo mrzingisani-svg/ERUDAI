@@ -1,6 +1,6 @@
 # MANCI AI v2.6.0
 
-**MANCI AI — Where Intelligence Meets Education.** A study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
+**MANCI AI — Built for work, learning, and life.** School study is Grade 12 only: Mathematics, Mathematical Literacy, Physics / Science, English, Afrikaans FAL and past papers. Modern skills cover work, money, news, code and everyday knowledge. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
 
 The Node server stores learner accounts and study progress, and it proxies Tutor AI when Firebase AI Logic is unavailable. Lite mode still keeps saved lessons available when the connection is poor.
 
@@ -33,7 +33,9 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 - Academy courses, picture quizzes with instant feedback, and local certificates
 - Practice with mastery stars, hints and worked solutions
 - Tutor AI: local solvers first, then Firebase AI Logic, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
-- CAPS starter checklists for 14 subjects
+- Unofficial Grade 12 checklists for Mathematics, Mathematical Literacy, Physics / Science, English and Afrikaans FAL
+- Unofficial Grade 12 past-paper practice
+- Modern skills, plus Chat, Comments, Live, Posting and Private
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
 - Opportunities with NSFAS, Funza Lushaka, DSAC heritage bursary and DHET scholarship dates, each linked to an official source
 - Free official and open learning sites, plus an offline shelf

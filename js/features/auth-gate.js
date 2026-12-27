@@ -2,7 +2,7 @@ import { loginLearner, registerLearner, startLocalLearner } from '../services/le
 import { logoMarkup } from '../components/logo.js';
 
 function authLogo() {
-  return `<div class="auth-logo" aria-hidden="true">${logoMarkup()}</div>`;
+  return `<div class="auth-brand"><div class="auth-logo" aria-hidden="true">${logoMarkup()}</div><p class="auth-tagline">Built for work, learning, and life.</p></div>`;
 }
 
 export function mountAuthGate(onReady) {
@@ -61,9 +61,7 @@ export function mountAuthGate(onReady) {
         <label>Password <input id="register-password" type="password" minlength="8" maxlength="72" required autocomplete="new-password"></label>
         ${isParent ? '' : `<label>Grade
           <select id="register-grade" required>
-            <option value="10">Grade 10</option>
-            <option value="11">Grade 11</option>
-            <option value="12">Grade 12</option>
+            <option value="12" selected>Grade 12</option>
           </select>
         </label>
         <details>

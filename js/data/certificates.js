@@ -24,20 +24,24 @@ export const certificatePrograms = Object.freeze([
     id: `course-${course.id}`, kind: 'Course', title: course.title, items: courseItems(course)
   })),
   {
-    id: 'path-mathematics', kind: 'Learning path', title: 'Mathematics foundations',
-    items: moduleItems(['linear-equations', 'quadratic-equations', 'linear-functions'])
+    id: 'path-mathematics', kind: 'Learning path', title: 'Grade 12 Mathematics',
+    items: moduleItems(['linear-equations', 'quadratic-equations', 'sequences-series'])
   },
   {
-    id: 'path-physical-sciences', kind: 'Learning path', title: 'Physical sciences foundations',
-    items: moduleItems(['newtons-laws', 'electric-circuits'])
+    id: 'path-physical-sciences', kind: 'Learning path', title: 'Grade 12 Physics / Science',
+    items: moduleItems(['newtons-laws', 'electric-circuits', 'momentum-impulse'])
   },
   {
-    id: 'path-life-sciences', kind: 'Learning path', title: 'Life sciences foundations',
+    id: 'path-life-sciences', kind: 'Learning path', title: 'Grade 12 Science',
     items: moduleItems(['photosynthesis-module', 'dna-module'])
   },
   {
-    id: 'path-commerce', kind: 'Learning path', title: 'Economics and accounting foundations',
-    items: moduleItems(['demand-supply-module', 'accounting-equation'])
+    id: 'path-commerce', kind: 'Learning path', title: 'Grade 12 Mathematical Literacy',
+    items: moduleItems(['math-lit-budgets'])
+  },
+  {
+    id: 'path-english-fal', kind: 'Learning path', title: 'Grade 12 English and Afrikaans FAL',
+    items: moduleItems(['english-paper1', 'fal-exam'])
   },
   {
     id: 'path-study-skills', kind: 'Learning path', title: 'Independent learning skills',

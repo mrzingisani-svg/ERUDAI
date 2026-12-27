@@ -82,7 +82,7 @@ export function renderWelcome(view) {
     ${header(`Welcome${learner ? `, ${learner.name.split(' ')[0]}` : ''}`, 'Set up your free study plan. You can change these choices later.')}
     <form class="tool-card stack onboarding-card" id="onboarding-form">
       <label>Grade
-        <select id="welcome-grade">${['10', '11', '12'].map(grade => `<option value="${grade}" ${String(learner?.grade || '10') === grade ? 'selected' : ''}>Grade ${grade}</option>`).join('')}</select>
+        <select id="welcome-grade">${['12'].map(grade => `<option value="${grade}" ${String(learner?.grade || '12') === grade ? 'selected' : ''}>Grade ${grade}</option>`).join('')}</select>
       </label>
       <fieldset class="choice-group"><legend>Subjects you want to study</legend>
         <div class="subject-options">${subjects.map(subject => `<label class="choice"><input type="checkbox" name="subject" value="${e(subject.name)}" ${defaults.includes(subject.name) ? 'checked' : ''}><span>${e(subject.name)}</span></label>`).join('')}</div>
@@ -178,15 +178,14 @@ export function renderStudy(view) {
   if (!module) {
     const learner = getLearner();
     const available = availableModules(learner, progress);
-    const others = studyModules.filter(item => !available.includes(item));
-    view.innerHTML = `${header('Short lessons', 'Each lesson takes a few minutes and ends with a quick quiz.')}
+    view.innerHTML = `${header('Grade 12 lessons', 'Each lesson takes a few minutes and ends with a quick quiz. School study is Grade 12 only. Curriculum labels are unofficial.')}
       <label class="study-filter">Filter by subject
-        <select id="module-filter"><option value="">All subjects</option>${[...new Set(studyModules.map(item => item.subject))].map(subject => `<option>${e(subject)}</option>`).join('')}</select>
+        <select id="module-filter"><option value="">All subjects</option>${[...new Set(available.map(item => item.subject))].map(subject => `<option>${e(subject)}</option>`).join('')}</select>
       </label>
       <div class="card-grid" id="module-list"></div>`;
     const paint = () => {
       const filter = view.querySelector('#module-filter').value;
-      const list = [...available, ...others].filter(item => !filter || item.subject === filter);
+      const list = available.filter(item => !filter || item.subject === filter);
       view.querySelector('#module-list').innerHTML = list.map(item => moduleCard(item, learningNow())).join('');
     };
     view.querySelector('#module-filter').addEventListener('change', paint);

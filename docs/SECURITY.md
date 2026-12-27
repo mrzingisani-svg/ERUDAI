@@ -36,6 +36,10 @@ Uploaded notes and PDFs are read in the browser. Instant study-set generation st
 
 Checkout is not live. Any signed-in learner can change their own plan for review. Set `ERUDAI_DEMO_PLANS=off` before a public release and connect a payment provider whose verified server-side events update `learner_plans`. The app collects no payment details. Free-tier ads are local placeholders and make no requests to advertising networks. Premium tools that run offline are controlled by the browser interface.
 
+## Chat, comments, posting and private notes
+
+Study chat, comments and posts stay on the learner's device. The forms reject phone numbers, email addresses, 13-digit ID numbers and similar personal details. Private notes stay on the Private page and are not copied into posting, comments or chat. Study rooms remain private and still reject contact details.
+
 ## Family sharing and study rooms
 
 A learner must create an invitation before a parent can link to their account. The invitation is single-use and expires after 24 hours; the server stores only its hash. Parent responses exclude passwords, tutor conversations, personal study sets and CV drafts. Either side can revoke access.
