@@ -112,6 +112,24 @@ export function openDatabase(dbPath = process.env.ERUDAI_DB || resolve(root, 'da
       count INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (learner_id, day)
     );
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY,
+      channel TEXT NOT NULL,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      display_name TEXT NOT NULL,
+      body TEXT NOT NULL,
+      reply_to_id INTEGER,
+      reply_to_name TEXT,
+      reply_to_text TEXT,
+      kind TEXT NOT NULL DEFAULT 'user',
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS chat_reads (
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      channel TEXT NOT NULL,
+      last_read_id INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (learner_id, channel)
+    );
   `);
   const columns = db.prepare('PRAGMA table_info(learners)').all();
   if (!columns.some(column => column.name === 'role')) {

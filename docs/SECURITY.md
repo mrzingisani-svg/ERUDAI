@@ -38,7 +38,7 @@ Checkout is not live. Any signed-in learner can change their own plan for review
 
 ## Chat, comments, posting and private notes
 
-Study chat, comments and posts stay on the learner's device. The forms reject phone numbers, email addresses, 13-digit ID numbers and similar personal details. Private notes stay on the Private page and are not copied into posting, comments or chat. Study rooms remain private and still reject contact details.
+Live study chat is stored on the MANCI AI server and shared with signed-in learners. Comments and posts stay on the learner's device. The forms reject phone numbers, email addresses, 13-digit ID numbers and similar personal details. Private notes stay on the Private page and are not copied into posting, comments or chat. Study rooms remain private and still reject contact details. Chat `/ai` answers and Tutor AI may use Gemini Flash only when `GEMINI_API_KEY` is set on the server. The browser never receives that key. Gemini and other tutor answers must not claim personalized financial advice.
 
 ## Family sharing and study rooms
 

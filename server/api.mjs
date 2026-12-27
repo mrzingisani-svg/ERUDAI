@@ -4,6 +4,7 @@ import { planStatus, setLearnerPlan, reserveAi } from './plans.mjs';
 import { readProgress, writeProgress } from './progress-sync.mjs';
 import { createCommunityApi } from './community.mjs';
 import { loadBulletins, loadMarkets } from './public-feeds.mjs';
+import { loadCandles } from './indicators.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -105,7 +106,7 @@ function sameOrigin(request) {
   }
 }
 
-export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xaiApiKey, publicFetch = fetch } = {}) {
+export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey, publicFetch = fetch, redis = null, chatHub = null } = {}) {
   const handleCommunity = createCommunityApi(db, { json, readBody });
   return async function handleApi(request, response) {
     const url = new URL(request.url, 'http://localhost');
@@ -122,12 +123,17 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
       }
 
       if (request.method === 'GET' && url.pathname === '/api/bulletins') {
-        json(response, 200, await loadBulletins(publicFetch));
+        json(response, 200, await loadBulletins(publicFetch, { redis, geminiApiKey }));
         return true;
       }
 
       if (request.method === 'GET' && url.pathname === '/api/markets') {
-        json(response, 200, await loadMarkets(publicFetch));
+        json(response, 200, await loadMarkets(publicFetch, { redis }));
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/markets/candles') {
+        json(response, 200, await loadCandles(url.searchParams.get('symbol') || 'BTCUSDT', publicFetch, redis));
         return true;
       }
 
@@ -181,6 +187,7 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
       }
 
       if (await handleCommunity(request, response, url, learner)) return true;
+      if (chatHub && await chatHub.handleChat(request, response, url, learner, { json, readBody })) return true;
 
       if (request.method === 'GET' && url.pathname === '/api/me') {
         json(response, 200, { learner: publicLearner(learner) });
@@ -225,7 +232,7 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
       }
 
       if (request.method === 'GET' && url.pathname === '/api/tutor/models') {
-        json(response, 200, getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey }));
+        json(response, 200, getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey }));
         return true;
       }
 
@@ -246,7 +253,7 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
         const refund = reserveAi(db, learner.id, mode);
         let result;
         try {
-          result = await askLiveTutor({ question, mode, tutorFetch, context, history, preferredModel, groqApiKey, openaiApiKey, xaiApiKey });
+          result = await askLiveTutor({ question, mode, tutorFetch, context, history, preferredModel, groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey });
         } catch (error) {
           refund();
           throw error;

@@ -4,19 +4,23 @@ import {
   GROQ_AI_MODELS,
   OPENAI_AI_MODELS,
   XAI_AI_MODELS,
+  GEMINI_AI_MODELS,
   buildTutorCatalog,
   chatgptMissingMessage,
   createCooldownTracker,
+  geminiMissingMessage,
   grokMissingMessage,
   groqMissingMessage,
   isChatGptModelId,
+  isGeminiModelId,
   isGrokModelId,
   isGroqModelId,
   isKeyedServerModelId,
   isServerModelId
 } from '../js/services/ai-models.js';
+import { isGeminiConfigured, readGeminiApiKey } from './gemini.mjs';
 
-const SYSTEM = 'You are Tutor AI for MANCI AI. School help is Grade 12 only: Mathematics, Mathematical Literacy, Physics or Science, English, Afrikaans FAL and past-paper practice. You may also help with modern skills such as freelancing, content creation, AI, money, investing education, fake news checks, news, CVs, opportunities, knowledge, DIY safety, bursaries, code, vibe coding, defensive digital safety, economics, history, theories and news bulletins. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. Do not help with crime, unauthorised access, or sharing personal data. If you are unsure, say so.';
+const SYSTEM = 'You are Tutor AI for MANCI AI. School help is Grade 12 only: Mathematics, Mathematical Literacy, Physics or Science, English, Afrikaans FAL and past-paper practice. You may also help with modern skills such as freelancing, content creation, AI, money, investing education, fake news checks, news, CVs, opportunities, knowledge, DIY safety, bursaries, code, vibe coding, defensive digital safety, economics, history, theories and news bulletins. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. Do not help with crime, unauthorised access, or sharing personal data. Do not claim personalized financial advice or tell a learner to buy or sell an asset. If you are unsure, say so.';
 
 const serverCooldowns = createCooldownTracker({ rateLimitMs: 60_000, errorMs: 25_000 });
 
@@ -47,28 +51,31 @@ export function isGrokConfigured(explicit) {
   return Boolean(readXaiApiKey(explicit));
 }
 
-function keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured }) {
+function keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured }) {
   return [
     ...(groqConfigured ? GROQ_AI_MODELS : []),
     ...(grokConfigured ? XAI_AI_MODELS : []),
     ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
+    ...(geminiConfigured ? GEMINI_AI_MODELS : []),
     ...FREE_AI_MODELS
   ];
 }
 
-export function getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey } = {}) {
+export function getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey } = {}) {
   return buildTutorCatalog({
     groqConfigured: isGroqConfigured(groqApiKey),
     chatgptConfigured: isChatGptConfigured(openaiApiKey),
-    grokConfigured: isGrokConfigured(xaiApiKey)
+    grokConfigured: isGrokConfigured(xaiApiKey),
+    geminiConfigured: isGeminiConfigured(geminiApiKey)
   });
 }
 
-export function getTutorModelStatus({ groqApiKey, openaiApiKey, xaiApiKey } = {}) {
+export function getTutorModelStatus({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey } = {}) {
   return serverCooldowns.snapshot(keyedStatusModels({
     groqConfigured: isGroqConfigured(groqApiKey),
     chatgptConfigured: isChatGptConfigured(openaiApiKey),
-    grokConfigured: isGrokConfigured(xaiApiKey)
+    grokConfigured: isGrokConfigured(xaiApiKey),
+    geminiConfigured: isGeminiConfigured(geminiApiKey)
   }));
 }
 
@@ -221,7 +228,13 @@ function grokUnavailableError() {
   return error;
 }
 
-function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, grokConfigured }) {
+function geminiUnavailableError() {
+  const error = new Error(geminiMissingMessage());
+  error.status = 503;
+  return error;
+}
+
+function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured }) {
   if (isGroqModelId(preferredModel)) {
     if (!groqConfigured) throw groqUnavailableError();
     return GROQ_AI_MODELS.filter(model => model.id === preferredModel);
@@ -234,6 +247,16 @@ function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, gr
     if (!chatgptConfigured) throw chatgptUnavailableError();
     return OPENAI_AI_MODELS.filter(model => model.id === preferredModel);
   }
+  if (isGeminiModelId(preferredModel)) {
+    if (!geminiConfigured) throw geminiUnavailableError();
+    return [
+      ...GEMINI_AI_MODELS.filter(model => model.id === preferredModel),
+      ...(groqConfigured ? GROQ_AI_MODELS : []),
+      ...(grokConfigured ? XAI_AI_MODELS : []),
+      ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
+      ...FREE_AI_MODELS
+    ];
+  }
   if (FREE_AI_MODELS.some(model => model.id === preferredModel)) {
     const chosen = FREE_AI_MODELS.find(model => model.id === preferredModel);
     return [chosen, ...FREE_AI_MODELS.filter(model => model.id !== preferredModel)];
@@ -242,14 +265,16 @@ function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, gr
     ...(groqConfigured ? GROQ_AI_MODELS : []),
     ...(grokConfigured ? XAI_AI_MODELS : []),
     ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
+    ...(geminiConfigured ? GEMINI_AI_MODELS : []),
     ...FREE_AI_MODELS
   ];
 }
 
-function providerAuthHeader(provider, { groqKey, openaiKey, xaiKey }) {
+function providerAuthHeader(provider, { groqKey, openaiKey, xaiKey, geminiKey }) {
   if (isGroqModelId(provider.id)) return groqKey;
   if (isGrokModelId(provider.id)) return xaiKey;
   if (isChatGptModelId(provider.id)) return openaiKey;
+  if (isGeminiModelId(provider.id)) return geminiKey;
   return '';
 }
 
@@ -263,16 +288,19 @@ export async function askLiveTutor({
   preferredModel = AUTO_MODEL_ID,
   groqApiKey,
   openaiApiKey,
-  xaiApiKey
+  xaiApiKey,
+  geminiApiKey
 } = {}) {
   const key = readGroqApiKey(groqApiKey);
   const openaiKey = readOpenAiApiKey(openaiApiKey);
   const xaiKey = readXaiApiKey(xaiApiKey);
+  const geminiKey = readGeminiApiKey(geminiApiKey);
   const groqConfigured = Boolean(key);
   const chatgptConfigured = Boolean(openaiKey);
   const grokConfigured = Boolean(xaiKey);
+  const geminiConfigured = Boolean(geminiKey);
   const preferred = cleanPreferredModel(preferredModel);
-  const pool = serverModelPool(preferred === 'firebase-ai' ? AUTO_MODEL_ID : preferred, { groqConfigured, chatgptConfigured, grokConfigured });
+  const pool = serverModelPool(preferred === 'firebase-ai' ? AUTO_MODEL_ID : preferred, { groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured });
   const messages = [
     { role: 'system', content: buildSystemPrompt(mode, context) },
     ...history,
@@ -283,7 +311,7 @@ export async function askLiveTutor({
   const attempts = [];
   let busy = false;
   const deadline = Date.now() + 45_000;
-  const statusModels = keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured });
+  const statusModels = keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured });
 
   for (let i = 0; i < candidates.length; i += 1) {
     const provider = candidates[i];
@@ -294,7 +322,7 @@ export async function askLiveTutor({
     let answer;
     try {
       const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' };
-      const authKey = providerAuthHeader(provider, { groqKey: key, openaiKey, xaiKey });
+      const authKey = providerAuthHeader(provider, { groqKey: key, openaiKey, xaiKey, geminiKey });
       if (authKey) headers.Authorization = `Bearer ${authKey}`;
       response = await tutorFetch(provider.url, {
         method: 'POST',
@@ -347,6 +375,7 @@ export async function askLiveTutor({
         groqConfigured,
         chatgptConfigured,
         grokConfigured,
+        geminiConfigured,
         answer: 'Study material created.',
         material
       };
@@ -364,6 +393,7 @@ export async function askLiveTutor({
       groqConfigured,
       chatgptConfigured,
       grokConfigured,
+      geminiConfigured,
       answer
     };
   }
@@ -392,6 +422,7 @@ export async function askLiveTutor({
             groqConfigured,
             chatgptConfigured,
             grokConfigured,
+            geminiConfigured,
             answer: mode === 'socratic' ? socraticAnswer(answer, history.length === 0) : answer
           };
         }
@@ -404,6 +435,7 @@ export async function askLiveTutor({
   const groqOnly = isGroqModelId(preferred);
   const grokOnly = isGrokModelId(preferred);
   const chatgptOnly = isChatGptModelId(preferred);
+  const geminiOnly = isGeminiModelId(preferred);
   const error = new Error(
     groqOnly
       ? (busy ? 'Groq reached its rate limit. Try Auto, or try again in a moment.' : 'Groq could not answer just now.')
@@ -411,7 +443,9 @@ export async function askLiveTutor({
         ? (busy ? 'Grok reached its rate limit. Try Auto, or try again in a moment.' : 'Grok could not answer just now.')
         : chatgptOnly
           ? (busy ? 'ChatGPT reached its rate limit. Try Auto, or try again in a moment.' : 'ChatGPT could not answer just now.')
-          : (busy ? 'The live AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.')
+          : geminiOnly
+            ? (busy ? 'Gemini reached its rate limit. Try Auto, or try again in a moment.' : 'Gemini could not answer just now.')
+            : (busy ? 'The live AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.')
   );
   error.status = busy ? 503 : 502;
   throw error;

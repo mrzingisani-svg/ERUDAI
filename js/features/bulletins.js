@@ -1,5 +1,5 @@
 import { escapeHtml } from '../shared/dom.js';
-import { loadBulletins, loadMarkets } from '../services/public-feeds.js';
+import { loadBulletins, loadCandles, loadMarkets } from '../services/public-feeds.js';
 
 function header(title, lede) {
   return `<header class="page-header"><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(lede)}</p></header>`;
@@ -51,7 +51,7 @@ function bulletinList(data) {
       <div>
         <p class="chip">${item.sample || data.sample ? 'Sample bulletin' : escapeHtml(item.source)}</p>
         <h2><a href="${escapeHtml(item.url)}" ${item.url.startsWith('#') ? '' : 'target="_blank" rel="noopener noreferrer"'}>${escapeHtml(item.title)}</a></h2>
-        <p class="muted">${escapeHtml(item.source)}${item.published ? ` · ${formatWhen(item.published)}` : ''}${item.sourceUrl ? ` · <a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">Publisher</a>` : ''}</p>
+        <p class="muted">${escapeHtml(item.source)}${item.published ? ` · ${formatWhen(item.published)}` : ''}${item.sentiment ? ` · Study label: ${escapeHtml(item.sentiment)}` : ''}${item.sourceUrl ? ` · <a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">Publisher</a>` : ''}</p>
       </div>
     </li>`).join('')}</ol>`;
 }
@@ -133,6 +133,76 @@ function marketCards(data) {
     ${marketGroup('Crypto coins', indicators.filter(item => item.group === 'crypto'))}`;
 }
 
+function formatIndicator(value, digits = 2) {
+  return Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : 'Unavailable';
+}
+
+function candlePanel(data) {
+  if (!data?.available || !data.candles?.length) {
+    return `<article class="tool-card stack" id="candle-card"><p class="chip">Unavailable</p><h2>15-minute candles</h2><p>${escapeHtml(data?.notice || 'Candles are unavailable right now. MANCI AI does not invent prices or synthetic candles.')}</p></article>`;
+  }
+  const last = data.last || data.candles[data.candles.length - 1];
+  return `<article class="tool-card stack" id="candle-card">
+    <p class="chip">${escapeHtml(data.interval === '15m' ? '15-minute candles' : 'Published OHLC candles')}</p>
+    <h2>${escapeHtml(data.name)} (${escapeHtml(data.symbol)})</h2>
+    <p class="muted">${escapeHtml(data.notice)}</p>
+    <div class="candle-toolbar">
+      <label>Coin
+        <select id="candle-symbol">
+          <option value="BTCUSDT">Bitcoin</option>
+          <option value="ETHUSDT">Ethereum</option>
+          <option value="SOLUSDT">Solana</option>
+          <option value="BNBUSDT">BNB</option>
+          <option value="XRPUSDT">XRP</option>
+        </select>
+      </label>
+      <p>Last published close: <strong>${escapeHtml(formatIndicator(last?.close, 2))}</strong></p>
+    </div>
+    <canvas id="candle-chart" class="candle-chart" width="720" height="280" aria-label="Candlestick chart of published prices"></canvas>
+    <div class="indicator-grid">
+      <p><span class="chip">RSI(14)</span> <strong>${escapeHtml(formatIndicator(data.rsi, 2))}</strong></p>
+      <p><span class="chip">MACD(12,26,9)</span> <strong>${escapeHtml(formatIndicator(data.macd?.macd, 4))}</strong></p>
+      <p><span class="chip">Signal</span> <strong>${escapeHtml(formatIndicator(data.macd?.signal, 4))}</strong></p>
+      <p><span class="chip">Histogram</span> <strong>${escapeHtml(formatIndicator(data.macd?.histogram, 4))}</strong></p>
+    </div>
+    <p class="muted">Source: <a href="${escapeHtml(data.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.source)}</a>. Published market data, not trading advice.</p>
+  </article>`;
+}
+
+function drawCandles(canvas, candles) {
+  if (!canvas || !candles?.length) return;
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width;
+  const height = canvas.height;
+  const pad = 16;
+  const highs = candles.map(item => item.high);
+  const lows = candles.map(item => item.low);
+  const max = Math.max(...highs);
+  const min = Math.min(...lows);
+  const span = max - min || 1;
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--erud-cloud') || '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+  const slot = (width - pad * 2) / candles.length;
+  candles.forEach((candle, index) => {
+    const x = pad + index * slot + slot / 2;
+    const yHigh = pad + ((max - candle.high) / span) * (height - pad * 2);
+    const yLow = pad + ((max - candle.low) / span) * (height - pad * 2);
+    const yOpen = pad + ((max - candle.open) / span) * (height - pad * 2);
+    const yClose = pad + ((max - candle.close) / span) * (height - pad * 2);
+    const up = candle.close >= candle.open;
+    ctx.strokeStyle = up ? '#1f9d4a' : '#d7263d';
+    ctx.fillStyle = up ? '#1f9d4a' : '#d7263d';
+    ctx.beginPath();
+    ctx.moveTo(x, yHigh);
+    ctx.lineTo(x, yLow);
+    ctx.stroke();
+    const top = Math.min(yOpen, yClose);
+    const body = Math.max(2, Math.abs(yClose - yOpen));
+    ctx.fillRect(x - Math.max(2, slot * 0.28), top, Math.max(3, slot * 0.56), body);
+  });
+}
+
 export function renderBulletins(view) {
   view.innerHTML = `
     ${header('News bulletins', 'Sourced headlines for study. Images appear only when the publisher feed supplies them. Open the publisher to read the full report. Sample bulletins are labelled when live news cannot be fetched.')}
@@ -157,15 +227,32 @@ export function renderMarkets(view) {
     ${header('Market indicator', 'Published figures for investors and traders to read. Green and red lights follow the published move. These figures are not trading advice. MANCI AI does not invent prices.')}
     <section class="stack feed-panel" id="market-panel"><p>Loading market figures…</p></section>`;
   let cancelled = false;
-  loadMarkets().then(data => {
+  let symbol = 'BTCUSDT';
+  const paint = async () => {
+    const [data, candles] = await Promise.all([loadMarkets(), loadCandles(symbol)]);
     if (cancelled) return;
     const panel = view.querySelector('#market-panel');
     if (!panel) return;
     panel.innerHTML = `
       ${sourceLine(data) || `<p class="muted">Source: <a href="${escapeHtml(data.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.source)}</a></p>`}
+      ${candlePanel(candles)}
       ${marketCards(data)}`;
-  });
-  return () => { cancelled = true; };
+    const select = panel.querySelector('#candle-symbol');
+    if (select) {
+      select.value = symbol;
+      select.addEventListener('change', () => {
+        symbol = select.value;
+        paint();
+      });
+    }
+    drawCandles(panel.querySelector('#candle-chart'), candles.candles);
+  };
+  paint();
+  const timer = window.setInterval(paint, 60_000);
+  return () => {
+    cancelled = true;
+    window.clearInterval(timer);
+  };
 }
 
 export function overviewFeedsMarkup() {
