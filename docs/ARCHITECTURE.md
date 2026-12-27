@@ -22,6 +22,7 @@ ErudAI is an ES-module application served by a Node HTTP server. React is not us
 - `PUT /api/profile`
 - `GET /api/progress`, `PUT /api/progress`
 - `GET /api/plan`, `PUT /api/plan`
+- `GET /api/tutor/models`
 - `POST /api/tutor`
 - `GET /api/family`, `POST /api/family/invite`, `DELETE /api/family/invite`, `POST /api/family/link`, `GET /api/family/:id`, `DELETE /api/family/:id`
 - `GET /api/rooms`, `POST /api/rooms`, `POST /api/rooms/join`, `GET /api/rooms/:id`, `PUT /api/rooms/:id`, `DELETE /api/rooms/:id`
@@ -34,7 +35,7 @@ Plans are stored per learner in `learner_plans`, and daily AI usage is stored in
 
 ## Tutor AI
 
-Local solvers, the dictionary and the starter knowledge base run first. Other questions try Firebase AI Logic in the browser when Lite mode is off and the device is online. If Firebase is unavailable, rate-limited, or App Check is not set up, the app uses `/api/tutor` or the browser free-model router. The server tries the free OVHcloud AI Endpoints API, then the free Pollinations APIs. `mode` supports `hint`, `explain`, `socratic`, `adaptive`, `reveal`, `generate` and `career`. Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to a live model only when the learner chooses AI generation. The page stores the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check on non-localhost hosts. Localhost uses the App Check debug provider. The page stores no Gemini API key. Lite mode returns a local message instead of making a live request.
+Local solvers, the dictionary and the starter knowledge base run first. Other questions use the Tutor AI chat. The learner can leave the model on Auto or choose a model the app can actually call. Auto tries Groq first when `GROQ_API_KEY` is set on the server, then Firebase AI Logic, then the free server models. If the Groq key is missing, Auto keeps the previous Firebase and free-model fallbacks, and the chat says that Groq is not configured. Choosing Groq without that key shows the same message and does not invent a browser key. `GET /api/tutor/models` lists Auto, Groq, Gemini and the free models without returning any secret. `POST /api/tutor` accepts `model` as well as `mode` (`hint`, `explain`, `socratic`, `adaptive`, `reveal`, `generate` and `career`). Socratic and adaptive modes use the learner's grade, recent results and conversation history. The generate mode returns validated study material. Uploaded files are read in the browser; their text is sent to a live model only when the learner chooses AI generation. The page stores the public Firebase web config and the public reCAPTCHA Enterprise site key used by App Check on non-localhost hosts. Localhost uses the App Check debug provider. The page stores no Gemini API key and no Groq API key. Lite mode returns a local message instead of making a live request.
 
 ## Storage
 

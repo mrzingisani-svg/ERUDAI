@@ -101,6 +101,7 @@ export function renderPage(route, view) {
   cleanup();
   stopSpeech();
   cleanup = () => {};
+  document.getElementById('main')?.classList.toggle('ai-chat-page', route === 'tutor');
   const snapshot = getSnapshot();
   const renderers = {
     overview: renderOverview,
@@ -426,9 +427,8 @@ function renderAcademy(view, snapshot) {
 
 function renderTutor(view) {
   view.innerHTML = `
-    ${pageHeader('Tutor AI', isLiteMode() ? 'Lite mode is on. Guided questions, solvers and saved notes still work offline.' : 'Work through a question with Tutor AI. Socratic mode asks you questions before giving the answer.')}
     <div id="guided-tutor"></div>
-    <details class="study-gap"><summary>Unit converter and statistics</summary>
+    <details class="study-gap ai-tools"><summary>Unit converter and statistics</summary>
     <div class="grid-2" style="margin-top:16px">
       <form id="convert-form" class="tool-card stack">
         <h2>Unit converter</h2>

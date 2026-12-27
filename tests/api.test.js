@@ -119,6 +119,7 @@ test('live tutor falls back when the first free API is busy', async () => {
     assert.equal(body.provider, 'pollinations');
     assert.equal(body.fallbackUsed, true);
     assert.equal(body.models.length, 4);
+    assert.equal(body.groqConfigured, false);
     assert.match(body.answer, /inputs/);
   } finally {
     await new Promise(resolve => started.server.close(resolve));

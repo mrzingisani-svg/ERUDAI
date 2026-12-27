@@ -45,6 +45,92 @@ export const FREE_AI_MODELS = Object.freeze([
   })
 ]);
 
+export const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+
+export const GROQ_AI_MODELS = Object.freeze([
+  Object.freeze({
+    id: 'groq',
+    name: 'Groq GPT-OSS 120B',
+    provider: 'Groq',
+    model: 'openai/gpt-oss-120b',
+    url: GROQ_API_URL,
+    format: 'openai',
+    maxTokensChat: 900,
+    maxTokensGenerate: 1800,
+    tier: 'server-key'
+  }),
+  Object.freeze({
+    id: 'groq-fast',
+    name: 'Groq GPT-OSS 20B',
+    provider: 'Groq',
+    model: 'openai/gpt-oss-20b',
+    url: GROQ_API_URL,
+    format: 'openai',
+    maxTokensChat: 900,
+    maxTokensGenerate: 1800,
+    tier: 'server-key'
+  })
+]);
+
+export const FIREBASE_PICKER_MODEL = Object.freeze({
+  id: 'firebase-ai',
+  name: 'Tutor AI · Gemini',
+  provider: 'Firebase AI Logic',
+  model: 'gemini-helium',
+  tier: 'browser'
+});
+
+export const AUTO_MODEL_ID = 'auto';
+
+export function groqMissingMessage({ staticHost = false } = {}) {
+  return staticHost
+    ? 'Groq cannot answer on this host because Groq runs only through the ErudAI server with GROQ_API_KEY.'
+    : 'Groq cannot answer because GROQ_API_KEY is not set on the server.';
+}
+
+export function isGroqModelId(id) {
+  return GROQ_AI_MODELS.some(model => model.id === id);
+}
+
+export function isServerModelId(id) {
+  return id === AUTO_MODEL_ID || isGroqModelId(id) || FREE_AI_MODELS.some(model => model.id === id);
+}
+
+export function buildTutorCatalog({ groqConfigured = false, staticHost = false } = {}) {
+  const groqReason = groqConfigured ? '' : groqMissingMessage({ staticHost });
+  return {
+    groqConfigured: Boolean(groqConfigured) && !staticHost,
+    groqMessage: groqConfigured && !staticHost ? '' : groqReason,
+    models: [
+      { id: AUTO_MODEL_ID, name: 'Auto', provider: 'ErudAI', available: true, reason: '' },
+      ...GROQ_AI_MODELS.map(model => ({
+        id: model.id,
+        name: model.name,
+        provider: model.provider,
+        model: model.model,
+        available: Boolean(groqConfigured) && !staticHost,
+        reason: groqConfigured && !staticHost ? '' : groqReason
+      })),
+      {
+        id: FIREBASE_PICKER_MODEL.id,
+        name: FIREBASE_PICKER_MODEL.name,
+        provider: FIREBASE_PICKER_MODEL.provider,
+        model: FIREBASE_PICKER_MODEL.model,
+        available: true,
+        reason: ''
+      },
+      ...FREE_AI_MODELS.map(model => ({
+        id: model.id,
+        name: model.name,
+        provider: model.provider,
+        model: model.model,
+        available: true,
+        reason: ''
+      }))
+    ]
+  };
+}
+
 export const BYO_PROVIDERS = Object.freeze({
   gemini: {
     label: 'Google Gemini (Free AI Studio key)',
@@ -54,7 +140,7 @@ export const BYO_PROVIDERS = Object.freeze({
   groq: {
     label: 'Groq Cloud (Free key)',
     url: 'https://api.groq.com/openai/v1/chat/completions',
-    model: 'llama-3.3-70b-versatile'
+    model: 'openai/gpt-oss-120b'
   },
   openrouter: {
     label: 'OpenRouter (:free models)',

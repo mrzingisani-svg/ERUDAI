@@ -51,8 +51,11 @@ A live assessment still needs a real reCAPTCHA token and a Google API key stored
 ## Fallback order
 
 1. Local solvers, dictionary and saved knowledge.
-2. Firebase AI Logic with Gemini, using streaming when the SDK can stream.
-3. Existing `/api/tutor` server proxy, or the browser free-model router on static hosting.
-4. Local guided prompts and saved notes.
+2. Groq through `/api/tutor` when Auto is selected and `GROQ_API_KEY` is set on the server.
+3. Firebase AI Logic with Gemini, using streaming when the SDK can stream.
+4. Existing `/api/tutor` server proxy, or the browser free-model router on static hosting.
+5. Local guided prompts and saved notes.
+
+If `GROQ_API_KEY` is missing, Auto skips Groq and keeps steps 3 to 5. Choosing Groq in that case shows that the server key is not set.
 
 Certificates and curriculum labels remain ErudAI study aids. They are not official school, exam or industry verification.
