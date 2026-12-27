@@ -18,7 +18,7 @@ document.documentElement.dataset.appVersion = APP_CONFIG.version;
 const savedTheme = readText(APP_CONFIG.storage.theme, 'light') === 'dark' ? 'dark' : 'light';
 document.documentElement.dataset.theme = savedTheme;
 const themeColor = document.querySelector('meta[name="theme-color"]');
-if (themeColor) themeColor.setAttribute('content', savedTheme === 'dark' ? '#070b14' : '#f4f7fc');
+if (themeColor) themeColor.setAttribute('content', savedTheme === 'dark' ? '#000000' : '#ffffff');
 renderBrandIdentity();
 closeNavigationOnEscape();
 installErrorHandler(notify);

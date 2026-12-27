@@ -30,6 +30,7 @@ import { renderWelcome, renderStudy, renderCreate, renderReview, overviewStudyMa
 import { renderGuidedTutor } from './guided-tutor.js';
 import { alignmentMarkup, stopSpeech } from './study-ui.js';
 import { recordActivity, getSyncStatus, syncProgress } from '../services/progress.js';
+import { navIcon } from '../components/icons.js';
 
 const NAV = [
   ['overview', 'Overview'],
@@ -67,20 +68,20 @@ export function renderNav(active) {
   const list = document.getElementById('nav-list');
   if (getLearner()?.role === 'parent') {
     const parentNav = [['family', 'Parent dashboard'], ['plans', 'Plans'], ['profile', 'My profile']];
-    list.innerHTML = parentNav.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a></li>`).join('');
+    list.innerHTML = parentNav.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a></li>`).join('');
     const mobile = document.getElementById('mobile-nav');
     if (mobile) {
       mobile.classList.add('parent-mobile-nav');
-      mobile.innerHTML = parentNav.map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+      mobile.innerHTML = parentNav.map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a>`).join('');
     }
     return;
   }
-  list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a></li>`).join('');
+  list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a></li>`).join('');
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
     mobile.innerHTML = [
       ['overview', 'Home'], ['study', 'Lessons'], ['tutor', 'Tutor AI'], ['review', 'Review'], ['progress', 'Progress']
-    ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+    ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a>`).join('');
   }
 }
 

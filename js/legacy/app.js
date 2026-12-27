@@ -8,12 +8,13 @@ import { toggleNavigation, closeNavigation, syncNavigationMode } from '../compon
 import { notify } from '../components/notifications.js';
 import { getLearner, saveLearner, isOffline } from '../services/learner.js';
 import { applyLiteMode, isLiteMode, setLiteMode } from '../services/lite.js';
+import { paintIconButton } from '../components/icons.js';
 
 function applyChrome(snapshot) {
   document.documentElement.dataset.theme = snapshot.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.eyeCare = snapshot.eyeCare === 'on' ? 'on' : 'off';
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.setAttribute('content', snapshot.theme === 'dark' ? '#070b14' : '#f4f7fc');
+  if (themeColor) themeColor.setAttribute('content', snapshot.theme === 'dark' ? '#000000' : '#ffffff');
   const xp = document.getElementById('xp-chip');
   if (xp) {
     xp.textContent = `${snapshot.progress.xp} XP`;
@@ -21,13 +22,15 @@ function applyChrome(snapshot) {
   }
   const themeToggle = document.getElementById('theme-toggle');
   if (themeToggle) {
-    themeToggle.textContent = snapshot.theme === 'dark' ? 'Light theme' : 'Dark theme';
-    themeToggle.setAttribute('aria-pressed', snapshot.theme === 'dark' ? 'true' : 'false');
+    paintIconButton(themeToggle, snapshot.theme === 'dark' ? 'sun' : 'moon', snapshot.theme === 'dark' ? 'Light theme' : 'Dark theme', {
+      pressed: snapshot.theme === 'dark'
+    });
   }
   const eyeToggle = document.getElementById('eye-toggle');
   if (eyeToggle) {
-    eyeToggle.textContent = snapshot.eyeCare === 'on' ? 'Eye care on' : 'Eye care';
-    eyeToggle.setAttribute('aria-pressed', snapshot.eyeCare === 'on' ? 'true' : 'false');
+    paintIconButton(eyeToggle, snapshot.eyeCare === 'on' ? 'eye-off' : 'eye', snapshot.eyeCare === 'on' ? 'Eye care on' : 'Eye care', {
+      pressed: snapshot.eyeCare === 'on'
+    });
   }
 }
 
@@ -48,8 +51,7 @@ function paintLite() {
   const on = applyLiteMode();
   const button = document.getElementById('lite-toggle');
   if (button) {
-    button.textContent = on ? 'Lite mode on' : 'Lite mode';
-    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    paintIconButton(button, 'bolt', on ? 'Lite mode on' : 'Lite mode', { pressed: on, filled: on });
   }
   const chip = document.getElementById('learner-chip');
   const learner = getLearner();
@@ -97,6 +99,7 @@ export function startApp() {
   applyChrome(getSnapshot());
   subscribe(applyChrome);
 
+  paintIconButton(document.getElementById('menu-toggle'), 'menu', 'Menu');
   document.getElementById('menu-toggle')?.addEventListener('click', toggleNavigation);
   document.getElementById('nav-backdrop')?.addEventListener('click', () => closeNavigation({ restoreFocus: true }));
   document.getElementById('theme-toggle')?.addEventListener('click', () => {

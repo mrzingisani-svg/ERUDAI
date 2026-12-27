@@ -18,9 +18,9 @@
 }
 
 @media (max-width: 700px) {
-  .brand-mark, .brand-mark svg, .brand-mark img { width: 40px; height: 40px; }
-  .top-actions { gap: 8px; }
-  .theme-toggle { padding-inline: 8px; }
+  .brand-mark, .brand-mark svg, .brand-mark img { width: 32px; height: 32px; }
+  .top-actions { gap: 4px; }
+  .theme-toggle { padding-inline: 0; }
   .page-content { padding-inline: 18px; }
   .hero-panel, .academy-banner, .curriculum-hero { border-radius: 1rem; }
   .grid-2, .grid-3, .card-grid { grid-template-columns: 1fr; }
@@ -28,6 +28,7 @@
   .preview-label { margin: 0; }
   .learner-chip { display: none; }
   .top-actions .ghost-button { padding-inline: 8px; }
+  .top-actions .icon-button { padding: 0; }
 }
 
 @media (min-width: 1600px) { .page-content { max-width: 1540px; } }

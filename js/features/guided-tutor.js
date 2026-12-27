@@ -10,6 +10,7 @@ import { tutorContext } from '../services/learning.js';
 import { encyclopedia } from '../data/knowledge.js';
 import { studyModules } from '../data/modules.js';
 import { params, speak, stopSpeech, speechSupported } from './study-ui.js';
+import { labeledIcon } from '../components/icons.js';
 
 function body(text) {
   return e(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
@@ -71,7 +72,7 @@ export function renderGuidedTutor(view) {
         </select>
       </label>
       <p class="muted" id="tutor-adaptation"></p>
-      <button class="primary-button" type="submit">Ask Tutor AI</button>
+      <button class="primary-button" type="submit">${labeledIcon('send', 'Ask Tutor AI')}</button>
       <p class="muted">Do not type ID numbers or passwords. Tutor AI tries Firebase Gemini first, then the existing free fallback models if Firebase is unavailable.</p>
       <details class="ai-key-drawer" id="ai-key-drawer">
         <summary>Optional: add your own free AI key (stored only in your browser)</summary>
@@ -171,27 +172,27 @@ export function renderGuidedTutor(view) {
       return;
     }
     output.innerHTML = `<article class="dashboard-panel stack tutor-conversation">
-      <div class="row study-between"><span class="chip">${e(session.label)}</span><button class="ghost-button" type="button" id="tutor-new">New question</button></div>
+      <div class="row study-between"><span class="chip">${e(session.label)}</span><button class="ghost-button" type="button" id="tutor-new">${labeledIcon('plus', 'New question')}</button></div>
       <div class="tutor-messages">${session.messages.map((message, index) => `
         <div class="tutor-message ${message.role === 'user' ? 'from-learner' : 'from-tutor'}">
           <strong>${message.role === 'user' ? 'You' : 'Tutor AI'}</strong>
           <p>${body(message.content)}</p>
-          ${message.role === 'assistant' && speechSupported() ? `<button class="ghost-button" type="button" data-tutor-speak="${index}">Listen</button>` : ''}
+          ${message.role === 'assistant' && speechSupported() ? `<button class="ghost-button" type="button" data-tutor-speak="${index}">${labeledIcon('listen', 'Listen')}</button>` : ''}
         </div>`).join('')}</div>
       <p id="tutor-status" role="status" class="muted">${e(status)}</p>
       ${session.conversational && !session.revealed ? `
         <form id="tutor-followup" class="stack">
           <label>Your response <textarea id="tutor-reply" rows="2" maxlength="600" required placeholder="Write what you think…" ${busy ? 'disabled' : ''}></textarea></label>
           <div class="row">
-            <button class="primary-button" type="submit" ${busy ? 'disabled' : ''}>Send response</button>
-            <button class="outline-button" type="button" id="tutor-stuck" ${busy ? 'disabled' : ''}>I'm stuck</button>
+            <button class="primary-button" type="submit" ${busy ? 'disabled' : ''}>${labeledIcon('send', 'Send response')}</button>
+            <button class="outline-button" type="button" id="tutor-stuck" ${busy ? 'disabled' : ''}>${labeledIcon('help', "I'm stuck")}</button>
           </div>
         </form>
-        ${session.attempts > 0 ? `<button class="outline-button" type="button" id="tutor-reveal" ${busy ? 'disabled' : ''}>Show full explanation</button>` : '<p class="muted">Try answering the tutor first. You can then ask for the full explanation.</p>'}` : ''}
+        ${session.attempts > 0 ? `<button class="outline-button" type="button" id="tutor-reveal" ${busy ? 'disabled' : ''}>${labeledIcon('spark', 'Show full explanation')}</button>` : '<p class="muted">Try answering the tutor first. You can then ask for the full explanation.</p>'}` : ''}
       <div class="row tutor-feedback">
         <span class="muted">How does this feel?</span>
-        <button class="ghost-button" type="button" data-understanding="hard" ${busy ? 'disabled' : ''}>I need more help</button>
-        <button class="ghost-button" type="button" data-understanding="good" ${busy ? 'disabled' : ''}>I understand</button>
+        <button class="ghost-button" type="button" data-understanding="hard" ${busy ? 'disabled' : ''}>${labeledIcon('help', 'I need more help')}</button>
+        <button class="ghost-button" type="button" data-understanding="good" ${busy ? 'disabled' : ''}>${labeledIcon('check', 'I understand')}</button>
       </div>
     </article>`;
 

@@ -1,10 +1,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse 80% 45% at 8% -5%, rgb(20 184 166 / 14%), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 96% 4%, rgb(99 102 241 / 12%), transparent 62%),
-    var(--erud-cloud);
+  background: var(--erud-cloud);
   color: var(--erud-text);
   font-family: var(--erud-font-body);
   line-height: 1.55;
@@ -13,38 +10,15 @@ body {
 
 body::before,
 body::after {
-  content: "";
-  position: fixed;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(42px);
-}
-
-body::before {
-  width: 44vw;
-  height: 44vw;
-  left: -10vw;
-  top: -12vw;
-  background: radial-gradient(circle, rgb(20 184 166 / 16%), transparent 68%);
-  animation: drift 16s ease-in-out infinite alternate;
-}
-
-body::after {
-  width: 38vw;
-  height: 38vw;
-  right: -8vw;
-  bottom: -10vw;
-  background: radial-gradient(circle, rgb(79 70 229 / 14%), transparent 70%);
-  animation: drift 20s ease-in-out infinite alternate-reverse;
+  content: none;
 }
 
 .skip-link {
   position: absolute;
   left: 12px;
   top: -40px;
-  background: var(--erud-teal);
-  color: #fff;
+  background: var(--erud-text);
+  color: var(--erud-cloud);
   padding: 8px 14px;
   border-radius: 8px;
   font-weight: 600;
@@ -60,12 +34,9 @@ body::after {
 }
 
 .sidebar {
-  background: var(--erud-glass);
+  background: var(--erud-cloud);
   border-right: 1px solid var(--erud-border);
-  box-shadow: inset -1px 0 0 var(--erud-highlight);
-  backdrop-filter: blur(var(--erud-blur));
-  -webkit-backdrop-filter: blur(var(--erud-blur));
-  padding: 20px 14px 32px;
+  padding: 20px 12px 32px;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -93,10 +64,7 @@ body::after {
   letter-spacing: -0.03em;
 }
 .brand-ai {
-  background: linear-gradient(135deg, var(--erud-teal), var(--erud-indigo));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--erud-text);
 }
 .brand-lockup small {
   display: block;
@@ -110,41 +78,43 @@ body::after {
 }
 
 .brand-mark {
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  animation: logo-float 5.2s ease-in-out infinite;
 }
 .brand-mark svg,
-.brand-mark img { display: block; width: 46px; height: 46px; }
+.brand-mark img { display: block; width: 36px; height: 36px; }
 
 .nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .nav-list a {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   text-decoration: none;
-  padding: 9px 12px;
-  border-radius: var(--erud-radius-sm);
+  padding: 8px 10px;
+  min-height: 44px;
+  border-radius: 12px;
   border: 1px solid transparent;
   color: var(--erud-muted);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 500;
-  transition: background .18s ease, color .18s ease, transform .18s ease, border-color .18s ease;
+  transition: background .18s ease, color .18s ease;
 }
+.nav-list a .icon { width: 22px; height: 22px; flex-shrink: 0; }
+.nav-list a .icon-filled { display: none; }
 .nav-list a:hover {
   background: var(--erud-accent-soft);
   color: var(--erud-text);
-  transform: translateX(2px);
 }
 .nav-list a[aria-current="page"] {
-  background: linear-gradient(135deg, #0d9488 0%, #0369a1 100%);
-  color: #fff;
+  background: var(--erud-accent-soft);
+  color: var(--erud-text);
   font-weight: 700;
-  box-shadow: 0 8px 20px rgb(13 148 136 / 26%);
 }
+.nav-list a[aria-current="page"] .icon-outline { display: none; }
+.nav-list a[aria-current="page"] .icon-filled { display: block; }
 
 .workspace { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
@@ -152,11 +122,9 @@ body::after {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 24px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--erud-border);
-  background: var(--erud-glass);
-  backdrop-filter: blur(var(--erud-blur));
-  -webkit-backdrop-filter: blur(var(--erud-blur));
+  background: var(--erud-cloud);
   position: sticky;
   top: 0;
   z-index: 5;

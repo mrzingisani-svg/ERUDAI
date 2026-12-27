@@ -1,5 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { font-synthesis: none; }
+html { font-synthesis: none; background: var(--erud-cloud); }
 body { min-width: 320px; margin: 0; }
 button, input, textarea, select { font: inherit; }
 img, svg, canvas { max-width: 100%; }
