@@ -1,7 +1,7 @@
 import { courses } from './courses.js';
 import { studyModules } from './modules.js';
 
-export const CERTIFICATE_NOTICE = 'This is an ErudAI completion certificate. It is not an official school, exam or industry certificate.';
+export const CERTIFICATE_NOTICE = 'This is a MANCI AI completion certificate. It is not an official school, exam or industry certificate.';
 
 const courseItems = course => [
   ...course.lessons.map(lesson => ({

@@ -56,9 +56,9 @@ function sources() {
 
 function revisionText(source) {
   return [
-    `ErudAI revision sheet: ${source.title}`,
+    `MANCI AI revision sheet: ${source.title}`,
     source.subject,
-    ...(source.labels.length ? [...source.labels, 'ErudAI study aid. Curriculum and exam alignment has not been independently verified.'] : []),
+    ...(source.labels.length ? [...source.labels, 'MANCI AI study aid. Curriculum and exam alignment has not been independently verified.'] : []),
     '',
     'SUMMARY',
     ...source.summary.map(item => `- ${item}`),

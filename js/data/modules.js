@@ -1,4 +1,4 @@
-// Original ErudAI study material. Curriculum links are indicative and have not been independently verified.
+// Original MANCI AI study material. Curriculum links are indicative and have not been independently verified.
 export const studyModules = Object.freeze([
   {
     id: 'linear-equations', title: 'Solving linear equations', subject: 'Mathematics', grades: ['10', '11', '12'], minutes: 5,

@@ -104,7 +104,7 @@ function sameOrigin(request) {
   }
 }
 
-export function createApi(db, { tutorFetch = fetch, groqApiKey } = {}) {
+export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey } = {}) {
   const handleCommunity = createCommunityApi(db, { json, readBody });
   return async function handleApi(request, response) {
     const url = new URL(request.url, 'http://localhost');
@@ -214,7 +214,7 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey } = {}) {
       }
 
       if (request.method === 'GET' && url.pathname === '/api/tutor/models') {
-        json(response, 200, getTutorCatalog({ groqApiKey }));
+        json(response, 200, getTutorCatalog({ groqApiKey, openaiApiKey }));
         return true;
       }
 
@@ -235,7 +235,7 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey } = {}) {
         const refund = reserveAi(db, learner.id, mode);
         let result;
         try {
-          result = await askLiveTutor({ question, mode, tutorFetch, context, history, preferredModel, groqApiKey });
+          result = await askLiveTutor({ question, mode, tutorFetch, context, history, preferredModel, groqApiKey, openaiApiKey });
         } catch (error) {
           refund();
           throw error;

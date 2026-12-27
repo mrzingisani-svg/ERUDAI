@@ -491,7 +491,7 @@ export function createCommunityApi(db, { json, readBody }) {
       limit(learner.id, 'verify-certificate', 30, 15 * 60 * 1000);
       const id = str(body.id, 60).toUpperCase();
       const row = db.prepare('SELECT * FROM issued_certificates WHERE id = ?').get(id);
-      if (!row) fail(404, 'No ErudAI certificate was found with this ID.');
+      if (!row) fail(404, 'No MANCI AI certificate was found with this ID.');
       return send({ certificate: certificate(row) });
     }
 

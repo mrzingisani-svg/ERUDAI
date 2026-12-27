@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ErudAI file-presence and entry-point check.
+ * MANCI AI file-presence and entry-point check.
  * Does not start a browser; verifies the live static app layout.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -51,6 +51,8 @@ const required = [
   'js/data/practice.js',
   'server/tutor.mjs',
   'js/data/modules.js',
+  'js/data/study-quotes.js',
+  'js/services/tutor-visuals.js',
   'js/services/learning.js',
   'js/services/generate.js',
   'js/services/files.js',
@@ -109,7 +111,7 @@ const ai = existsSync(resolve(root, 'js/services/ai-service.js')) ? readFileSync
 
 const checks = [
   ['DOCTYPE', /<!DOCTYPE html>/i.test(index)],
-  ['title ErudAI', /ErudAI/i.test(index)],
+  ['title MANCI AI', /MANCI AI/i.test(index)],
   ['lang en-ZA', /lang="en-ZA"/.test(index)],
   ['askTutor present', /export async function askTutor/.test(tutor)],
   ['safeEval present', /export function safeEval/.test(safeEval)],
@@ -123,7 +125,9 @@ const checks = [
   ['tutor uses server proxy', /\/api\/tutor/.test(ai)],
   ['tutor tries Firebase AI Logic', /askFirebaseTutor/.test(ai)],
   ['server reads Groq from env', /process\.env\.GROQ_API_KEY/.test(existsSync(resolve(root, 'server/tutor.mjs')) ? readFileSync(resolve(root, 'server/tutor.mjs'), 'utf8') : '')],
+  ['server reads OpenAI from env', /process\.env\.OPENAI_API_KEY/.test(existsSync(resolve(root, 'server/tutor.mjs')) ? readFileSync(resolve(root, 'server/tutor.mjs'), 'utf8') : '')],
   ['browser has no Groq secret', !/gsk_[A-Za-z0-9]+/.test(ai) && !/GROQ_API_KEY\s*[:=]\s*['"][^'"]+['"]/.test(ai)],
+  ['browser has no OpenAI secret', !/sk-[A-Za-z0-9]+/.test(ai) && !/OPENAI_API_KEY\s*[:=]\s*['"][^'"]+['"]/.test(ai)],
   ['model picker on Tutor AI', /tutor-model/.test(existsSync(resolve(root, 'js/features/guided-tutor.js')) ? readFileSync(resolve(root, 'js/features/guided-tutor.js'), 'utf8') : '')],
   ['Tutor AI branding', /Tutor AI/.test(existsSync(resolve(root, 'js/features/pages.js')) ? readFileSync(resolve(root, 'js/features/pages.js'), 'utf8') : '')],
   ['free tutor fallback', /askLiveTutor/.test(existsSync(resolve(root, 'server/api.mjs')) ? readFileSync(resolve(root, 'server/api.mjs'), 'utf8') : '')],

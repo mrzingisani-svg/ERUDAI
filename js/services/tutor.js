@@ -112,10 +112,11 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
       };
     } catch (error) {
       const groqBlocked = /Groq cannot answer/.test(error.message || '');
+      const chatgptBlocked = /ChatGPT cannot answer/.test(error.message || '');
       return {
-        title: groqBlocked ? 'Groq unavailable' : 'Tutor AI',
+        title: groqBlocked ? 'Groq unavailable' : chatgptBlocked ? 'ChatGPT unavailable' : 'Tutor AI',
         body: error.message || 'Tutor AI could not answer just now.',
-        source: groqBlocked ? 'groq-unavailable' : 'local'
+        source: groqBlocked ? 'groq-unavailable' : chatgptBlocked ? 'chatgpt-unavailable' : 'local'
       };
     }
   }
@@ -170,7 +171,7 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
       });
       if (match) {
         const summary = await fetchWikipediaSummary(match.title, { signal });
-        return { title: summary.title, body: summary.extract, source: 'wikipedia', url: summary.url };
+        return { title: summary.title, body: summary.extract, source: 'wikipedia', url: summary.url, thumbnail: summary.thumbnail || '' };
       }
       if (wantsWiki) return { title: 'Wikipedia', body: 'No close Wikipedia title matched that search.', source: 'wikipedia' };
     } catch (error) {
@@ -188,12 +189,14 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
       fallbackUsed: Boolean(live.fallbackUsed)
     };
   } catch (error) {
+    const groqBlocked = /Groq cannot answer/.test(error.message || '');
+    const chatgptBlocked = /ChatGPT cannot answer/.test(error.message || '');
     return {
-      title: /Groq cannot answer/.test(error.message || '') ? 'Groq unavailable' : 'Tutor AI',
-      body: /Groq cannot answer/.test(error.message || '')
+      title: groqBlocked ? 'Groq unavailable' : chatgptBlocked ? 'ChatGPT unavailable' : 'Tutor AI',
+      body: groqBlocked || chatgptBlocked
         ? error.message
         : `${error.message} You can still use an equation, convert 2 km to m, stats 4 8 8 10, a known term, or wikipedia followed by a topic.`,
-      source: /Groq cannot answer/.test(error.message || '') ? 'groq-unavailable' : 'local'
+      source: groqBlocked ? 'groq-unavailable' : chatgptBlocked ? 'chatgpt-unavailable' : 'local'
     };
   }
 }

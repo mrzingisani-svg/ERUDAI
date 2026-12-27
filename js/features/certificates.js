@@ -9,8 +9,8 @@ import { dateOnly, errorText } from './community-ui.js';
 
 function certificateMarkup(cert) {
   return `<article class="completion-certificate" id="completion-certificate">
-    <p class="certificate-brand">ErudAI</p>
-    <h2>ErudAI completion certificate</h2>
+    <p class="certificate-brand">MANCI AI</p>
+    <h2>MANCI AI completion certificate</h2>
     <p>This certificate records that</p>
     <p class="certificate-name">${e(cert.learnerName)}</p>
     <p>completed the ${cert.kind === 'Course' ? 'course' : 'learning path'}</p>
@@ -24,9 +24,9 @@ function certificateMarkup(cert) {
 }
 
 function downloadCertificate(cert) {
-  const html = `<!doctype html><html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ErudAI completion certificate - ${e(cert.title)}</title>
+  const html = `<!doctype html><html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MANCI AI completion certificate - ${e(cert.title)}</title>
   <style>body{font-family:Georgia,serif;background:#fff;color:#111;margin:0;padding:24px}article{max-width:850px;margin:auto;padding:40px 24px;border:6px double #111;text-align:center;overflow-wrap:anywhere}h1{font-size:2rem}.name{font-size:2.4rem;margin:12px}.title{font-size:1.6rem}.notice{border-top:1px solid #111;padding-top:16px;font-family:Arial,sans-serif;font-size:.9rem}@media print{body{padding:0}@page{size:A4 landscape;margin:12mm}}</style></head>
-  <body><article><h1>ErudAI completion certificate</h1><p>This certificate records that</p><p class="name">${e(cert.learnerName)}</p><p>completed the ${cert.kind === 'Course' ? 'course' : 'learning path'}</p><p class="title">${e(cert.title)}</p><p>Issued ${e(dateOnly(cert.issuedAt))}</p><p>Certificate ID: ${e(cert.id)}</p><p class="notice">${e(CERTIFICATE_NOTICE)}</p></article></body></html>`;
+  <body><article><h1>MANCI AI completion certificate</h1><p>This certificate records that</p><p class="name">${e(cert.learnerName)}</p><p>completed the ${cert.kind === 'Course' ? 'course' : 'learning path'}</p><p class="title">${e(cert.title)}</p><p>Issued ${e(dateOnly(cert.issuedAt))}</p><p>Certificate ID: ${e(cert.id)}</p><p class="notice">${e(CERTIFICATE_NOTICE)}</p></article></body></html>`;
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
@@ -77,7 +77,7 @@ export function renderCertificates(view) {
         <h2>Your certificates</h2>
         ${certificates.length ? `<div class="card-grid">${certificates.map(cert => `
           <article class="feature-card stack" data-certificate="${e(cert.id)}">
-            <span class="chip">ErudAI completion certificate</span>
+            <span class="chip">MANCI AI completion certificate</span>
             <h3>${e(cert.title)}</h3>
             <p class="muted">Issued ${e(dateOnly(cert.issuedAt))}</p>
             <a class="primary-button" href="#/certificates?id=${encodeURIComponent(cert.id)}">View certificate</a>

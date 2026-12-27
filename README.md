@@ -1,10 +1,10 @@
-# ErudAI v2.6.0
+# MANCI AI v2.6.0
 
-**ErudAI — Where Intelligence Meets Education.** A study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
+**MANCI AI — Where Intelligence Meets Education.** A study app for South African FET learners in Grades 10–12. The interface is a monochrome glass design: white surfaces in light mode, black surfaces in dark mode, with a moving logo.
 
 The Node server stores learner accounts and study progress, and it proxies Tutor AI when Firebase AI Logic is unavailable. Lite mode still keeps saved lessons available when the connection is poor.
 
-- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. The key stays on the server. If it is missing, the chat says so and Auto keeps Firebase Gemini and the free fallback models. Lite mode and offline study skip live requests. Local solvers still run first.
+- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. If `OPENAI_API_KEY` is set, Auto can use ChatGPT next. Both keys stay on the server. If a key is missing, the chat says so and Auto keeps Firebase Gemini and the free fallback models. Answers can show a lesson picture or diagram that the learner can tap to enlarge. Lite mode and offline study skip live requests. Local solvers still run first.
 - **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking — works both via `/api/tutor` (Node server) and directly in the browser (Firebase Hosting static mode), plus an optional local-only personal API key drawer (Gemini / Groq / OpenRouter).
 - **World-Class Design & Firebase Ready:** Modern obsidian/teal/indigo glassmorphism across light, dark, and eye-care themes, responsive mobile navigation, and ready-to-deploy `firebase.json` hosting config.
 
@@ -21,7 +21,7 @@ npx -y firebase-tools@latest deploy --only hosting
 node ./scripts/serve.mjs
 ```
 
-Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load. To enable Groq, set `GROQ_API_KEY` in the server environment before starting `scripts/serve.mjs`. Do not put that key in browser code.
+Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load. To enable Groq, set `GROQ_API_KEY` in the server environment before starting `scripts/serve.mjs`. To enable ChatGPT, set `OPENAI_API_KEY` the same way. Do not put either key in browser code.
 
 The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use another path, or `PORT` to change the port.
 
@@ -52,7 +52,7 @@ npm test
 
 ## Privacy
 
-The learner profile is stored by this ErudAI server. It is not sent to a school or to NSFAS. A Tutor AI question, or notes for optional AI generation, may be sent to Groq from the server when `GROQ_API_KEY` is set, or to Firebase AI Logic, or from the server to the free OVHcloud or Pollinations text service, only when Lite mode is off. The browser holds the public Firebase web config and no Gemini or Groq API key. Set `GROQ_API_KEY` in the server environment to enable Groq. Do not type passwords, ID numbers or application secrets into Tutor AI. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md` and `docs/FIREBASE.md`.
+The learner profile is stored by this MANCI AI server. It is not sent to a school or to NSFAS. A Tutor AI question, or notes for optional AI generation, may be sent to Groq from the server when `GROQ_API_KEY` is set, to ChatGPT from the server when `OPENAI_API_KEY` is set, or to Firebase AI Logic, or from the server to the free OVHcloud or Pollinations text service, only when Lite mode is off. The browser holds the public Firebase web config and no Gemini, Groq or OpenAI API key. Set `GROQ_API_KEY` or `OPENAI_API_KEY` in the server environment to enable those models. Do not type passwords, ID numbers or application secrets into Tutor AI. Opportunity dates were checked on 25 December 2026 and can change — confirm on the official page before applying. See `docs/SECURITY.md` and `docs/FIREBASE.md`.
 
 Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licence.
 
@@ -64,7 +64,7 @@ Three.js is vendored at `assets/vendor/three.module.min.js` under the MIT licenc
 - **Flashcard review** schedules cards according to the learner's rating.
 - **Tutor AI** offers Socratic and adaptive conversations, as well as the existing hint and explanation modes.
 - **Progress** shows daily activity, streaks, XP levels, badges and mastery by topic. **Plan** shows a personalised study path.
-- Curriculum labels describe intended or learner-selected alignment. ErudAI has not independently verified these mappings.
+- Curriculum labels describe intended or learner-selected alignment. MANCI AI has not independently verified these mappings.
 - Progress changed offline is kept on the device and synced when the connection returns. Use **Save for offline study** on the Progress page to also save the PDF reader.
 
 Run all tests with `npm test`. PDF reading uses PDF.js 4.10.38, vendored in `assets/vendor/pdfjs/` under the Apache 2.0 licence and loaded only when needed.
@@ -88,6 +88,6 @@ The app does not load an advertising network or collect payment details. Downgra
 
 - **Share with a parent:** a learner creates a single-use invitation code that expires after 24 hours. A parent creates their own account from the sign-in page and enters the code. The parent gets a read-only dashboard with progress, streaks, goals, weekly plans, recent study and certificates. Passwords, tutor conversations, notes and CV drafts are not shared. Either account can remove the link.
 - **Study rooms:** learners create private rooms and join with a code. Each room has up to 8 learners, a shared lesson, member status and a shared focus timer. Members see first names. Messages are limited to 200 characters and 6 messages per minute; links, contact details and some abusive language are blocked. Reporting a message hides it for the room. The room creator can lock the room, remove learners or close it. Messages are deleted after 7 days when a study room is next accessed.
-- **Certificates:** learners can earn an ErudAI completion certificate after completing every lesson and passing the quiz for an Academy course, or completing a named learning path. Certificates can be printed, saved as PDF, downloaded and checked by ID while signed in. They are not official school, exam or industry certificates.
+- **Certificates:** learners can earn a MANCI AI completion certificate after completing every lesson and passing the quiz for an Academy course, or completing a named learning path. Certificates can be printed, saved as PDF, downloaded and checked by ID while signed in. They are not official school, exam or industry certificates.
 
 These features are available on every plan. Student Pass, Pro and Career remain free for a limited time, and checkout is not live.

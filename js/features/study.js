@@ -307,7 +307,7 @@ export function renderCreate(view) {
           <option value="ai" ${canUseNetwork() ? '' : 'disabled'}>Use Tutor AI${canUseNetwork() ? '' : ' · unavailable offline or in Lite mode'}</option>
         </select>
       </label>
-      <p class="muted" id="method-note">Instant creation uses sentences from your notes. AI creation sends the text through the ErudAI server to a free AI service.</p>
+      <p class="muted" id="method-note">Instant creation uses sentences from your notes. AI creation sends the text through the MANCI AI server to a free AI service.</p>
       <button class="primary-button" type="submit" id="create-submit">Create quiz and flashcards</button>
       <p id="create-status" role="status"></p>
     </form>

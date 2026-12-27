@@ -19,9 +19,9 @@ export function alignmentMarkup(alignment, personal = false) {
     if (alignment.curriculum) labels.push(alignment.curriculum);
     if (alignment.exam) labels.push(alignment.exam);
     if (!labels.length) return '<div class="alignment"><span class="chip">Personal study material</span></div>';
-    return `<div class="alignment">${labels.map(label => `<span class="chip">Your tag: ${e(label)}</span>`).join('')}<small>Tagged by you. ErudAI has not checked this alignment.</small></div>`;
+    return `<div class="alignment">${labels.map(label => `<span class="chip">Your tag: ${e(label)}</span>`).join('')}<small>Tagged by you. MANCI AI has not checked this alignment.</small></div>`;
   }
-  return `<div class="alignment">${alignmentLabels(alignment).map(label => `<span class="chip">${e(label)}</span>`).join('')}<small>ErudAI study aid. Curriculum and exam alignment has not been independently verified.</small></div>`;
+  return `<div class="alignment">${alignmentLabels(alignment).map(label => `<span class="chip">${e(label)}</span>`).join('')}<small>MANCI AI study aid. Curriculum and exam alignment has not been independently verified.</small></div>`;
 }
 
 export function diagramMarkup(nodes, title = 'Visual overview') {

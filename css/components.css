@@ -70,6 +70,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   height: 22px;
   display: block;
   flex-shrink: 0;
+  transform-origin: center;
+  transition: transform .18s ease;
+}
+.nav-list a:hover .icon,
+.mobile-nav a:hover .icon,
+.icon-button:hover .icon,
+.ghost-button:hover .icon,
+.outline-button:hover .icon,
+.primary-button:hover .icon,
+.ai-send:hover .icon {
+  transform: translateY(-1px) scale(1.06);
+}
+.nav-list a[aria-current="page"] .icon,
+.mobile-nav a[aria-current="page"] .icon {
+  animation: icon-soft-pulse 2.8s ease-in-out infinite;
+}
+@keyframes icon-soft-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
 }
 .icon-button {
   width: 40px;

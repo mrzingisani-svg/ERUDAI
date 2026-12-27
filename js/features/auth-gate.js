@@ -17,8 +17,8 @@ export function mountAuthGate(onReady) {
       <form class="auth-card stack" id="login-form">
         ${authLogo()}
         <p class="hero-kicker">Learner and parent sign-in</p>
-        <h1>Sign in to your ErudAI account</h1>
-        <p>Your account and study progress are saved on the ErudAI server.</p>
+        <h1>Sign in to your MANCI AI account</h1>
+        <p>Your account and study progress are saved on the MANCI AI server.</p>
         <label>Username <input id="login-username" maxlength="32" required autocomplete="username"></label>
         <label>Password <input id="login-password" type="password" maxlength="72" required autocomplete="current-password"></label>
         <button class="primary-button" type="submit">Sign in</button>
@@ -54,7 +54,7 @@ export function mountAuthGate(onReady) {
       <form class="auth-card stack" id="register-form">
         ${authLogo()}
         <p class="hero-kicker">Free to start</p>
-        <h1>${isParent ? 'Create a parent account' : 'Create your free ErudAI account'}</h1>
+        <h1>${isParent ? 'Create a parent account' : 'Create your free MANCI AI account'}</h1>
         <p>${isParent ? 'Use your own account to follow a learner who invites you.' : 'Choose a username and password. Your name, grade and progress stay with this account.'}</p>
         <label>Full name <input id="register-name" maxlength="80" required autocomplete="name"></label>
         <label>Username <input id="register-username" maxlength="32" required autocomplete="username"></label>

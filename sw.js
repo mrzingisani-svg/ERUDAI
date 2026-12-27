@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.11.0';
+const CACHE = 'erudai-shell-v2.12.0';
 const SHELL = [
   './',
   './index.html',
@@ -48,6 +48,8 @@ const SHELL = [
   './js/data/opportunities.js',
   './js/data/practice.js',
   './js/data/quiz-art.js',
+  './js/data/study-quotes.js',
+  './js/services/tutor-visuals.js',
   './js/data/resources.js',
   './js/data/simulations.js',
   './js/data/subjects.js',

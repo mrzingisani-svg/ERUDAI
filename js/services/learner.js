@@ -40,7 +40,7 @@ export function startLocalLearner(input = {}) {
   const profile = {
     id: input.id || 'local',
     username: cleanLearnerText(input.username || 'learner', 32) || 'learner',
-    name: cleanLearnerText(input.name || 'ErudAI Learner', 80) || 'ErudAI Learner',
+    name: cleanLearnerText(input.name || 'MANCI AI Learner', 80) || 'MANCI AI Learner',
     grade: ['10', '11', '12'].includes(String(input.grade)) ? String(input.grade) : '12',
     school: cleanLearnerText(input.school || '', 80),
     province: cleanLearnerText(input.province || '', 40),
@@ -147,7 +147,7 @@ export async function saveLearner(input) {
   if (current?.localOnly || isStaticMode()) {
     return remember({
       ...current,
-      name: cleanLearnerText(input.name, 80) || current?.name || 'ErudAI Learner',
+      name: cleanLearnerText(input.name, 80) || current?.name || 'MANCI AI Learner',
       grade: ['10', '11', '12'].includes(String(input.grade)) ? String(input.grade) : (current?.grade || '12'),
       school: cleanLearnerText(input.school, 80),
       province: cleanLearnerText(input.province, 40),

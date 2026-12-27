@@ -40,6 +40,19 @@
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
   }
+  .icon,
+  .nav-list a:hover .icon,
+  .mobile-nav a:hover .icon,
+  .icon-button:hover .icon,
+  .ghost-button:hover .icon,
+  .outline-button:hover .icon,
+  .primary-button:hover .icon,
+  .ai-send:hover .icon,
+  .nav-list a[aria-current="page"] .icon,
+  .mobile-nav a[aria-current="page"] .icon {
+    animation: none !important;
+    transform: none !important;
+  }
 }
 
 .nav-backdrop {
