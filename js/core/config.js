@@ -13,7 +13,7 @@ export const APP_CONFIG = Object.freeze({
   routes: Object.freeze([
     'overview', 'welcome', 'study', 'create', 'review', 'knowledge', 'academy', 'tutor', 'practice', 'curriculum', 'assessments', 'papers',
     'skills', 'careers', 'simulations', 'experiments', 'opportunities', 'resources',
-    'bulletins', 'markets',
+    'bulletins', 'markets', 'ainav',
     'chat', 'comments', 'live', 'posting', 'private',
     'xp', 'progress', 'goals', 'plan', 'profile', 'offline', 'premium', 'plans', 'family', 'rooms', 'certificates'
   ])

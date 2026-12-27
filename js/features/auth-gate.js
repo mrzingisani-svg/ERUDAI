@@ -2,7 +2,7 @@ import { loginLearner, registerLearner, startLocalLearner } from '../services/le
 import { logoMarkup } from '../components/logo.js';
 
 function authLogo() {
-  return `<div class="auth-brand"><div class="auth-logo" aria-hidden="true">${logoMarkup()}</div><p class="auth-tagline">Built for work, learning, and life.</p></div>`;
+  return `<div class="auth-brand"><div class="auth-logo" aria-hidden="true">${logoMarkup()}</div><p class="brand-name auth-wordmark"><span class="brand-word">MANCI</span><span class="brand-split" aria-hidden="true"></span><span class="brand-ai">AI</span></p><p class="auth-tagline">Built for work, learning, and life.</p></div>`;
 }
 
 export function mountAuthGate(onReady) {

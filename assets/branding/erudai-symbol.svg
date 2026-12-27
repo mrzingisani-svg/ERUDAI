@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-labelledby="title">
   <title id="title">MANCI AI symbol</title>
-  <path d="M16 20h18c8 0 12 5 12 12v32c-4-5-8-7-14-7H16z" fill="none" stroke="#111" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M64 20H46c-8 0-12 5-12 12v32c4-5 8-7 14-7h16z" fill="none" stroke="#111" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M14 56V24h8.2L32 42.5 41.8 24H50v32h-7.2V36.8L34.6 50h-5.2L21.2 36.8V56z" fill="#111"/>
+  <path d="M54 18v44" stroke="#111" stroke-width="2"/>
+  <circle cx="64.5" cy="40" r="9.2" fill="none" stroke="#111" stroke-width="2.2"/>
+  <circle cx="64.5" cy="40" r="3.1" fill="#111"/>
 </svg>

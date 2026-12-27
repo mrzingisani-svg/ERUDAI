@@ -5,16 +5,22 @@ import { sampleBulletins } from '../data/sample-bulletins.js';
 const BULLETIN_KEY = 'erudaiBulletins';
 const MARKET_KEY = 'erudaiMarkets';
 
+const SAMPLE_SOURCES = [
+  { name: 'SABC News', url: 'https://www.sabcnews.com/sabcnews/' },
+  { name: 'BBC News Africa', url: 'https://www.bbc.com/news/world/africa' },
+  { name: 'BBC News World', url: 'https://www.bbc.com/news/world' },
+  { name: 'The Guardian World', url: 'https://www.theguardian.com/world' },
+  { name: 'Daily Maverick', url: 'https://www.dailymaverick.co.za/' },
+  { name: 'GroundUp', url: 'https://groundup.org.za/' }
+];
+
 function sampleBulletinState(notice) {
   return {
     live: false,
     sample: true,
     fetchedAt: new Date().toISOString(),
     notice: notice || 'Live headlines could not be fetched. These labelled sample bulletins show the layout only. They are not news reports.',
-    sources: [
-      { name: 'SABC News', url: 'https://www.sabcnews.com/sabcnews/' },
-      { name: 'BBC News Africa', url: 'https://www.bbc.com/news/world/africa' }
-    ],
+    sources: SAMPLE_SOURCES,
     items: sampleBulletins
   };
 }
@@ -26,6 +32,11 @@ function unavailableMarkets(notice) {
     notice: notice || 'Market figures are unavailable right now. MANCI AI does not invent prices.',
     source: 'South African Reserve Bank',
     sourceUrl: 'https://www.resbank.co.za/en/home/what-we-do/statistics',
+    sources: [
+      { name: 'South African Reserve Bank', url: 'https://www.resbank.co.za/en/home/what-we-do/statistics' },
+      { name: 'Yahoo Finance', url: 'https://finance.yahoo.com/' },
+      { name: 'CoinGecko', url: 'https://www.coingecko.com/' }
+    ],
     indicators: []
   };
 }

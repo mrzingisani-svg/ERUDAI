@@ -57,6 +57,7 @@ const required = [
   'js/features/skills.js',
   'js/features/social.js',
   'js/features/bulletins.js',
+  'js/features/ai-nav.js',
   'js/data/skill-courses.js',
   'js/data/paper-links.js',
   'js/components/starfield.js',
@@ -147,6 +148,8 @@ const checks = [
   ['modern skills route', /skills/.test(progress)],
   ['news bulletins route', /bulletins/.test(readFileSync(resolve(root, 'js/core/config.js'), 'utf8'))],
   ['market indicator route', /markets/.test(readFileSync(resolve(root, 'js/core/config.js'), 'utf8'))],
+  ['AI navigation route', /ainav/.test(readFileSync(resolve(root, 'js/core/config.js'), 'utf8'))],
+  ['separated MANCI AI wordmark', /brand-split/.test(index) && /brand-ai/.test(index)],
   ['starfield canvas', /starfield/.test(index)],
 ];
 for (const [label, ok] of checks) {

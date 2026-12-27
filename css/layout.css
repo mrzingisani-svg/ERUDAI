@@ -62,6 +62,9 @@ body::after {
   font-size: 1.32rem;
   font-weight: 800;
   letter-spacing: -0.03em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .brand-ai {
   color: var(--erud-text);

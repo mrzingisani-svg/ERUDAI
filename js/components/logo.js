@@ -1,14 +1,11 @@
 export function logoMarkup(className = 'logo-svg') {
   return `<svg class="${className}" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
-    <rect class="logo-plate" x="4" y="4" width="72" height="72" rx="20"/>
-    <path class="logo-page logo-page-left" d="M16 22h16c7 0 12 4.5 12 12v28c-3.5-4.5-7.5-6.5-13-6.5H16z"/>
-    <path class="logo-page logo-page-right" d="M64 22H48c-7 0-12 4.5-12 12v28c3.5-4.5 7.5-6.5 13-6.5h15z"/>
-    <path class="logo-spine" d="M40 34v28"/>
-    <path class="logo-line logo-line-left" d="M22 32h12"/>
-    <path class="logo-line logo-line-left" d="M22 38h10"/>
-    <path class="logo-line logo-line-right" d="M46 32h12"/>
-    <path class="logo-line logo-line-right" d="M48 38h10"/>
-    <circle class="logo-spark" cx="58" cy="18" r="2.2"/>
+    <rect class="logo-plate" x="3" y="3" width="74" height="74" rx="22"/>
+    <path class="logo-m" d="M14 56V24h8.2L32 42.5 41.8 24H50v32h-7.2V36.8L34.6 50h-5.2L21.2 36.8V56z"/>
+    <path class="logo-split" d="M54 18v44"/>
+    <circle class="logo-ai-ring" cx="64.5" cy="40" r="9.2"/>
+    <circle class="logo-spark" cx="64.5" cy="40" r="3.1"/>
+    <path class="logo-ai-ray" d="M64.5 26.5v3.2M64.5 50.3v3.2M51.2 40h3.2M74.6 40h3.2"/>
   </svg>`;
 }
 

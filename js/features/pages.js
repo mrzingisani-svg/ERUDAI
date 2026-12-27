@@ -36,6 +36,7 @@ import { renderSkills, renderPapers } from './skills.js';
 import { renderChat, renderComments, renderLive, renderPosting, renderPrivate } from './social.js';
 import { modernSkills } from '../data/skills.js';
 import { renderBulletins, renderMarkets, overviewFeedsMarkup, bindOverviewFeeds } from './bulletins.js';
+import { renderAiNav } from './ai-nav.js';
 
 const NAV = [
   ['overview', 'Overview'],
@@ -45,6 +46,7 @@ const NAV = [
   ['curriculum', 'Grade 12 curriculum'],
   ['assessments', 'Assessments'],
   ['tutor', 'Tutor AI'],
+  ['ainav', 'AI navigation'],
   ['skills', 'Modern skills'],
   ['bulletins', 'News bulletins'],
   ['markets', 'Market indicator'],
@@ -90,11 +92,11 @@ export function renderNav(active) {
     }
     return;
   }
-  list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a></li>`).join('');
+  list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span>${id === 'ainav' ? '<span class="intel-light nav-intel" aria-hidden="true"></span>' : ''}</a></li>`).join('');
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
     mobile.innerHTML = [
-      ['overview', 'Home'], ['study', 'Grade 12'], ['skills', 'Skills'], ['chat', 'Chat'], ['private', 'Private']
+      ['overview', 'Home'], ['study', 'Grade 12'], ['ainav', 'AI'], ['skills', 'Skills'], ['chat', 'Chat']
     ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a>`).join('');
   }
 }
@@ -128,6 +130,7 @@ export function renderPage(route, view) {
     knowledge: renderKnowledge,
     academy: renderAcademy,
     tutor: renderTutor,
+    ainav: renderAiNav,
     practice: renderPractice,
     curriculum: renderCurriculum,
     assessments: renderAssessments,
@@ -205,6 +208,7 @@ function renderOverview(view, snapshot) {
         <a class="outline-button" href="#/papers">Open past papers</a>
         <a class="outline-button" href="#/skills">Browse modern skills</a>
         <a class="outline-button" href="#/tutor">Ask Tutor AI</a>
+        <a class="outline-button" href="#/ainav">AI navigation</a>
       </div>
     </section>
     ${overviewStudyMarkup(progress)}

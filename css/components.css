@@ -1,52 +1,62 @@
 .brand-word { letter-spacing: -0.9px; }
+.brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-split {
+  width: 1px;
+  height: 1.05em;
+  background: currentColor;
+  opacity: 0.45;
+}
 .brand-ai {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.8em;
+  margin-left: 0;
+  padding: 2px 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
   color: var(--erud-text);
-  margin-left: 1px;
+  font-size: 0.72em;
+  letter-spacing: 0.12em;
 }
 .brand-name small { letter-spacing: 1.35px; }
+.auth-wordmark { margin: 0; }
 
 .logo-svg { overflow: visible; color: var(--erud-text); }
 .logo-plate {
   fill: var(--erud-text);
 }
-.logo-page {
-  fill: var(--erud-cloud);
-  stroke: var(--erud-cloud);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  transform-box: fill-box;
-  transform-origin: center bottom;
-}
-.logo-spark {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.logo-spine,
-.logo-line {
+.logo-m { fill: var(--erud-cloud); }
+.logo-split,
+.logo-ai-ring,
+.logo-ai-ray {
   fill: none;
-  stroke: var(--erud-text);
+  stroke: var(--erud-cloud);
   stroke-width: 1.8;
   stroke-linecap: round;
 }
-.logo-spark { fill: var(--erud-cloud); }
+.logo-spark {
+  fill: var(--erud-cloud);
+  transform-box: fill-box;
+  transform-origin: center;
+}
 .brand-mark .logo-svg,
 .auth-logo .logo-svg {
   animation: logo-float 5.6s ease-in-out infinite;
 }
-.logo-page-left { animation: logo-page-left 5.6s ease-in-out infinite; }
-.logo-page-right { animation: logo-page-right 5.6s ease-in-out infinite; }
 .logo-spark { animation: logo-spark 2.8s ease-in-out infinite; }
-@keyframes logo-page-left {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-4deg); }
-}
-@keyframes logo-page-right {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(4deg); }
-}
+.logo-ai-ring { animation: logo-ring 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes logo-spark {
   0%, 100% { opacity: 0.35; transform: scale(0.85); }
   50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes logo-ring {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 .auth-brand { display: grid; justify-items: start; gap: 8px; }
 .auth-tagline { margin: 0; color: var(--erud-muted); font-size: 0.92rem; font-weight: 600; }
