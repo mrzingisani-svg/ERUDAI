@@ -111,7 +111,7 @@ export const GEMINI_AI_MODELS = Object.freeze([
     id: 'gemini',
     name: 'Gemini Flash',
     provider: 'Google Gemini',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     url: GEMINI_API_URL,
     format: 'openai',
     maxTokensChat: 900,

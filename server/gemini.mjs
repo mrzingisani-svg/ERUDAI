@@ -1,4 +1,4 @@
-export const GEMINI_FLASH_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+export const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
 
 export function readGeminiApiKey(explicit) {
   const value = explicit == null ? process.env.GEMINI_API_KEY : explicit;
