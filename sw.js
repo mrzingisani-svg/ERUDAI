@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.10.1';
+const CACHE = 'erudai-shell-v2.10.2';
 const SHELL = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const SHELL = [
   './js/core/router.js',
   './js/core/storage.js',
   './js/components/header.js',
+  './js/components/icons.js',
   './js/components/logo.js',
   './js/components/navigation.js',
   './js/components/notifications.js',

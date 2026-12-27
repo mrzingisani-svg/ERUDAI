@@ -15,6 +15,7 @@ const required = [
   'scripts/serve.mjs',
   'scripts/check.mjs',
   'js/app.js',
+  'js/components/icons.js',
   'js/legacy/app.js',
   'js/core/config.js',
   'js/core/storage.js',
