@@ -1,6 +1,7 @@
 import { escapeHtml as e } from '../shared/dom.js';
 import { askTutor, askLocalExplanation } from '../services/tutor.js';
-import { createAiService, getAiModelStatus, getByoConfig, saveByoConfig, clearByoConfig } from '../services/ai-service.js';
+import { createAiService, getAiModelStatus, getByoConfig, saveByoConfig, clearByoConfig, getLastAiMeta } from '../services/ai-service.js';
+import { getFirebaseTutorStatus } from '../services/firebase-ai.js';
 import { BYO_PROVIDERS } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
@@ -56,7 +57,7 @@ export function renderGuidedTutor(view) {
   let controller = null;
 
   container.innerHTML = `
-    <div class="ai-model-strip" id="ai-model-strip" aria-label="4 free AI models with automatic rate-limit fallback"></div>
+    <div class="ai-model-strip" id="ai-model-strip" aria-label="Tutor AI with Firebase Gemini and free fallback models"></div>
     <form id="tutor-form" class="tool-card stack">
       <label>Question or equation
         <textarea id="tutor-input" rows="3" maxlength="240" placeholder="Example: explain photosynthesis, 2x+3=11, convert 2 km to m">${e(initial.slice(0, 240))}</textarea>
@@ -70,8 +71,8 @@ export function renderGuidedTutor(view) {
         </select>
       </label>
       <p class="muted" id="tutor-adaptation"></p>
-      <button class="primary-button" type="submit">Ask tutor</button>
-      <p class="muted">Do not type ID numbers or passwords. Automatic fallback switches across 4 free AI models whenever one hits its rate limit.</p>
+      <button class="primary-button" type="submit">Ask Tutor AI</button>
+      <p class="muted">Do not type ID numbers or passwords. Tutor AI tries Firebase Gemini first, then the existing free fallback models if Firebase is unavailable.</p>
       <details class="ai-key-drawer" id="ai-key-drawer">
         <summary>Optional: add your own free AI key (stored only in your browser)</summary>
         <div class="stack" style="margin-top:10px">
@@ -108,7 +109,11 @@ export function renderGuidedTutor(view) {
     const byo = getByoConfig();
     const models = getAiModelStatus();
     const byoChip = byo ? `<span class="model-pill is-ready is-byo" title="Your personal key runs first"><span class="model-dot"></span><strong>0.</strong> ${e(BYO_PROVIDERS[byo.provider].label.split(' (')[0])} <small>BYO</small></span>` : '';
-    modelStrip.innerHTML = `<div class="ai-strip-head"><strong>4-Model Free AI Engine</strong><span class="muted">Auto-switches when a model reaches its limit</span></div><div class="ai-strip-pills">${byoChip}${models.map((m, idx) => {
+    const firebaseActive = getLastAiMeta().provider === 'firebase-ai';
+    const firebaseError = getFirebaseTutorStatus().error;
+    const firebaseState = firebaseActive ? 'Active' : (firebaseError ? 'Fallback' : 'Ready');
+    const firebaseChip = `<span class="model-pill ${firebaseActive ? 'is-active' : (firebaseError ? 'is-cooldown' : 'is-ready')}" title="${e(firebaseError || 'Firebase AI Logic · Gemini')}"><span class="model-dot"></span><strong>AI.</strong> Tutor AI · Gemini <small>${firebaseState}</small></span>`;
+    modelStrip.innerHTML = `<div class="ai-strip-head"><strong>Tutor AI</strong><span class="muted">Firebase Gemini first, then free fallback models</span></div><div class="ai-strip-pills">${firebaseChip}${byoChip}${models.map((m, idx) => {
       const cls = m.status === 'cooldown' ? 'is-cooldown' : (m.active ? 'is-active' : 'is-ready');
       const stateLabel = m.status === 'cooldown' ? `Limit · ${m.retryInSec}s` : (m.active ? 'Active' : 'Ready');
       return `<span class="model-pill ${cls}" title="${e(m.provider)} · ${e(m.model)}${m.lastLatencyMs ? ` · ${m.lastLatencyMs}ms` : ''}"><span class="model-dot"></span><strong>${idx + 1}.</strong> ${e(m.name)} <small>${e(stateLabel)}</small></span>`;
@@ -169,7 +174,7 @@ export function renderGuidedTutor(view) {
       <div class="row study-between"><span class="chip">${e(session.label)}</span><button class="ghost-button" type="button" id="tutor-new">New question</button></div>
       <div class="tutor-messages">${session.messages.map((message, index) => `
         <div class="tutor-message ${message.role === 'user' ? 'from-learner' : 'from-tutor'}">
-          <strong>${message.role === 'user' ? 'You' : 'ErudAI Tutor'}</strong>
+          <strong>${message.role === 'user' ? 'You' : 'Tutor AI'}</strong>
           <p>${body(message.content)}</p>
           ${message.role === 'assistant' && speechSupported() ? `<button class="ghost-button" type="button" data-tutor-speak="${index}">Listen</button>` : ''}
         </div>`).join('')}</div>
@@ -260,19 +265,29 @@ export function renderGuidedTutor(view) {
     let answer;
     try {
       if (!canUseNetwork()) throw new Error('offline');
+      session.messages.push({ role: 'assistant', content: '' });
+      paint('Tutor AI is answering…');
       const result = await createAiService().ask(reply, {
         mode: session.mode,
         context: contextFor(session.question),
         history,
-        signal: controller.signal
+        signal: controller.signal,
+        onChunk: text => {
+          if (!session) return;
+          session.messages[session.messages.length - 1].content = text;
+          const live = output.querySelector('.tutor-message.from-tutor:last-of-type p');
+          if (live) live.innerHTML = body(text);
+        }
       });
+      session.messages.pop();
       answer = result.answer;
       const modelTag = result.modelName ? ` · ${result.modelName}${result.fallbackUsed ? ' (fallback)' : ''}` : ' · live AI';
-      session.label = (session.mode === 'socratic' ? 'Socratic tutor' : 'Adaptive tutor') + modelTag;
+      session.label = (session.mode === 'socratic' ? 'Socratic Tutor AI' : 'Adaptive Tutor AI') + modelTag;
     } catch {
       if (disposed || controller.signal.aborted) return;
+      if (session.messages.at(-1)?.role === 'assistant') session.messages.pop();
       answer = offlineGuidance(session.question, session.attempts);
-      session.label = 'Guided tutor · saved guidance';
+      session.label = 'Tutor AI · saved guidance';
     }
     if (disposed || !session) return;
     session.messages.push({ role: 'assistant', content: answer });
@@ -305,8 +320,8 @@ export function renderGuidedTutor(view) {
       if (!answer) {
         busy = false;
         const reason = canUseNetwork()
-          ? (error.message || 'The live tutor could not answer just now.')
-          : 'The live tutor is unavailable while you are offline or using Lite mode.';
+          ? (error.message || 'Tutor AI could not answer just now.')
+          : 'Tutor AI is unavailable while you are offline or using Lite mode.';
         paint(`${reason} You can continue with the guided questions or try showing the explanation again.`);
         return;
       }
@@ -336,7 +351,7 @@ export function renderGuidedTutor(view) {
       attempts: 0,
       revealed: false,
       support: false,
-      label: 'Tutor',
+      label: 'Tutor AI',
       messages: [{ role: 'user', content: question }]
     };
     const feedback = getSnapshot().progress.learning.tutorFeedback || {};
@@ -352,28 +367,50 @@ export function renderGuidedTutor(view) {
         let answer;
         try {
           if (!canUseNetwork()) throw new Error('offline');
+          session.messages.push({ role: 'assistant', content: '' });
+          paint('Tutor AI is answering…');
           const result = await createAiService().ask(question, {
             mode: selected,
             context: contextFor(question),
             history: [],
-            signal: controller.signal
+            signal: controller.signal,
+            onChunk: text => {
+              if (!session) return;
+              session.messages[session.messages.length - 1].content = text;
+              const live = output.querySelector('.tutor-message.from-tutor:last-of-type p');
+              if (live) live.innerHTML = body(text);
+            }
           });
+          session.messages.pop();
           answer = result.answer;
           const modelTag = result.modelName ? ` · ${result.modelName}${result.fallbackUsed ? ' (fallback)' : ''}` : ' · live AI';
-          session.label = (selected === 'socratic' ? 'Socratic tutor' : 'Adaptive tutor') + modelTag;
+          session.label = (selected === 'socratic' ? 'Socratic Tutor AI' : 'Adaptive Tutor AI') + modelTag;
         } catch {
           if (disposed || controller.signal.aborted) return;
+          if (session.messages.at(-1)?.role === 'assistant') session.messages.pop();
           const match = localMatch(question);
           answer = selected === 'adaptive' && match
             ? `${match.answer.split(/(?<=[.!?])\s/).slice(0, 2).join(' ')} How would you explain this in your own words?`
             : offlineGuidance(question, 0);
-          session.label = 'Guided tutor · saved guidance';
+          session.label = 'Tutor AI · saved guidance';
         }
         if (disposed || !session) return;
         session.messages.push({ role: 'assistant', content: answer });
         recordTurn();
       } else {
-        const result = await askTutor(question, { mode: selected, signal: controller.signal });
+        session.messages.push({ role: 'assistant', content: '' });
+        paint('Tutor AI is answering…');
+        const result = await askTutor(question, {
+          mode: selected,
+          signal: controller.signal,
+          onChunk: text => {
+            if (!session) return;
+            session.messages[session.messages.length - 1].content = text;
+            const live = output.querySelector('.tutor-message.from-tutor:last-of-type p');
+            if (live) live.innerHTML = body(text);
+          }
+        });
+        session.messages.pop();
         if (disposed || !session) return;
         session.label = `${result.title} · ${result.source}`;
         session.messages.push({ role: 'assistant', content: result.body });

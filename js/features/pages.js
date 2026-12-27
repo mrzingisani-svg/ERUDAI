@@ -38,7 +38,7 @@ const NAV = [
   ['review', 'Flashcard review'],
   ['knowledge', 'Knowledge'],
   ['academy', 'Academy'],
-  ['tutor', 'Tutor'],
+  ['tutor', 'Tutor AI'],
   ['practice', 'Practice'],
   ['curriculum', 'Curriculum'],
   ['assessments', 'Assessments'],
@@ -79,7 +79,7 @@ export function renderNav(active) {
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
     mobile.innerHTML = [
-      ['overview', 'Home'], ['study', 'Lessons'], ['tutor', 'Tutor'], ['review', 'Review'], ['progress', 'Progress']
+      ['overview', 'Home'], ['study', 'Lessons'], ['tutor', 'Tutor AI'], ['review', 'Review'], ['progress', 'Progress']
     ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${label}</a>`).join('');
   }
 }
@@ -162,10 +162,10 @@ function renderOverview(view, snapshot) {
     <section class="hero-panel">
       <p class="hero-kicker">${learner ? `Grade ${escapeHtml(learner.grade)} · ${escapeHtml(learner.name)}` : 'FET study'}</p>
       <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Where intelligence meets education'}</h1>
-      <p>Take a short lesson, review your flashcards, or work through a question with your tutor.</p>
+      <p>Take a short lesson, review your flashcards, or work through a question with Tutor AI.</p>
       <div class="row">
         <a class="primary-button" href="#/study">Start a short lesson</a>
-        <a class="outline-button" href="#/tutor">Ask the tutor</a>
+        <a class="outline-button" href="#/tutor">Ask Tutor AI</a>
         <a class="outline-button" href="#/academy">Continue ${escapeHtml(lastCourse.title)}</a>
       </div>
     </section>
@@ -425,7 +425,7 @@ function renderAcademy(view, snapshot) {
 
 function renderTutor(view) {
   view.innerHTML = `
-    ${pageHeader('Tutor', isLiteMode() ? 'Lite mode is on. Guided questions, solvers and saved notes still work offline.' : 'Work through a question with the tutor. Socratic mode asks you questions before giving the answer.')}
+    ${pageHeader('Tutor AI', isLiteMode() ? 'Lite mode is on. Guided questions, solvers and saved notes still work offline.' : 'Work through a question with Tutor AI. Socratic mode asks you questions before giving the answer.')}
     <div id="guided-tutor"></div>
     <details class="study-gap"><summary>Unit converter and statistics</summary>
     <div class="grid-2" style="margin-top:16px">

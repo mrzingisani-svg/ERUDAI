@@ -32,7 +32,7 @@ function safeFile(urlPath) {
   const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
   const file = resolve(root, relative);
   if (file !== root && !file.startsWith(`${root}${sep}`)) return null;
-  if (file.startsWith(resolve(root, 'data') + sep) || file.startsWith(resolve(root, 'server') + sep)) return null;
+  if (file.startsWith(resolve(root, 'data') + sep) || file.startsWith(resolve(root, 'server') + sep) || file.startsWith(resolve(root, 'node_modules') + sep)) return null;
   if (!existsSync(file) || !statSync(file).isFile()) return null;
   return file;
 }
