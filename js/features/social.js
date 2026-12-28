@@ -350,6 +350,7 @@ export function renderChat(view) {
         channels = payload.channels;
         paintChannels();
       }
+      if (payload.type === 'channels') return;
       if (payload.type === 'history' && payload.channel === channel) {
         messages = Array.isArray(payload.messages) ? payload.messages : [];
         if (Array.isArray(payload.pins)) pinned = payload.pins;

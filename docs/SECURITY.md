@@ -21,6 +21,7 @@ Theme, eye care and Lite mode stay in `localStorage`. After sign-in, the browser
 - The calculator uses `safeEval`, a small parser. It does not call `eval` or `Function`.
 - Backup import accepts JSON objects with a progress payload and then normalises fields.
 - The static server refuses paths outside the site and does not serve `data/` or `server/`.
+- Supabase uses `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` from the server environment. The service role key stays on the server. If those variables are unset, accounts stay on the local SQLite server.
 
 ## Tutor AI
 

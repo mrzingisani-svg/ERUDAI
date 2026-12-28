@@ -210,23 +210,11 @@ export async function askDirectFreeAi(question, { mode = 'explain', context = nu
     { role: 'user', content: mode === 'generate' ? `Source text:\n<source>\n${question}\n</source>` : question }
   ];
 
-  // Optional Priority #0: user's own free API key stored locally in browser
-  const byo = typeof localStorage !== 'undefined' ? getByoConfig() : null;
-  const byoCandidate = byo && BYO_PROVIDERS[byo.provider] ? [{
-    id: `byo-${byo.provider}`,
-    name: BYO_PROVIDERS[byo.provider].label.split(' (')[0],
-    model: BYO_PROVIDERS[byo.provider].model,
-    url: BYO_PROVIDERS[byo.provider].url,
-    apiKey: byo.apiKey,
-    maxTokensChat: 700,
-    maxTokensGenerate: 1800
-  }] : [];
-
   const pool = FREE_AI_MODELS.some(model => model.id === preferredModel)
     ? [FREE_AI_MODELS.find(model => model.id === preferredModel), ...FREE_AI_MODELS.filter(model => model.id !== preferredModel)]
     : FREE_AI_MODELS;
   const { ready, cooling } = tracker.orderModels(pool);
-  const candidates = [...byoCandidate, ...(ready.length ? [...ready, ...cooling.slice(0, 1)] : cooling)];
+  const candidates = ready.length ? [...ready, ...cooling.slice(0, 1)] : cooling;
   const attempts = [];
   let busy = false;
 
@@ -344,7 +332,7 @@ export async function askDirectFreeAi(question, { mode = 'explain', context = nu
   }
 
   notifyModels();
-  throw new Error(busy ? 'All 4 free AI models hit their limit. Try again shortly, or add your own free API key above.' : 'All 4 free AI models are temporarily unavailable. Use the local solvers or try again.');
+  throw new Error(busy ? 'The free study models are busy. Try again shortly.' : 'The free study models are temporarily unavailable. Use the local solvers or try again.');
 }
 
 function saveTutorTurn(mode, question, history, answer) {
@@ -492,7 +480,6 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
       const clipped = question.slice(0, cleanMode === 'generate' ? 6000 : 1200);
       const preferred = model === 'firebase-ai' || isServerModelId(model) ? model : getPreferredAiModel();
       const catalog = lastCatalog || await loadTutorCatalog();
-      const byo = typeof localStorage !== 'undefined' ? getByoConfig() : null;
 
       if (isGroqModelId(preferred)) {
         if (isStaticHost() || !catalog.groqConfigured) {
@@ -559,7 +546,7 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
         }
       }
 
-      if (isStaticHost() || byo) {
+      if (isStaticHost()) {
         const direct = await askDirectFreeAi(clipped, {
           mode: cleanMode, context, history, signal, preferredModel: preferred
         });

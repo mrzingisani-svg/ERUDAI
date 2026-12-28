@@ -4,8 +4,8 @@
 
 The Node server stores learner accounts and study progress, and it proxies Tutor AI when Firebase AI Logic is unavailable. Lite mode still keeps saved lessons available when the connection is poor.
 
-- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. If `XAI_API_KEY` is set, Auto can use Grok next. If `OPENAI_API_KEY` is set, Auto can use ChatGPT after that. Those keys stay on the server. If a key is missing, the chat says so and Auto keeps Firebase Gemini and the free fallback models. Answers can show a lesson picture or diagram that the learner can tap to enlarge. Lite mode and offline study skip live requests. Local solvers still run first.
-- **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking — works both via `/api/tutor` (Node server) and directly in the browser (Firebase Hosting static mode), plus an optional local-only personal API key drawer (Gemini / Groq / OpenRouter).
+- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. If `XAI_API_KEY` is set, Auto can use Grok next. If `OPENAI_API_KEY` is set, Auto can use ChatGPT after that. Those keys stay on the server. If a chosen model is missing its key, the chat says so once. Auto keeps Firebase Gemini and the free fallback models without listing every unset key. Answers can show a lesson picture or diagram that the learner can tap to enlarge. Lite mode and offline study skip live requests. Local solvers still run first.
+- **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking. Server keys stay on the server. The tutor does not ask learners to paste an API key into the browser.
 - **World-Class Design & Firebase Ready:** Modern obsidian/teal/indigo glassmorphism across light, dark, and eye-care themes, responsive mobile navigation, and ready-to-deploy `firebase.json` hosting config.
 
 ## Deploy to Firebase Hosting
@@ -24,6 +24,8 @@ node ./scripts/serve.mjs
 Open **http://localhost:4173**. Use the local server rather than `file://` so the account API, modules, the service worker and 3D assets load. To enable Groq, set `GROQ_API_KEY` in the server environment before starting `scripts/serve.mjs`. To enable Grok, set `XAI_API_KEY` the same way. To enable ChatGPT, set `OPENAI_API_KEY` the same way. To enable Gemini Flash, set `GEMINI_API_KEY` the same way. If `REDIS_URL` is set, chat fan-out and short-lived market cache use Redis. If Redis is not configured, the app still runs on the single-server SQLite path. Do not put those keys in browser code.
 
 The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use another path, or `PORT` to change the port.
+
+If `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set, the server can use Supabase Auth and the Postgres schema in `supabase/migrations/`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only. If those variables are unset, MANCI AI stays on the local SQLite path so tests and the preview still work. See `docs/SUPABASE.md`. Copy `.env.example` for the placeholder names. Do not commit real keys.
 
 ## What runs
 

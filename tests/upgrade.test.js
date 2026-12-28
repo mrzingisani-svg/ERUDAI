@@ -28,6 +28,19 @@ test('markdown renderer keeps headings, lists, code and math without raw HTML', 
   assert.match(html, /<code>/);
   assert.match(html, /math-block/);
   assert.doesNotMatch(html, /<script>/);
+  const rich = renderMarkdown('**Definition**\n\nInertia is not a **force**.\n\n---\n\n### Next');
+  assert.match(rich, /<strong>Definition<\/strong>/);
+  assert.match(rich, /<strong>force<\/strong>/);
+  assert.match(rich, /<hr>/);
+  assert.match(rich, /<h3>Next<\/h3>/);
+  assert.doesNotMatch(rich, /\*\*Definition\*\*/);
+  const deep = renderMarkdown('#### Key Concepts\n\n$$F = m \\cdot a\n\nA mass of $1,000\\text{ kg}$.');
+  assert.match(deep, /<h4>Key Concepts<\/h4>/);
+  assert.match(deep, /math-block/);
+  assert.match(deep, /F = m · a/);
+  assert.match(deep, /1,000 kg/);
+  assert.doesNotMatch(deep, /#### Key Concepts/);
+  assert.doesNotMatch(deep, /\\text/);
 });
 
 test('follow catalog lists public sources without claiming verification', () => {

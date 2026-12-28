@@ -95,7 +95,7 @@
 
 .chat-shell {
   display: grid;
-  grid-template-rows: auto auto minmax(280px, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   min-height: min(78vh, 820px);
   border: 1px solid var(--erud-border);
   border-radius: 18px;
@@ -145,7 +145,8 @@
 
 .chat-thread {
   overflow: auto;
-  padding: 16px;
+  padding: 16px 16px 24px;
+  min-height: 0;
 }
 
 .chat-empty { margin: 24px 0; text-align: center; }
@@ -183,7 +184,16 @@
   background: var(--erud-accent-soft);
 }
 
-.chat-bubble p { margin: 0; white-space: pre-wrap; }
+.chat-bubble p { margin: 0; white-space: pre-wrap; color: inherit; }
+.chat-bubble .chat-author,
+.chat-bubble time,
+.chat-bubble .chat-reply,
+.chat-bubble .chat-pin,
+.chat-bubble .chat-react,
+.chat-bubble .chat-react-open,
+.chat-bubble .ghost-button {
+  color: inherit;
+}
 
 .chat-meta {
   display: flex;
@@ -330,12 +340,38 @@ html:not([data-theme="dark"]) .chat-bubble.mine {
   background: #111111;
   color: #ffffff;
 }
+html[data-theme="light"] .chat-bubble.mine p,
+html[data-theme="light"] .chat-bubble.mine time,
+html[data-theme="light"] .chat-bubble.mine button,
+html:not([data-theme="dark"]) .chat-bubble.mine p,
+html:not([data-theme="dark"]) .chat-bubble.mine time,
+html:not([data-theme="dark"]) .chat-bubble.mine button {
+  color: #ffffff;
+}
+html[data-theme="dark"] .chat-bubble.mine p,
+html[data-theme="dark"] .chat-bubble.mine time,
+html[data-theme="dark"] .chat-bubble.mine button {
+  color: #000000;
+}
 
 @media (max-width: 800px) {
-  .chat-layout { grid-template-columns: 1fr; }
+  .chat-layout {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    height: 100%;
+  }
+  .chat-shell { min-height: 0; }
   .chat-channels { display: flex; gap: 8px; overflow: auto; }
-  .chat-channel { min-width: 148px; }
+  .chat-channel { min-width: 112px; padding: 8px 10px; }
+  .chat-channel span { display: none; }
   .chat-group-label { display: none; }
+  .chat-sidebar-tools { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .chat-live-bar { padding: 8px 12px; }
+  .chat-live-bar .muted { display: none; }
+  .chat-pins { padding: 6px 10px; }
+  .chat-composer { padding: 8px; }
+  .chat-thread { padding: 10px 12px 16px; }
+  .chat-layout, .chat-shell { height: 100%; min-height: 0; }
 }
 .community-program { align-content: start; }
 .community-program > :last-child { margin-top: auto; }

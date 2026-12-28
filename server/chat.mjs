@@ -382,15 +382,22 @@ export function createChatHub(db, {
       await redis.command(['EXPIRE', keys.history, '86400']);
       await redis.publish(keys.fanout, JSON.stringify({ origin: originId, type, message }));
     }
-    broadcast(row.channel, { type, message, channel: row.channel });
+    broadcast(row.channel, { type, message, channel: row.channel }, row);
   }
 
-  function broadcast(channel, event) {
-    const raw = JSON.stringify(event);
+  function broadcast(channel, event, row = null) {
     for (const client of sockets) {
-      if (client.channel === channel && client.socket.writable) {
-        try { client.socket.write(encodeFrame(raw)); } catch { /* ignore a closed socket */ }
-      }
+      if (!client.socket.writable) continue;
+      try {
+        if (client.channel === channel) {
+          const payload = row
+            ? { ...event, message: publicMessage(row, client.learner.id), channels: unread(client.learner) }
+            : event;
+          client.socket.write(encodeFrame(JSON.stringify(payload)));
+        } else if (row) {
+          client.socket.write(encodeFrame(JSON.stringify({ type: 'channels', channels: unread(client.learner) })));
+        }
+      } catch { /* ignore a closed socket */ }
     }
   }
 

@@ -179,10 +179,22 @@ export function openDatabase(dbPath = process.env.ERUDAI_DB || resolve(root, 'da
       created_at INTEGER NOT NULL,
       PRIMARY KEY (learner_id, post_id, kind)
     );
+    CREATE TABLE IF NOT EXISTS tutor_chats (
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      chat_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (learner_id, chat_id)
+    );
   `);
   const columns = db.prepare('PRAGMA table_info(learners)').all();
   if (!columns.some(column => column.name === 'role')) {
     db.exec("ALTER TABLE learners ADD COLUMN role TEXT NOT NULL DEFAULT 'learner'");
+  }
+  const latest = db.prepare('PRAGMA table_info(learners)').all();
+  if (!latest.some(column => column.name === 'supabase_user_id')) {
+    db.exec('ALTER TABLE learners ADD COLUMN supabase_user_id TEXT');
   }
   return db;
 }

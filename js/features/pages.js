@@ -513,7 +513,7 @@ function renderAcademy(view, snapshot) {
 function renderTutor(view) {
   view.innerHTML = `
     <div id="guided-tutor"></div>
-    <details class="study-gap ai-tools"><summary>Unit converter and statistics</summary>
+    <details class="study-gap ai-tools" hidden><summary>Unit converter and statistics</summary>
     <div class="grid-2" style="margin-top:16px">
       <form id="convert-form" class="tool-card stack">
         <h2>Unit converter</h2>
