@@ -47,47 +47,104 @@ function stamp(value) {
   return date.toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+const EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏', '✅'];
+
+function statusLabel(status) {
+  if (status === 'read') return 'Read';
+  if (status === 'delivered') return 'Delivered';
+  if (status === 'sent') return 'Sent';
+  return '';
+}
+
+function attachmentMarkup(item) {
+  const file = item.attachment;
+  if (!file?.url) return '';
+  if (String(file.mime || '').startsWith('image/')) {
+    return `<a class="chat-attach-image" href="${e(file.url)}" target="_blank" rel="noopener noreferrer"><img src="${e(file.url)}" alt="${e(file.name || 'Attachment')}"></a>`;
+  }
+  return `<a class="chat-attach-file" href="${e(file.url)}" target="_blank" rel="noopener noreferrer">${e(file.name || 'File')}</a>`;
+}
+
+function reactionMarkup(item) {
+  const reactions = Array.isArray(item.reactions) ? item.reactions : [];
+  const chips = reactions.map(entry => `<button class="chat-react${entry.mine ? ' mine' : ''}" type="button" data-react="${e(item.id)}" data-emoji="${e(entry.emoji)}">${e(entry.emoji)} ${e(String(entry.count))}</button>`).join('');
+  return `<div class="chat-reactions">${chips}<button class="ghost-button chat-react-open" type="button" data-react-open="${e(item.id)}" aria-label="Add reaction">☺</button></div>`;
+}
+
 function chatBubble(item) {
   const reply = item.replyTo
     ? `<button class="chat-reply-quote" type="button" data-jump="${e(item.replyTo.id)}"><strong>${e(item.replyTo.name || 'Reply')}</strong><span>${e(item.replyTo.text)}</span></button>`
     : '';
   const mine = item.self ? ' mine' : '';
   const ai = item.kind === 'ai' ? ' ai' : '';
-  return `<li class="chat-bubble${mine}${ai}" id="chat-${e(item.id || '')}" data-id="${e(item.id || '')}">
-    <p class="chat-author">${e(item.name || 'Learner')}</p>
+  const pinned = item.pinned ? ' pinned' : '';
+  return `<li class="chat-bubble${mine}${ai}${pinned}" id="chat-${e(item.id || '')}" data-id="${e(item.id || '')}">
+    <p class="chat-author">${e(item.name || 'Learner')}${item.pinned ? ' · Pinned' : ''}</p>
     ${reply}
-    <p>${e(item.text)}</p>
+    ${item.text ? `<p>${e(item.text)}</p>` : ''}
+    ${attachmentMarkup(item)}
+    ${reactionMarkup(item)}
     <div class="chat-meta">
-      <time datetime="${e(item.createdAt || '')}">${e(stamp(item.createdAt || item.at))}</time>
-      <button class="ghost-button chat-reply" type="button" data-reply="${e(item.id || '')}">Reply</button>
+      <time datetime="${e(item.createdAt || '')}">${e(stamp(item.createdAt || item.at))}${item.self && item.status ? ` · ${e(statusLabel(item.status))}` : ''}</time>
+      <span class="chat-actions">
+        <button class="ghost-button chat-reply" type="button" data-reply="${e(item.id || '')}">Reply</button>
+        <button class="ghost-button chat-pin" type="button" data-pin="${e(item.id || '')}">${item.pinned ? 'Unpin' : 'Pin'}</button>
+      </span>
     </div>
   </li>`;
 }
 
 function channelButtons(channels, active) {
-  return (channels || []).map(channel => `
+  const groups = [
+    ['channel', 'Channels'],
+    ['group', 'Groups'],
+    ['dm', 'Direct']
+  ];
+  return groups.map(([kind, label]) => {
+    const items = (channels || []).filter(channel => (channel.kind || 'channel') === kind);
+    if (!items.length) return '';
+    return `<p class="chat-group-label">${label}</p>${items.map(channel => `
     <button class="chat-channel${channel.id === active ? ' active' : ''}" type="button" data-channel="${e(channel.id)}">
       <strong>${e(channel.name)}</strong>
       <span>${e(channel.topic || '')}</span>
       ${channel.unread ? `<em class="chat-unread">${e(String(channel.unread))}</em>` : ''}
-    </button>`).join('');
+    </button>`).join('')}`;
+  }).join('');
 }
 
 export function renderChat(view) {
   const learner = getLearner();
   view.innerHTML = `
-    ${header('Chat', 'Live study chat for signed-in learners. Switch channels, reply with a quote, and use /ai for a study answer. Do not share personal details. Private notes stay on the Private page.')}
-    <div class="study-shortcuts study-gap">
-      <a class="study-shortcut" href="#/tutor"><strong>Tutor AI chat</strong><span>Ask a study question</span></a>
-      <a class="study-shortcut" href="#/rooms"><strong>Private room chat</strong><span>Study rooms stay private</span></a>
-    </div>
+    ${header('Chat', 'Live study chat for signed-in learners. Use channels, group rooms and direct messages. Reply, react, pin, search and attach a study file. Do not share personal details.')}
     <div class="chat-layout">
-      <aside class="chat-channels" id="chat-channels" aria-label="Chat channels"></aside>
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-tools">
+          <label class="visually-hidden" for="chat-search">Search messages</label>
+          <input id="chat-search" type="search" maxlength="80" placeholder="Search messages">
+          <button class="outline-button" id="chat-new-group" type="button">New group</button>
+          <button class="outline-button" id="chat-new-dm" type="button">New message</button>
+        </div>
+        <div class="chat-channels" id="chat-channels" aria-label="Chat channels"></div>
+        <div class="chat-search-results" id="chat-search-results" hidden></div>
+        <form class="chat-create" id="chat-group-form" hidden>
+          <label>Group name <input id="chat-group-name" maxlength="40" required></label>
+          <label>Add usernames <input id="chat-group-members" placeholder="username, username"></label>
+          <button class="primary-button" type="submit">Create group</button>
+        </form>
+        <form class="chat-create" id="chat-dm-form" hidden>
+          <label>Learner username <input id="chat-dm-user" maxlength="32" required></label>
+          <button class="primary-button" type="submit">Open direct message</button>
+        </form>
+      </aside>
       <section class="chat-shell">
         <div class="chat-live-bar">
-          <p id="chat-channel-title">Study hall</p>
+          <div>
+            <p id="chat-channel-title">Study hall</p>
+            <p class="muted" id="chat-channel-topic">Grade 12 work and modern skills</p>
+          </div>
           <p class="muted" id="chat-connection">Connecting…</p>
         </div>
+        <div class="chat-pins" id="chat-pins" hidden></div>
         <div class="chat-thread" id="chat-list"><p class="muted chat-empty">Loading messages…</p></div>
         <form id="chat-form" class="chat-composer">
           <div class="chat-reply-bar" id="chat-reply-bar" hidden>
@@ -97,9 +154,15 @@ export function renderChat(view) {
             </div>
             <button class="ghost-button" id="chat-reply-cancel" type="button">Cancel</button>
           </div>
+          <p class="muted" id="chat-file-name" hidden></p>
           <div class="chat-send-box">
+            <label class="chat-attach" title="Attach a file">
+              <span class="visually-hidden">Attach a file</span>
+              <input id="chat-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/markdown">
+              +
+            </label>
             <label class="visually-hidden" for="chat-input">Message</label>
-            <textarea id="chat-input" rows="1" maxlength="280" required autocomplete="off" placeholder="Write a study message or /ai question"></textarea>
+            <textarea id="chat-input" rows="1" maxlength="280" autocomplete="off" placeholder="Write a study message or /ai question"></textarea>
             <button class="primary-button" type="submit">Send</button>
           </div>
           <p id="chat-status" role="status"></p>
@@ -110,7 +173,9 @@ export function renderChat(view) {
   let channel = 'general';
   let messages = [];
   let channels = [];
+  let pinned = [];
   let replyTo = null;
+  let pendingFile = null;
   let socket = null;
   let pollTimer = 0;
   let reconnectTimer = 0;
@@ -122,13 +187,33 @@ export function renderChat(view) {
   const thread = view.querySelector('#chat-list');
   const status = view.querySelector('#chat-status');
   const connection = view.querySelector('#chat-connection');
+  const fileName = view.querySelector('#chat-file-name');
 
   const paintChannels = () => {
     const box = view.querySelector('#chat-channels');
     if (box) box.innerHTML = channelButtons(channels, channel);
     const current = channels.find(item => item.id === channel);
     const title = view.querySelector('#chat-channel-title');
+    const topic = view.querySelector('#chat-channel-topic');
     if (title) title.textContent = current?.name || 'Study hall';
+    if (topic) topic.textContent = current?.topic || '';
+  };
+
+  const paintPins = () => {
+    const box = view.querySelector('#chat-pins');
+    if (!box) return;
+    if (!pinned.length) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = pinned.map(item => `<button class="chat-pin-chip" type="button" data-jump="${e(item.id)}"><strong>Pinned</strong> ${e(item.text || item.attachment?.name || 'Message')}</button>`).join('');
+    box.querySelectorAll('[data-jump]').forEach(button => {
+      button.addEventListener('click', () => {
+        view.querySelector(`#chat-${CSS.escape(button.dataset.jump)}`)?.scrollIntoView({ block: 'center' });
+      });
+    });
   };
 
   const paintMessages = () => {
@@ -138,6 +223,7 @@ export function renderChat(view) {
       : '<p class="muted chat-empty">No messages yet. Send a study note to start.</p>';
     thread.scrollTo?.(0, thread.scrollHeight);
     bindMessageActions();
+    paintPins();
   };
 
   const setReply = item => {
@@ -148,11 +234,19 @@ export function renderChat(view) {
     input?.focus();
   };
 
+  const upsertMessage = item => {
+    const index = messages.findIndex(entry => String(entry.id) === String(item.id));
+    const next = { ...item, self: item.kind !== 'ai' && (item.self || item.name === (learner?.name || '').split(' ')[0]) };
+    if (index >= 0) messages[index] = { ...messages[index], ...next };
+    else messages.push(next);
+    messages.sort((a, b) => Number(a.id) - Number(b.id));
+  };
+
   const bindMessageActions = () => {
     view.querySelectorAll('[data-reply]').forEach(button => {
       button.addEventListener('click', () => {
         const item = messages.find(entry => String(entry.id) === String(button.dataset.reply));
-        if (item) setReply({ id: item.id, text: item.text, name: item.name });
+        if (item) setReply({ id: item.id, text: item.text || item.attachment?.name || 'Attachment', name: item.name });
       });
     });
     view.querySelectorAll('[data-jump]').forEach(button => {
@@ -160,26 +254,76 @@ export function renderChat(view) {
         view.querySelector(`#chat-${CSS.escape(button.dataset.jump)}`)?.scrollIntoView({ block: 'center' });
       });
     });
+    view.querySelectorAll('[data-react]').forEach(button => {
+      button.addEventListener('click', () => react(button.dataset.react, button.dataset.emoji));
+    });
+    view.querySelectorAll('[data-react-open]').forEach(button => {
+      button.addEventListener('click', () => {
+        const existing = button.parentElement.querySelector('.chat-emoji-row');
+        if (existing) {
+          existing.remove();
+          return;
+        }
+        const row = document.createElement('div');
+        row.className = 'chat-emoji-row';
+        row.innerHTML = EMOJI.map(emoji => `<button type="button" data-react="${e(button.dataset.reactOpen)}" data-emoji="${emoji}">${emoji}</button>`).join('');
+        button.parentElement.append(row);
+        row.querySelectorAll('[data-react]').forEach(choice => {
+          choice.addEventListener('click', () => react(choice.dataset.react, choice.dataset.emoji));
+        });
+      });
+    });
+    view.querySelectorAll('[data-pin]').forEach(button => {
+      button.addEventListener('click', () => pinMessage(button.dataset.pin));
+    });
   };
 
   const mergeMessages = incoming => {
-    const seen = new Set(messages.map(item => String(item.id)));
-    for (const item of incoming || []) {
-      if (!seen.has(String(item.id))) {
-        messages.push({ ...item, self: item.kind !== 'ai' && (item.self || item.name === (learner?.name || '').split(' ')[0]) });
-        seen.add(String(item.id));
-      }
-    }
-    messages.sort((a, b) => Number(a.id) - Number(b.id));
+    for (const item of incoming || []) upsertMessage(item);
+    paintMessages();
+  };
+
+  const applyPayload = data => {
+    if (Array.isArray(data.messages)) messages = data.messages;
+    if (Array.isArray(data.channels)) channels = data.channels;
+    if (Array.isArray(data.pins)) pinned = data.pins;
+    paintChannels();
     paintMessages();
   };
 
   const loadChannel = async () => {
     const data = await api(`/api/chat/${channel}`);
-    messages = Array.isArray(data.messages) ? data.messages : [];
-    channels = Array.isArray(data.channels) ? data.channels : channels;
-    paintChannels();
-    paintMessages();
+    applyPayload(data);
+  };
+
+  const react = async (messageId, emoji) => {
+    try {
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'react', channel, messageId, emoji }));
+      else {
+        const data = await api(`/api/chat/${channel}/react`, { method: 'POST', body: { messageId, emoji } });
+        if (data.message) upsertMessage(data.message);
+        paintMessages();
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+
+  const pinMessage = async messageId => {
+    const item = messages.find(entry => String(entry.id) === String(messageId));
+    const action = item?.pinned ? 'unpin' : 'pin';
+    try {
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: action, channel, messageId }));
+      else {
+        const data = await api(`/api/chat/${channel}/${action}`, { method: 'POST', body: { messageId } });
+        applyPayload({ ...data, messages });
+        if (data.message) upsertMessage(data.message);
+        if (Array.isArray(data.pins)) pinned = data.pins;
+        paintMessages();
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    }
   };
 
   const connect = () => {
@@ -208,10 +352,16 @@ export function renderChat(view) {
       }
       if (payload.type === 'history' && payload.channel === channel) {
         messages = Array.isArray(payload.messages) ? payload.messages : [];
+        if (Array.isArray(payload.pins)) pinned = payload.pins;
         paintMessages();
       }
-      if (payload.type === 'message' && payload.message?.channel === channel) {
+      if ((payload.type === 'message' || payload.type === 'update') && payload.message?.channel === channel) {
         mergeMessages([payload.message]);
+      }
+      if (payload.type === 'pin' && payload.channel === channel) {
+        if (payload.message) upsertMessage(payload.message);
+        if (Array.isArray(payload.pins)) pinned = payload.pins;
+        paintMessages();
       }
       if (payload.type === 'error') status.textContent = payload.error || 'Chat could not send that message.';
     });
@@ -240,23 +390,130 @@ export function renderChat(view) {
 
   view.querySelector('#chat-reply-cancel')?.addEventListener('click', () => setReply(null));
 
+  view.querySelector('#chat-file')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    pendingFile = null;
+    if (fileName) {
+      fileName.hidden = true;
+      fileName.textContent = '';
+    }
+    if (!file) return;
+    if (file.size > 512_000) {
+      status.textContent = 'Use a file of 512 KB or smaller.';
+      event.target.value = '';
+      return;
+    }
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('That file could not be read.'));
+      reader.readAsDataURL(file);
+    });
+    pendingFile = { name: file.name, mime: file.type || 'text/plain', data };
+    if (fileName) {
+      fileName.hidden = false;
+      fileName.textContent = `Attached: ${file.name}`;
+    }
+  });
+
+  view.querySelector('#chat-search')?.addEventListener('input', async event => {
+    const box = view.querySelector('#chat-search-results');
+    const q = event.target.value.trim();
+    if (!box) return;
+    if (q.length < 2) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    try {
+      const data = await api(`/api/chat/search?q=${encodeURIComponent(q)}&channel=${encodeURIComponent(channel)}`);
+      const hits = Array.isArray(data.messages) ? data.messages : [];
+      box.hidden = false;
+      box.innerHTML = hits.length
+        ? hits.map(item => `<button class="chat-search-hit" type="button" data-channel="${e(item.channel)}" data-jump="${e(item.id)}"><strong>${e(item.name)}</strong> ${e(item.text)}</button>`).join('')
+        : '<p class="muted">No matching messages.</p>';
+      box.querySelectorAll('[data-jump]').forEach(button => {
+        button.addEventListener('click', async () => {
+          if (button.dataset.channel && button.dataset.channel !== channel) {
+            channel = button.dataset.channel;
+            await loadChannel();
+            if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'join', channel }));
+          }
+          view.querySelector(`#chat-${CSS.escape(button.dataset.jump)}`)?.scrollIntoView({ block: 'center' });
+        });
+      });
+    } catch (error) {
+      box.hidden = false;
+      box.innerHTML = `<p class="muted">${e(error.message)}</p>`;
+    }
+  });
+
+  view.querySelector('#chat-new-group')?.addEventListener('click', () => {
+    const form = view.querySelector('#chat-group-form');
+    if (form) form.hidden = !form.hidden;
+  });
+  view.querySelector('#chat-new-dm')?.addEventListener('click', () => {
+    const form = view.querySelector('#chat-dm-form');
+    if (form) form.hidden = !form.hidden;
+  });
+  view.querySelector('#chat-group-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const name = cleanLearnerText(view.querySelector('#chat-group-name').value, 40);
+    const members = view.querySelector('#chat-group-members').value.split(',').map(item => item.trim()).filter(Boolean);
+    if (!name) return;
+    try {
+      const data = await api('/api/chat/groups', { method: 'POST', body: { name, members } });
+      channels = Array.isArray(data.channels) ? data.channels : channels;
+      channel = data.channel?.id || channel;
+      paintChannels();
+      await loadChannel();
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'join', channel }));
+      event.target.hidden = true;
+      event.target.reset();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  view.querySelector('#chat-dm-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const username = view.querySelector('#chat-dm-user').value.trim();
+    if (!username) return;
+    try {
+      const data = await api('/api/chat/dms', { method: 'POST', body: { username } });
+      channels = Array.isArray(data.channels) ? data.channels : channels;
+      channel = data.channel?.id || channel;
+      paintChannels();
+      await loadChannel();
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'join', channel }));
+      event.target.hidden = true;
+      event.target.reset();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+
   view.querySelector('#chat-form').addEventListener('submit', async event => {
     event.preventDefault();
     const text = cleanLearnerText(input.value, 280);
-    if (!text) return;
-    if (rejectPersonal(text, status)) return;
+    if (!text && !pendingFile) return;
+    if (text && rejectPersonal(text, status)) return;
     status.textContent = '';
+    const body = { text, replyTo: replyTo?.id || null, attachment: pendingFile };
     try {
-      if (socket?.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: 'send', channel, text, replyTo: replyTo?.id || null }));
+      if (socket?.readyState === WebSocket.OPEN && !pendingFile) {
+        socket.send(JSON.stringify({ type: 'send', channel, ...body }));
       } else {
-        const data = await api(`/api/chat/${channel}`, { method: 'POST', body: { text, replyTo: replyTo?.id || null } });
-        messages = Array.isArray(data.messages) ? data.messages : messages;
-        channels = Array.isArray(data.channels) ? data.channels : channels;
-        paintChannels();
-        paintMessages();
+        const data = await api(`/api/chat/${channel}`, { method: 'POST', body, timeout: 20000 });
+        applyPayload(data);
       }
       input.value = '';
+      pendingFile = null;
+      const fileInput = view.querySelector('#chat-file');
+      if (fileInput) fileInput.value = '';
+      if (fileName) {
+        fileName.hidden = true;
+        fileName.textContent = '';
+      }
       setReply(null);
     } catch (error) {
       status.textContent = error.message;

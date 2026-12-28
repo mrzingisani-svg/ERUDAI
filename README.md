@@ -35,8 +35,9 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 - Tutor AI: local solvers first, then Firebase AI Logic, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
 - Grade 12 CAPS ATP aligned study-help checklists for Mathematics, Mathematical Literacy, Physics / Science, English and Afrikaans FAL. Alignment has not been independently verified.
 - Unofficial Grade 12 past-paper practice
-- Modern skills, plus live Chat with channels, Comments, Live, Posting and Private
-- Market indicator with published prices, a 15-minute candlestick chart, and RSI(14) / MACD(12,26,9) from real candles
+- Modern skills, plus live Chats with channels, group rooms, direct messages, replies, reactions, pins, search, attachments, Social posts, Comments, Live, Posting and Private
+- Markets with published prices, a 15-minute candlestick chart, RSI(14) / MACD(12,26,9) from real candles, a News Bulletin, and Choose Who to Follow
+- Social posts: public publisher headlines plus labelled curated study and source cards, with platform filters, likes, bookmarks, shares, and a Following view from Markets follows. MANCI AI does not scrape private accounts or claim official platform verification.
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
 - Opportunities with NSFAS, Funza Lushaka, DSAC heritage bursary and DHET scholarship dates, each linked to an official source
 - Free official and open learning sites, plus an offline shelf

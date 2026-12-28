@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.16.0';
+const CACHE = 'erudai-shell-v2.17.0';
 const SHELL = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ const SHELL = [
   './js/shared/dom.js',
   './js/shared/safe-eval.js',
   './js/shared/validation.js',
+  './js/shared/markdown.js',
   './js/services/ai-models.js',
   './js/services/ai-service.js',
   './js/services/firebase-ai.js',
@@ -86,7 +87,9 @@ const SHELL = [
   './js/features/skills.js',
   './js/features/bulletins.js',
   './js/features/ai-nav.js',
-  './js/features/social.js'
+  './js/features/social.js',
+  './js/features/social-feed.js',
+  './js/data/social-posts.js'
 ];
 
 self.addEventListener('install', event => {

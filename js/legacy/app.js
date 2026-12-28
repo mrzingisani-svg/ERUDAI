@@ -39,10 +39,10 @@ function currentRoute() {
 }
 
 const ROUTE_LABELS = {
-  overview: 'Overview', welcome: 'Get started', study: 'Grade 12 lessons', create: 'Create study set', review: 'Flashcard review', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor AI',
-  practice: 'Practice', curriculum: 'Grade 12 curriculum', assessments: 'Assessments', papers: 'Past papers', skills: 'Modern skills', bulletins: 'News bulletins', markets: 'Market indicator', ainav: 'AI navigation', careers: 'CV and careers',
+  overview: 'Home', welcome: 'Get started', study: 'Grade 12 lessons', create: 'Create study set', review: 'Flashcard review', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor AI',
+  practice: 'Practice', curriculum: 'Grade 12 curriculum', assessments: 'Assessments', papers: 'Past papers', skills: 'Modern skills', bulletins: 'News bulletins', markets: 'Markets', ainav: 'AI navigation', careers: 'CV and careers',
   simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
-  chat: 'Chat', comments: 'Comments', live: 'Live', posting: 'Posting', private: 'Private',
+  chat: 'Chats', social: 'Social posts', comments: 'Comments', live: 'Live', posting: 'Posting', private: 'Private',
   resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',
   goals: 'Goals', plan: 'Plan', profile: 'My profile', offline: 'Offline study', premium: 'Extra study tools', plans: 'Plans',
   family: 'Family sharing', rooms: 'Study rooms', certificates: 'Certificates'

@@ -25,9 +25,10 @@
   --erud-shadow-lg: 0 8px 24px rgb(0 0 0 / 8%);
   --erud-hero-bg: #000000;
   --erud-btn-gradient: #000000;
-  --erud-radius-sm: .75rem;
-  --erud-radius-md: 1.1rem;
-  --erud-radius-lg: 1.5rem;
+  --erud-radius-sm: .85rem;
+  --erud-radius-md: 1.15rem;
+  --erud-radius-lg: 1.6rem;
+  --erud-space: 1rem;
   --erud-font-display: Manrope, "DM Sans", system-ui, -apple-system, sans-serif;
   --erud-font-body: "DM Sans", system-ui, -apple-system, sans-serif;
   --erud-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;

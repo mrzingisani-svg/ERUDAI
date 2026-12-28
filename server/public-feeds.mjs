@@ -106,6 +106,7 @@ export function parseRssItems(xml, source, limit = 4) {
       url: link,
       published: tagValue(chunk, 'pubDate') || tagValue(chunk, 'dc:date'),
       source: source.name,
+      sourceId: source.id,
       sourceUrl: source.home,
       image: imageFromRssItem(chunk)
     });

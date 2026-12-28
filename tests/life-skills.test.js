@@ -48,7 +48,7 @@ test('posting and comments reject personal data', () => {
 });
 
 test('community routes are registered', () => {
-  for (const route of ['chat', 'comments', 'live', 'posting', 'private', 'skills', 'papers', 'bulletins', 'markets', 'ainav']) {
+  for (const route of ['chat', 'comments', 'live', 'posting', 'private', 'skills', 'papers', 'bulletins', 'markets', 'ainav', 'social']) {
     assert.ok(APP_CONFIG.routes.includes(route), route);
   }
 });

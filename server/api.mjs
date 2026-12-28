@@ -5,6 +5,8 @@ import { readProgress, writeProgress } from './progress-sync.mjs';
 import { createCommunityApi } from './community.mjs';
 import { loadBulletins, loadMarkets } from './public-feeds.mjs';
 import { loadCandles } from './indicators.mjs';
+import { followCatalog, readFollows, writeFollows } from './follows.mjs';
+import { buildSocialFeed, toggleSocialAction } from './social-feed.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -137,6 +139,11 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
         return true;
       }
 
+      if (request.method === 'GET' && url.pathname === '/api/follow-sources') {
+        json(response, 200, { sources: followCatalog(), notice: 'These are public news and market sources. MANCI AI does not claim official verification.' });
+        return true;
+      }
+
       if (request.method === 'POST' && url.pathname === '/api/register') {
         const body = await readBody(request, 8_000);
         const username = normaliseUsername(body.username);
@@ -188,6 +195,26 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
 
       if (await handleCommunity(request, response, url, learner)) return true;
       if (chatHub && await chatHub.handleChat(request, response, url, learner, { json, readBody })) return true;
+
+      if (request.method === 'GET' && url.pathname === '/api/follows') {
+        json(response, 200, { follows: readFollows(db, learner.id), sources: followCatalog() });
+        return true;
+      }
+      if (request.method === 'PUT' && url.pathname === '/api/follows') {
+        const body = await readBody(request, 4_000);
+        json(response, 200, { follows: writeFollows(db, learner.id, body?.follows), sources: followCatalog() });
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/social/feed') {
+        json(response, 200, await buildSocialFeed(db, learner.id, { publicFetch, redis, geminiApiKey }));
+        return true;
+      }
+      if (request.method === 'POST' && url.pathname === '/api/social/action') {
+        const body = await readBody(request, 2_000);
+        json(response, 200, toggleSocialAction(db, learner.id, body?.postId, body?.kind));
+        return true;
+      }
 
       if (request.method === 'GET' && url.pathname === '/api/me') {
         json(response, 200, { learner: publicLearner(learner) });

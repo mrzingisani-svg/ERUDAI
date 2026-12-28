@@ -130,6 +130,55 @@ export function openDatabase(dbPath = process.env.ERUDAI_DB || resolve(root, 'da
       last_read_id INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (learner_id, channel)
     );
+    CREATE TABLE IF NOT EXISTS chat_groups (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      owner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS chat_group_members (
+      group_id INTEGER NOT NULL REFERENCES chat_groups(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      joined_at INTEGER NOT NULL,
+      PRIMARY KEY (group_id, learner_id)
+    );
+    CREATE TABLE IF NOT EXISTS chat_reactions (
+      message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      emoji TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (message_id, learner_id, emoji)
+    );
+    CREATE TABLE IF NOT EXISTS chat_pins (
+      channel TEXT NOT NULL,
+      message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+      pinned_by INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (channel, message_id)
+    );
+    CREATE TABLE IF NOT EXISTS chat_files (
+      id INTEGER PRIMARY KEY,
+      message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      filename TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      bytes BLOB NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS market_follows (
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      source_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (learner_id, source_id)
+    );
+    CREATE TABLE IF NOT EXISTS social_actions (
+      learner_id INTEGER NOT NULL REFERENCES learners(id) ON DELETE CASCADE,
+      post_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (learner_id, post_id, kind)
+    );
   `);
   const columns = db.prepare('PRAGMA table_info(learners)').all();
   if (!columns.some(column => column.name === 'role')) {

@@ -1,5 +1,8 @@
 import { escapeHtml } from '../shared/dom.js';
 import { loadBulletins, loadCandles, loadMarkets } from '../services/public-feeds.js';
+import { api } from '../services/api.js';
+import { readJson, writeJson } from '../core/storage.js';
+import { getLearner } from '../services/learner.js';
 
 function header(title, lede) {
   return `<header class="page-header"><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(lede)}</p></header>`;
@@ -171,10 +174,17 @@ function candlePanel(data) {
 
 function drawCandles(canvas, candles) {
   if (!canvas || !candles?.length) return;
+  const ratio = Math.max(1, window.devicePixelRatio || 1);
+  const cssWidth = canvas.clientWidth || 720;
+  const cssHeight = Math.max(240, Math.round(cssWidth * 0.42));
+  canvas.width = Math.round(cssWidth * ratio);
+  canvas.height = Math.round(cssHeight * ratio);
+  canvas.style.height = `${cssHeight}px`;
   const ctx = canvas.getContext('2d');
-  const width = canvas.width;
-  const height = canvas.height;
-  const pad = 16;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const width = cssWidth;
+  const height = cssHeight;
+  const pad = 18;
   const highs = candles.map(item => item.high);
   const lows = candles.map(item => item.low);
   const max = Math.max(...highs);
@@ -183,6 +193,15 @@ function drawCandles(canvas, candles) {
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--erud-cloud') || '#ffffff';
   ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--erud-border') || 'rgba(0,0,0,.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i += 1) {
+    const y = pad + ((height - pad * 2) * i) / 3;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(width - pad, y);
+    ctx.stroke();
+  }
   const slot = (width - pad * 2) / candles.length;
   candles.forEach((candle, index) => {
     const x = pad + index * slot + slot / 2;
@@ -201,6 +220,77 @@ function drawCandles(canvas, candles) {
     const body = Math.max(2, Math.abs(yClose - yOpen));
     ctx.fillRect(x - Math.max(2, slot * 0.28), top, Math.max(3, slot * 0.56), body);
   });
+}
+
+const FOLLOW_KEY = 'erudaiMarketFollows';
+const TOPICS = [
+  ['all', 'All'],
+  ['markets', 'Markets'],
+  ['business', 'Business'],
+  ['crypto', 'Crypto'],
+  ['africa', 'Africa'],
+  ['world', 'World'],
+  ['tech', 'Tech'],
+  ['following', 'Following']
+];
+
+function followStoreKey() {
+  return `${FOLLOW_KEY}:${getLearner()?.id || 'local'}`;
+}
+
+function topicFor(item) {
+  const blob = `${item.source || ''} ${item.sourceId || ''} ${item.title || ''}`.toLowerCase();
+  if (/moneyweb|business|sarb|yahoo|jse|rand|market/.test(blob)) return 'markets';
+  if (/bitcoin|crypto|coin|ethereum|binance/.test(blob)) return 'crypto';
+  if (/bbc news business|guardian business|nyt.*business/.test(blob)) return 'business';
+  if (/africa|sabc|maverick|groundup|south africa/.test(blob)) return 'africa';
+  if (/tech|technology/.test(blob)) return 'tech';
+  return 'world';
+}
+
+function matchesFollow(item, follows, sources) {
+  if (!follows.length) return false;
+  if (item.sourceId && follows.includes(item.sourceId)) return true;
+  const source = String(item.source || '').toLowerCase();
+  return (sources || []).some(entry => follows.includes(entry.id) && source.includes(String(entry.name || '').toLowerCase()));
+}
+
+function newsCards(items, data) {
+  if (!items.length) return '<p class="muted">No headlines match this filter. Live news is shown only when a public feed supplies it.</p>';
+  return `<div class="news-card-grid">${items.map(item => `
+    <article class="news-card">
+      ${bulletinImage(item)}
+      <p class="chip">${item.sample || data.sample ? 'Sample bulletin' : escapeHtml(item.source)}</p>
+      <h3><a href="${escapeHtml(item.url)}" ${String(item.url || '').startsWith('#') ? '' : 'target="_blank" rel="noopener noreferrer"'}>${escapeHtml(item.title)}</a></h3>
+      <p class="muted">${escapeHtml(item.source)}${item.published ? ` · ${formatWhen(item.published)}` : ''}</p>
+    </article>`).join('')}</div>`;
+}
+
+async function loadFollowState() {
+  const local = readJson(followStoreKey(), []);
+  try {
+    const data = await api('/api/follows');
+    const follows = Array.isArray(data.follows) ? data.follows : local;
+    writeJson(followStoreKey(), follows);
+    return { follows, sources: Array.isArray(data.sources) ? data.sources : [] };
+  } catch {
+    try {
+      const catalog = await fetch('/api/follow-sources', { headers: { Accept: 'application/json' } }).then(response => response.json());
+      return { follows: Array.isArray(local) ? local : [], sources: catalog.sources || [] };
+    } catch {
+      return { follows: Array.isArray(local) ? local : [], sources: [] };
+    }
+  }
+}
+
+async function saveFollows(follows) {
+  writeJson(followStoreKey(), follows);
+  try {
+    const data = await api('/api/follows', { method: 'PUT', body: { follows } });
+    return Array.isArray(data.follows) ? data.follows : follows;
+  } catch {
+    return follows;
+  }
 }
 
 export function renderBulletins(view) {
@@ -224,19 +314,98 @@ export function renderBulletins(view) {
 
 export function renderMarkets(view) {
   view.innerHTML = `
-    ${header('Market indicator', 'Published figures for investors and traders to read. Green and red lights follow the published move. These figures are not trading advice. MANCI AI does not invent prices.')}
-    <section class="stack feed-panel" id="market-panel"><p>Loading market figures…</p></section>`;
+    ${header('Markets', 'Published figures, a live candlestick chart, and a news bulletin. MANCI AI does not invent prices or headlines. Follows are personal study choices, not official verification. This is not trading advice.')}
+    <section class="stack markets-page" id="market-panel"><p>Loading market figures…</p></section>`;
   let cancelled = false;
   let symbol = 'BTCUSDT';
+  let topic = 'all';
+  let lastCandles = null;
+  let followState = { follows: [], sources: [] };
+  const paintNews = (panel, bulletins) => {
+    const items = (bulletins.items || []).filter(item => {
+      if (topic === 'following') return matchesFollow(item, followState.follows, followState.sources);
+      if (topic === 'all') return true;
+      return topicFor(item) === topic || (topic === 'business' && topicFor(item) === 'markets');
+    });
+    const news = panel.querySelector('#news-bulletin');
+    if (!news) return;
+    news.innerHTML = `
+      <div class="markets-section-head">
+        <div>
+          <p class="chip">${bulletins.live ? 'Live headlines' : 'Sample bulletins'}</p>
+          <h2>News Bulletin</h2>
+        </div>
+        <p class="muted">${escapeHtml(bulletins.notice || '')}</p>
+      </div>
+      <div class="news-filters" role="tablist" aria-label="News topics">
+        ${TOPICS.map(([id, label]) => `<button class="news-filter${topic === id ? ' active' : ''}" type="button" data-topic="${id}">${label}</button>`).join('')}
+      </div>
+      ${sourceLine(bulletins)}
+      ${newsCards(items, bulletins)}`;
+    bindBulletinImages(news);
+    news.querySelectorAll('[data-topic]').forEach(button => {
+      button.addEventListener('click', () => {
+        topic = button.dataset.topic;
+        paintNews(panel, bulletins);
+      });
+    });
+  };
+  const paintFollow = panel => {
+    const box = panel.querySelector('#follow-panel');
+    if (!box) return;
+    const sources = followState.sources || [];
+    box.innerHTML = `
+      <div class="markets-section-head">
+        <div>
+          <p class="chip">Personal list</p>
+          <h2>Choose Who to Follow</h2>
+        </div>
+        <p class="muted">Follow public news sources, market data publishers, or MANCI AI study desks. This is not official verification.</p>
+      </div>
+      <div class="follow-grid">${sources.map(source => {
+        const on = followState.follows.includes(source.id);
+        return `<article class="follow-card">
+          <p class="chip">${escapeHtml(source.kind)} · ${escapeHtml(source.topic)}</p>
+          <h3>${escapeHtml(source.name)}</h3>
+          <p class="muted">${source.url.startsWith('#') ? 'Study source on MANCI AI' : `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">Open source</a>`}</p>
+          <button class="${on ? 'outline-button' : 'primary-button'}" type="button" data-follow="${escapeHtml(source.id)}">${on ? 'Unfollow' : 'Follow'}</button>
+        </article>`;
+      }).join('')}</div>`;
+    box.querySelectorAll('[data-follow]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const id = button.dataset.follow;
+        const next = followState.follows.includes(id)
+          ? followState.follows.filter(item => item !== id)
+          : [...followState.follows, id];
+        followState.follows = await saveFollows(next);
+        paintFollow(panel);
+        const bulletins = panel._bulletins;
+        if (bulletins) paintNews(panel, bulletins);
+      });
+    });
+  };
   const paint = async () => {
-    const [data, candles] = await Promise.all([loadMarkets(), loadCandles(symbol)]);
+    const [data, candles, bulletins, follows] = await Promise.all([
+      loadMarkets(),
+      loadCandles(symbol),
+      loadBulletins(),
+      followState.sources.length ? Promise.resolve(followState) : loadFollowState()
+    ]);
     if (cancelled) return;
+    followState = follows;
+    if (candles?.available && candles.candles?.length) lastCandles = candles;
+    const chart = candles?.available ? candles : (lastCandles ? { ...lastCandles, notice: `${lastCandles.notice} Showing the last published candles because a later fetch was unavailable.` } : candles);
     const panel = view.querySelector('#market-panel');
     if (!panel) return;
+    panel._bulletins = bulletins;
     panel.innerHTML = `
       ${sourceLine(data) || `<p class="muted">Source: <a href="${escapeHtml(data.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.source)}</a></p>`}
-      ${candlePanel(candles)}
-      ${marketCards(data)}`;
+      ${candlePanel(chart)}
+      ${marketCards(data)}
+      <section class="dashboard-panel stack" id="news-bulletin"></section>
+      <section class="dashboard-panel stack" id="follow-panel"></section>`;
+    paintNews(panel, bulletins);
+    paintFollow(panel);
     const select = panel.querySelector('#candle-symbol');
     if (select) {
       select.value = symbol;
@@ -245,13 +414,19 @@ export function renderMarkets(view) {
         paint();
       });
     }
-    drawCandles(panel.querySelector('#candle-chart'), candles.candles);
+    drawCandles(panel.querySelector('#candle-chart'), chart.candles);
   };
   paint();
   const timer = window.setInterval(paint, 60_000);
+  const onResize = () => {
+    const canvas = view.querySelector('#candle-chart');
+    if (canvas && lastCandles?.candles) drawCandles(canvas, lastCandles.candles);
+  };
+  window.addEventListener('resize', onResize);
   return () => {
     cancelled = true;
     window.clearInterval(timer);
+    window.removeEventListener('resize', onResize);
   };
 }
 

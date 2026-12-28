@@ -19,7 +19,9 @@ MANCI AI is an ES-module application served by a Node HTTP server. React is not 
 
 - `GET /api/health`
 - `GET /api/bulletins`, `GET /api/markets`, `GET /api/markets/candles`
-- `GET /api/chat/channels`, `GET /api/chat/:channel`, `POST /api/chat/:channel`, WebSocket `/api/chat/ws`
+- `GET /api/chat/channels`, `GET /api/chat/:channel`, `POST /api/chat/:channel`, `POST /api/chat/:channel/react`, `POST /api/chat/:channel/pin`, `GET /api/chat/search`, `POST /api/chat/groups`, `POST /api/chat/dms`, WebSocket `/api/chat/ws`
+- `GET /api/follow-sources`, `GET /api/follows`, `PUT /api/follows`
+- `GET /api/social/feed`, `POST /api/social/action`
 - `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
 - `PUT /api/profile`
 - `GET /api/progress`, `PUT /api/progress`
@@ -47,7 +49,9 @@ Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `er
 
 ## Product routes
 
-`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `offline`, `premium`, `plans`, `family`, `rooms`, `certificates`, `profile`.
+`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `offline`, `premium`, `plans`, `family`, `rooms`, `certificates`, `profile`, `chat`, `markets`, `bulletins`, `social`, `ainav`.
+
+Social posts (`#/social`) combine live public publisher headlines with labelled curated study and source cards. Learners can filter by platform, like, bookmark and share, and the Following view uses the same Markets follow list. The feed does not scrape private social accounts or claim official platform verification.
 
 ## Loading and offline files
 
