@@ -41,6 +41,10 @@ test('markdown renderer keeps headings, lists, code and math without raw HTML', 
   assert.match(deep, /1,000 kg/);
   assert.doesNotMatch(deep, /#### Key Concepts/);
   assert.doesNotMatch(deep, /\\text/);
+  const studyCss = readFileSync(new URL('../css/study.css', import.meta.url), 'utf8');
+  assert.match(studyCss, /\.tutor-message > strong/);
+  assert.doesNotMatch(studyCss, /\.tutor-message strong \{ display: block/);
+  assert.match(studyCss, /\.tutor-md strong \{ display: inline/);
 });
 
 test('follow catalog lists public sources without claiming verification', () => {

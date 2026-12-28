@@ -321,9 +321,11 @@ export function renderGuidedTutor(view) {
     else recordActivity();
   };
 
+  const chatTitle = question => String(question || 'New chat').replace(/\s+/g, ' ').trim().slice(0, 96) || 'New chat';
+
   const persistSession = () => {
     if (!session) return;
-    const title = (session.question || 'New chat').slice(0, 48);
+    const title = chatTitle(session.question);
     const record = { id: chatId || `c${Date.now()}`, title, updatedAt: Date.now(), session };
     chatId = record.id;
     chats.chats = [record, ...chats.chats.filter(item => item.id !== chatId)].slice(0, 20);
@@ -335,7 +337,7 @@ export function renderGuidedTutor(view) {
   const paintHistory = () => {
     if (!historyList) return;
     historyList.innerHTML = chats.chats.length
-      ? chats.chats.map(item => `<button class="tutor-history-item${item.id === chatId ? ' active' : ''}" type="button" data-chat="${e(item.id)}"><strong>${e(item.title)}</strong><span>${e(new Date(item.updatedAt).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span></button>`).join('')
+      ? chats.chats.map(item => `<button class="tutor-history-item${item.id === chatId ? ' active' : ''}" type="button" data-chat="${e(item.id)}"><strong>${e(chatTitle(item.session?.question || item.title))}</strong><span>${e(new Date(item.updatedAt).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span></button>`).join('')
       : '<p class="muted">No saved chats yet.</p>';
     historyList.querySelectorAll('[data-chat]').forEach(button => {
       button.addEventListener('click', () => {
