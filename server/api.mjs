@@ -5,6 +5,9 @@ import { readProgress, writeProgress } from './progress-sync.mjs';
 import { createCommunityApi } from './community.mjs';
 import { loadBulletins, loadMarkets } from './public-feeds.mjs';
 import { loadCandles } from './indicators.mjs';
+import { followCatalog, readFollows, writeFollows } from './follows.mjs';
+import { buildSocialFeed, toggleSocialAction } from './social-feed.mjs';
+import { publicBackendStatus, replaceFollows, signInLearner, signUpLearner, supabaseConfig, writeSocialAction } from './supabase.mjs';
 
 const COOKIE = 'erudai_session';
 const SESSION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -118,7 +121,12 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
 
     try {
       if (request.method === 'GET' && url.pathname === '/api/health') {
-        json(response, 200, { ok: true, service: 'erudai' });
+        json(response, 200, { ok: true, service: 'erudai', backend: publicBackendStatus().mode });
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/backend') {
+        json(response, 200, publicBackendStatus());
         return true;
       }
 
@@ -137,6 +145,11 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
         return true;
       }
 
+      if (request.method === 'GET' && url.pathname === '/api/follow-sources') {
+        json(response, 200, { sources: followCatalog(), notice: 'These are public news and market sources. MANCI AI does not claim official verification.' });
+        return true;
+      }
+
       if (request.method === 'POST' && url.pathname === '/api/register') {
         const body = await readBody(request, 8_000);
         const username = normaliseUsername(body.username);
@@ -148,10 +161,26 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
         if (!name || (!grade && !isParent)) throw Object.assign(new Error(isParent ? 'Enter your name.' : 'Enter your name and choose Grade 10, 11 or 12.'), { status: 400 });
         const exists = db.prepare('SELECT id FROM learners WHERE username = ?').get(username);
         if (exists) throw Object.assign(new Error('That username is already taken.'), { status: 409 });
+        let supabaseUserId = null;
+        const remote = supabaseConfig();
+        if (remote.configured) {
+          try {
+            const created = await signUpLearner(remote, {
+              username,
+              password: body.password,
+              name,
+              grade,
+              role: isParent ? 'parent' : 'learner'
+            });
+            supabaseUserId = created.id;
+          } catch {
+            supabaseUserId = null;
+          }
+        }
         const result = db.prepare(`
-          INSERT INTO learners (username, password_hash, name, grade, school, province, subjects, created_at, role)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(username, hashPassword(body.password), name, grade, cleanText(body.school, 80), cleanText(body.province, 40), JSON.stringify(cleanSubjects(body.subjects)), new Date().toISOString(), isParent ? 'parent' : 'learner');
+          INSERT INTO learners (username, password_hash, name, grade, school, province, subjects, created_at, role, supabase_user_id)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(username, hashPassword(body.password), name, grade, cleanText(body.school, 80), cleanText(body.province, 40), JSON.stringify(cleanSubjects(body.subjects)), new Date().toISOString(), isParent ? 'parent' : 'learner', supabaseUserId);
         const learner = db.prepare('SELECT * FROM learners WHERE id = ?').get(result.lastInsertRowid);
         const token = startSession(db, learner.id);
         json(response, 201, { learner: publicLearner(learner) }, { 'Set-Cookie': cookieHeader(token, SESSION_MS / 1000) });
@@ -163,7 +192,27 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
         const username = normaliseUsername(body.username);
         const key = `${request.socket.remoteAddress}:${username}`;
         if (tooManyLogins(key)) throw Object.assign(new Error('Too many sign-in attempts. Wait a few minutes.'), { status: 429 });
-        const learner = db.prepare('SELECT * FROM learners WHERE username = ?').get(username);
+        let learner = db.prepare('SELECT * FROM learners WHERE username = ?').get(username);
+        const remote = supabaseConfig();
+        if (remote.configured) {
+          try {
+            const session = await signInLearner(remote, { username, password: body.password });
+            const remoteId = session.user?.id || '';
+            if (!learner) {
+              const meta = session.user?.user_metadata || {};
+              db.prepare(`
+                INSERT INTO learners (username, password_hash, name, grade, school, province, subjects, created_at, role, supabase_user_id)
+                VALUES (?, ?, ?, ?, '', '', '[]', ?, ?, ?)
+              `).run(username, hashPassword(body.password), cleanText(meta.name, 80) || username, ['10', '11', '12'].includes(String(meta.grade)) ? String(meta.grade) : '12', new Date().toISOString(), meta.role === 'parent' ? 'parent' : 'learner', remoteId);
+              learner = db.prepare('SELECT * FROM learners WHERE username = ?').get(username);
+            } else if (remoteId && learner.supabase_user_id !== remoteId) {
+              db.prepare('UPDATE learners SET supabase_user_id = ? WHERE id = ?').run(remoteId, learner.id);
+              learner = db.prepare('SELECT * FROM learners WHERE id = ?').get(learner.id);
+            }
+          } catch {
+            // Keep the local SQLite sign-in path if Supabase Auth is unavailable.
+          }
+        }
         if (!learner || !verifyPassword(body.password, learner.password_hash)) {
           noteLoginFailure(key);
           throw Object.assign(new Error('Username or password is incorrect.'), { status: 401 });
@@ -188,6 +237,60 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
 
       if (await handleCommunity(request, response, url, learner)) return true;
       if (chatHub && await chatHub.handleChat(request, response, url, learner, { json, readBody })) return true;
+
+      if (request.method === 'GET' && url.pathname === '/api/follows') {
+        json(response, 200, { follows: readFollows(db, learner.id), sources: followCatalog() });
+        return true;
+      }
+      if (request.method === 'PUT' && url.pathname === '/api/follows') {
+        const body = await readBody(request, 4_000);
+        const follows = writeFollows(db, learner.id, body?.follows);
+        if (learner.supabase_user_id) {
+          replaceFollows(supabaseConfig(), learner.supabase_user_id, follows).catch(() => {});
+        }
+        json(response, 200, { follows, sources: followCatalog() });
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/social/feed') {
+        json(response, 200, await buildSocialFeed(db, learner.id, { publicFetch, redis, geminiApiKey }));
+        return true;
+      }
+      if (request.method === 'POST' && url.pathname === '/api/social/action') {
+        const body = await readBody(request, 2_000);
+        const action = toggleSocialAction(db, learner.id, body?.postId, body?.kind);
+        if (learner.supabase_user_id) {
+          const enabled = body?.kind === 'share' || action.liked && body?.kind === 'like' || action.bookmarked && body?.kind === 'bookmark';
+          writeSocialAction(supabaseConfig(), learner.supabase_user_id, action.id, body?.kind, enabled).catch(() => {});
+        }
+        json(response, 200, action);
+        return true;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/tutor/chats') {
+        const rows = db.prepare('SELECT chat_id, title, payload, updated_at FROM tutor_chats WHERE learner_id = ? ORDER BY updated_at DESC LIMIT 20').all(learner.id);
+        json(response, 200, {
+          chats: rows.map(row => {
+            let session = {};
+            try { session = JSON.parse(row.payload); } catch { session = {}; }
+            return { id: row.chat_id, title: row.title, updatedAt: row.updated_at, session };
+          })
+        });
+        return true;
+      }
+      if (request.method === 'PUT' && url.pathname === '/api/tutor/chats') {
+        const body = await readBody(request, 400_000);
+        const chats = Array.isArray(body?.chats) ? body.chats.slice(0, 20) : [];
+        db.prepare('DELETE FROM tutor_chats WHERE learner_id = ?').run(learner.id);
+        const insert = db.prepare('INSERT INTO tutor_chats (learner_id, chat_id, title, payload, updated_at) VALUES (?, ?, ?, ?, ?)');
+        for (const chat of chats) {
+          const id = cleanText(chat?.id, 40);
+          if (!id) continue;
+          insert.run(learner.id, id, cleanText(chat?.title, 80) || 'New chat', JSON.stringify(chat?.session || {}), Number(chat?.updatedAt) || Date.now());
+        }
+        json(response, 200, { ok: true });
+        return true;
+      }
 
       if (request.method === 'GET' && url.pathname === '/api/me') {
         json(response, 200, { learner: publicLearner(learner) });

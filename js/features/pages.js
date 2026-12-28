@@ -36,27 +36,29 @@ import { renderSkills, renderPapers } from './skills.js';
 import { renderChat, renderComments, renderLive, renderPosting, renderPrivate } from './social.js';
 import { modernSkills } from '../data/skills.js';
 import { renderBulletins, renderMarkets, overviewFeedsMarkup, bindOverviewFeeds } from './bulletins.js';
+import { renderSocialFeed } from './social-feed.js';
 import { renderAiNav } from './ai-nav.js';
 
 const NAV = [
-  ['overview', 'Overview'],
+  ['overview', 'Home'],
+  ['tutor', 'Tutor AI'],
+  ['chat', 'Chats'],
+  ['markets', 'Markets'],
+  ['social', 'Social posts'],
+  ['bulletins', 'News bulletins'],
   ['study', 'Grade 12 lessons'],
   ['papers', 'Past papers'],
   ['practice', 'Practice'],
   ['curriculum', 'Grade 12 curriculum'],
   ['assessments', 'Assessments'],
-  ['tutor', 'Tutor AI'],
   ['ainav', 'AI navigation'],
   ['skills', 'Modern skills'],
-  ['bulletins', 'News bulletins'],
-  ['markets', 'Market indicator'],
   ['knowledge', 'Knowledge'],
   ['academy', 'Academy'],
   ['careers', 'CV and careers'],
   ['opportunities', 'Opportunities'],
   ['create', 'Create study set'],
   ['review', 'Flashcard review'],
-  ['chat', 'Chat'],
   ['comments', 'Comments'],
   ['live', 'Live'],
   ['posting', 'Posting'],
@@ -96,7 +98,7 @@ export function renderNav(active) {
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
     mobile.innerHTML = [
-      ['overview', 'Home'], ['study', 'Grade 12'], ['ainav', 'AI'], ['skills', 'Skills'], ['chat', 'Chat']
+      ['overview', 'Home'], ['tutor', 'Tutor'], ['chat', 'Chats'], ['markets', 'Markets'], ['study', 'Grade 12']
     ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a>`).join('');
   }
 }
@@ -117,7 +119,8 @@ export function renderPage(route, view) {
   cleanup();
   stopSpeech();
   cleanup = () => {};
-  document.getElementById('main')?.classList.toggle('ai-chat-page', route === 'tutor');
+  document.getElementById('main')?.classList.toggle('ai-chat-page', route === 'tutor' || route === 'chat');
+  document.getElementById('main')?.classList.toggle('chat-page', route === 'chat');
   document.getElementById('main')?.classList.toggle('overview-page', route === 'overview');
   document.body.classList.toggle('overview-page', route === 'overview');
   const snapshot = getSnapshot();
@@ -138,6 +141,7 @@ export function renderPage(route, view) {
     skills: renderSkills,
     bulletins: renderBulletins,
     markets: renderMarkets,
+    social: renderSocialFeed,
     chat: renderChat,
     comments: renderComments,
     live: renderLive,
@@ -509,7 +513,7 @@ function renderAcademy(view, snapshot) {
 function renderTutor(view) {
   view.innerHTML = `
     <div id="guided-tutor"></div>
-    <details class="study-gap ai-tools"><summary>Unit converter and statistics</summary>
+    <details class="study-gap ai-tools" hidden><summary>Unit converter and statistics</summary>
     <div class="grid-2" style="margin-top:16px">
       <form id="convert-form" class="tool-card stack">
         <h2>Unit converter</h2>

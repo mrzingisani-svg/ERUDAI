@@ -18,8 +18,12 @@ MANCI AI is an ES-module application served by a Node HTTP server. React is not 
 ## API
 
 - `GET /api/health`
+- `GET /api/backend`
+- `GET /api/tutor/chats`, `PUT /api/tutor/chats`
 - `GET /api/bulletins`, `GET /api/markets`, `GET /api/markets/candles`
-- `GET /api/chat/channels`, `GET /api/chat/:channel`, `POST /api/chat/:channel`, WebSocket `/api/chat/ws`
+- `GET /api/chat/channels`, `GET /api/chat/:channel`, `POST /api/chat/:channel`, `POST /api/chat/:channel/react`, `POST /api/chat/:channel/pin`, `GET /api/chat/search`, `POST /api/chat/groups`, `POST /api/chat/dms`, WebSocket `/api/chat/ws`
+- `GET /api/follow-sources`, `GET /api/follows`, `PUT /api/follows`
+- `GET /api/social/feed`, `POST /api/social/action`
 - `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
 - `PUT /api/profile`
 - `GET /api/progress`, `PUT /api/progress`
@@ -41,13 +45,15 @@ Local solvers, the dictionary and the starter knowledge base run first. Other qu
 
 ## Storage
 
-Server: `data/erudai.sqlite` with learners, sessions, progress, progress history, sync mutations, plans and AI usage.
+Server: `data/erudai.sqlite` with learners, sessions, progress, progress history, sync mutations, plans, AI usage, chats, follows, social actions and tutor chats. When `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set, the server can also use Supabase Auth and the Postgres tables in `supabase/migrations/`. If those variables are unset, the local SQLite path stays in charge. The service role key never goes to the browser.
 
 Browser cache: `erudaiProgress:<learnerId>`, `erudaiEngagement:<learnerId>`, `erudaiLearnerCache`, `erudaiTheme`, `erudaiEyeCare` and `erudaiLiteMode`. Missing MANCI AI progress keys are copied from legacy `qonda*` keys without deleting them.
 
 ## Product routes
 
-`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `offline`, `premium`, `plans`, `family`, `rooms`, `certificates`, `profile`.
+`overview`, `welcome`, `study`, `create`, `review`, `knowledge`, `academy`, `tutor`, `practice`, `curriculum`, `assessments`, `careers`, `simulations`, `experiments`, `opportunities`, `resources`, `xp`, `progress`, `goals`, `plan`, `offline`, `premium`, `plans`, `family`, `rooms`, `certificates`, `profile`, `chat`, `markets`, `bulletins`, `social`, `ainav`.
+
+Social posts (`#/social`) combine live public publisher headlines with labelled curated study and source cards. Learners can filter by platform, like, bookmark and share, and the Following view uses the same Markets follow list. The feed does not scrape private social accounts or claim official platform verification.
 
 ## Loading and offline files
 

@@ -2,15 +2,13 @@ import { escapeHtml as e } from '../shared/dom.js';
 import { askTutor, askLocalExplanation } from '../services/tutor.js';
 import {
   createAiService,
-  getByoConfig,
-  saveByoConfig,
   clearByoConfig,
   getPreferredAiModel,
   setPreferredAiModel,
   loadTutorCatalog,
   getTutorCatalog
 } from '../services/ai-service.js';
-import { BYO_PROVIDERS, chatgptMissingMessage, geminiMissingMessage, grokMissingMessage, groqMissingMessage, isChatGptModelId, isGeminiModelId, isGrokModelId, isGroqModelId } from '../services/ai-models.js';
+import { AUTO_MODEL_ID, chatgptMissingMessage, geminiMissingMessage, grokMissingMessage, groqMissingMessage, isChatGptModelId, isGeminiModelId, isGrokModelId, isGroqModelId } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { visualForAnswer } from '../services/tutor-visuals.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
@@ -20,9 +18,68 @@ import { encyclopedia } from '../data/knowledge.js';
 import { studyModules } from '../data/modules.js';
 import { diagramMarkup, params, speak, stopSpeech, speechSupported } from './study-ui.js';
 import { icon, labeledIcon } from '../components/icons.js';
+import { renderMarkdown } from '../shared/markdown.js';
+import { readJson, writeJson } from '../core/storage.js';
+import { api } from '../services/api.js';
 
 function body(text) {
-  return e(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  return renderMarkdown(text);
+}
+
+const QUICK_STARTS = [
+  'Explain Newton’s second law with a Grade 12 example',
+  'Help me factorise x² − 5x + 6',
+  'What is the difference between mitosis and meiosis?',
+  'Give me a short CAPS-style revision plan for Mathematical Literacy'
+];
+
+const FOLLOW_UPS = [
+  'Explain that more simply',
+  'Give me a worked example',
+  'Quiz me on this',
+  'What should I revise next?'
+];
+
+function chatsKey() {
+  return `erudaiTutorChats:${getLearner()?.id || 'local'}`;
+}
+
+function loadChats() {
+  const saved = readJson(chatsKey(), { activeId: '', chats: [] });
+  return {
+    activeId: saved.activeId || '',
+    chats: Array.isArray(saved.chats) ? saved.chats : []
+  };
+}
+
+function saveChats(state) {
+  const next = {
+    activeId: state.activeId,
+    chats: state.chats.slice(0, 20)
+  };
+  writeJson(chatsKey(), next);
+  if (getLearner()?.id && !getLearner()?.localOnly) {
+    api('/api/tutor/chats', { method: 'PUT', body: { chats: next.chats } }).catch(() => {});
+  }
+}
+
+async function hydrateChats(local) {
+  if (!getLearner()?.id || getLearner()?.localOnly) return local;
+  try {
+    const remote = await api('/api/tutor/chats');
+    if (Array.isArray(remote.chats) && remote.chats.length) {
+      const merged = {
+        activeId: local.activeId || remote.chats[0].id,
+        chats: remote.chats
+      };
+      writeJson(chatsKey(), merged);
+      return merged;
+    }
+    if (local.chats.length) saveChats(local);
+  } catch {
+    return local;
+  }
+  return local;
 }
 
 function visualMarkup(visual, index) {
@@ -137,50 +194,45 @@ export function renderGuidedTutor(view) {
   let catalog = getTutorCatalog();
 
   container.innerHTML = `
-    <div class="ai-chat">
-      <div class="ai-chat-top">
-        <button class="ghost-button" type="button" id="tutor-new">${labeledIcon('plus', 'New chat')}</button>
-      </div>
-      <div id="tutor-output" class="ai-chat-thread" aria-live="polite"></div>
-      <form id="tutor-form" class="ai-composer">
-        <div class="ai-composer-controls">
-          <label class="ai-picker">Model
-            <select id="tutor-model" aria-label="AI model"></select>
-          </label>
-          <label class="ai-picker">Help style
-            <select id="tutor-mode">
-              <option value="socratic">Socratic</option>
-              <option value="adaptive">Adaptive</option>
-              <option value="hint">Hint</option>
-              <option value="explain" selected>Explain fully</option>
-            </select>
-          </label>
+    <div class="ai-chat tutor-shell">
+      <aside class="tutor-history" id="tutor-history" aria-label="Conversation history">
+        <div class="tutor-history-head">
+          <strong>Chats</strong>
+          <button class="ghost-button" type="button" id="tutor-new">${labeledIcon('plus', 'New chat')}</button>
         </div>
-        <div class="ai-composer-box">
-          <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 12 work or a modern skill">${e(initial.slice(0, 240))}</textarea>
-          <button class="ai-send" type="submit" aria-label="Send">${icon('send')}</button>
+        <div id="tutor-history-list"></div>
+      </aside>
+      <div class="tutor-main">
+        <div class="ai-chat-top">
+          <div>
+            <p class="ai-empty-kicker">Tutor AI</p>
+            <strong>Your study assistant</strong>
+          </div>
+          <button class="ghost-button tutor-history-toggle" type="button" id="tutor-history-toggle">History</button>
         </div>
-        <p class="muted ai-composer-note" id="ai-model-status" role="status"></p>
-        <p class="muted ai-composer-note" id="tutor-adaptation"></p>
-        <details class="ai-key-drawer" id="ai-key-drawer">
-          <summary>Optional: add your own free AI key (stored only in your browser)</summary>
-          <div class="stack" style="margin-top:10px">
-            <label>Provider
-              <select id="byo-provider">
-                ${Object.entries(BYO_PROVIDERS).map(([id, p]) => `<option value="${e(id)}">${e(p.label)}</option>`).join('')}
+        <div id="tutor-output" class="ai-chat-thread" aria-live="polite"></div>
+        <form id="tutor-form" class="ai-composer">
+          <div class="ai-composer-controls">
+            <label class="ai-picker">Model
+              <select id="tutor-model" aria-label="AI model"></select>
+            </label>
+            <label class="ai-picker">Help style
+              <select id="tutor-mode">
+                <option value="socratic">Socratic</option>
+                <option value="adaptive">Adaptive</option>
+                <option value="hint">Hint</option>
+                <option value="explain" selected>Explain fully</option>
               </select>
             </label>
-            <label>API key
-              <input id="byo-key" type="password" autocomplete="off" placeholder="Paste your personal free key (never sent to our server)">
-            </label>
-            <div class="row">
-              <button class="outline-button" type="button" id="byo-save">Save key locally</button>
-              <button class="ghost-button" type="button" id="byo-clear">Use built-in models</button>
-            </div>
-            <p class="muted" id="byo-status" role="status"></p>
           </div>
-        </details>
-      </form>
+          <div class="ai-composer-box">
+            <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 12 work or a modern skill">${e(initial.slice(0, 240))}</textarea>
+            <button class="ai-send" type="submit" aria-label="Send">${icon('send')}</button>
+          </div>
+          <p class="muted ai-composer-note" id="ai-model-status" role="status"></p>
+          <p class="muted ai-composer-note" id="tutor-adaptation"></p>
+        </form>
+      </div>
     </div>`;
 
   const form = container.querySelector('#tutor-form');
@@ -190,10 +242,16 @@ export function renderGuidedTutor(view) {
   const output = container.querySelector('#tutor-output');
   const adaptation = container.querySelector('#tutor-adaptation');
   const modelStatus = container.querySelector('#ai-model-status');
-  const byoProvider = container.querySelector('#byo-provider');
-  const byoKey = container.querySelector('#byo-key');
-  const byoStatus = container.querySelector('#byo-status');
   const newChat = container.querySelector('#tutor-new');
+  const historyList = container.querySelector('#tutor-history-list');
+  let chats = loadChats();
+  let chatId = chats.activeId || '';
+  hydrateChats(chats).then(next => {
+    if (disposed) return;
+    chats = next;
+    chatId = chats.activeId || chatId;
+    paintHistory();
+  });
 
   const resizeInput = () => {
     input.style.height = 'auto';
@@ -207,20 +265,24 @@ export function renderGuidedTutor(view) {
       const suffix = item.available === false ? ' · unavailable' : '';
       return `<option value="${e(item.id)}" ${item.id === selected ? 'selected' : ''}>${e(item.name)}${suffix}</option>`;
     }).join('');
-    const groqNote = catalog.groqConfigured
-      ? 'Auto uses Groq first when it is configured.'
-      : (catalog.groqMessage || groqMissingMessage());
-    const grokNote = catalog.grokConfigured
-      ? (catalog.groqConfigured ? ' Grok is next if Groq is busy.' : ' Auto uses Grok first when Groq is not configured.')
-      : ` ${catalog.grokMessage || grokMissingMessage()}`;
-    const chatgptNote = catalog.chatgptConfigured
-      ? ((catalog.groqConfigured || catalog.grokConfigured) ? ' ChatGPT is next if the earlier models are busy.' : ' Auto uses ChatGPT first when Groq and Grok are not configured.')
-      : ` ${catalog.chatgptMessage || chatgptMissingMessage()}`;
-    const geminiNote = catalog.geminiConfigured
-      ? ' Gemini Flash can answer from the server when it is configured. Answers are study help, not personalized financial advice.'
-      : ` ${catalog.geminiMessage || geminiMissingMessage()}`;
-    const liteNote = canUseNetwork() ? '' : ' Lite mode or offline study keeps answers on this device.';
-    modelStatus.textContent = `${groqNote}${grokNote}${chatgptNote}${geminiNote}${liteNote} Do not type ID numbers or passwords.`;
+    const selectedModel = catalog.models.find(item => item.id === selected);
+    const liteNote = canUseNetwork() ? '' : 'Lite mode or offline study keeps answers on this device.';
+    if (!canUseNetwork()) {
+      modelStatus.textContent = liteNote;
+    } else if (selected !== AUTO_MODEL_ID && selectedModel?.available === false) {
+      const missing = isGroqModelId(selected)
+        ? (catalog.groqMessage || groqMissingMessage())
+        : isGrokModelId(selected)
+          ? (catalog.grokMessage || grokMissingMessage())
+          : isChatGptModelId(selected)
+            ? (catalog.chatgptMessage || chatgptMissingMessage())
+            : isGeminiModelId(selected)
+              ? (catalog.geminiMessage || geminiMissingMessage())
+              : `${selectedModel.name} is unavailable. Choose Auto to keep studying.`;
+      modelStatus.textContent = missing;
+    } else {
+      modelStatus.textContent = '';
+    }
   };
 
   const describe = () => {
@@ -248,25 +310,7 @@ export function renderGuidedTutor(view) {
     resizeInput();
   });
 
-  const existingByo = getByoConfig();
-  if (existingByo && byoProvider && byoStatus) {
-    byoProvider.value = existingByo.provider;
-    byoStatus.textContent = `Saved locally: ${BYO_PROVIDERS[existingByo.provider].label}.`;
-  }
-  container.querySelector('#byo-save')?.addEventListener('click', () => {
-    const saved = saveByoConfig(byoProvider.value, byoKey.value);
-    if (saved) {
-      byoKey.value = '';
-      byoStatus.textContent = `Saved locally: ${BYO_PROVIDERS[saved.provider].label}.`;
-    } else {
-      byoStatus.textContent = 'Enter a valid API key to save locally.';
-    }
-  });
-  container.querySelector('#byo-clear')?.addEventListener('click', () => {
-    clearByoConfig();
-    byoKey.value = '';
-    byoStatus.textContent = 'Cleared. Using the built-in models.';
-  });
+  clearByoConfig();
 
   const recordTurn = () => {
     const turns = getSnapshot().progress.learning.tutorTurns || 0;
@@ -277,18 +321,64 @@ export function renderGuidedTutor(view) {
     else recordActivity();
   };
 
+  const chatTitle = question => String(question || 'New chat').replace(/\s+/g, ' ').trim().slice(0, 96) || 'New chat';
+
+  const persistSession = () => {
+    if (!session) return;
+    const title = chatTitle(session.question);
+    const record = { id: chatId || `c${Date.now()}`, title, updatedAt: Date.now(), session };
+    chatId = record.id;
+    chats.chats = [record, ...chats.chats.filter(item => item.id !== chatId)].slice(0, 20);
+    chats.activeId = chatId;
+    saveChats(chats);
+    paintHistory();
+  };
+
+  const paintHistory = () => {
+    if (!historyList) return;
+    historyList.innerHTML = chats.chats.length
+      ? chats.chats.map(item => `<button class="tutor-history-item${item.id === chatId ? ' active' : ''}" type="button" data-chat="${e(item.id)}"><strong>${e(chatTitle(item.session?.question || item.title))}</strong><span>${e(new Date(item.updatedAt).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span></button>`).join('')
+      : '<p class="muted">No saved chats yet.</p>';
+    historyList.querySelectorAll('[data-chat]').forEach(button => {
+      button.addEventListener('click', () => {
+        const found = chats.chats.find(item => item.id === button.dataset.chat);
+        if (!found) return;
+        persistSession();
+        chatId = found.id;
+        session = found.session;
+        chats.activeId = chatId;
+        saveChats(chats);
+        paint(session.label || '');
+        container.querySelector('#tutor-history')?.classList.remove('open');
+      });
+    });
+  };
+
   const emptyState = () => `
     <div class="ai-empty">
       <p class="ai-empty-kicker">Tutor AI</p>
       <h2>How can I help you study?</h2>
-      <p class="muted">Ask a question, paste an equation, or try convert 2 km to m. Auto picks a live model. You can also choose one yourself.</p>
+      <p class="muted">Ask a Grade 12 CAPS question, paste an equation, or start with a prompt. Auto picks a live model. Study help is not officially verified.</p>
+      <div class="ai-quick-starts">${QUICK_STARTS.map(prompt => `<button class="outline-button" type="button" data-quick="${e(prompt)}">${e(prompt)}</button>`).join('')}</div>
     </div>`;
+
+  const followUpMarkup = () => {
+    if (!session?.messages?.some(item => item.role === 'assistant' && item.content)) return '';
+    return `<div class="ai-followups" id="tutor-followups">${FOLLOW_UPS.map(prompt => `<button class="ghost-button" type="button" data-follow="${e(prompt)}">${e(prompt)}</button>`).join('')}</div>`;
+  };
 
   const paint = (status = '') => {
     if (disposed) return;
+    paintHistory();
     if (!session) {
       output.innerHTML = status ? `<p class="muted ai-thread-status">${e(status)}</p>` : emptyState();
       input.placeholder = 'Ask anything about Grade 12 work or a modern skill';
+      output.querySelectorAll('[data-quick]').forEach(button => {
+        button.addEventListener('click', () => {
+          input.value = button.dataset.quick;
+          form.requestSubmit();
+        });
+      });
       return;
     }
     output.innerHTML = `
@@ -296,7 +386,7 @@ export function renderGuidedTutor(view) {
         ${session.messages.map((message, index) => `
           <div class="tutor-message ${message.role === 'user' ? 'from-learner' : 'from-tutor'}">
             <strong>${message.role === 'user' ? 'You' : 'Tutor AI'}</strong>
-            <p>${body(message.content)}</p>
+            <div class="tutor-md">${message.role === 'user' ? `<p>${e(message.content)}</p>` : body(message.content)}</div>
             ${message.role === 'assistant' ? visualMarkup(message.visual, index) : ''}
             ${message.role === 'assistant' && message.content && speechSupported() ? `<button class="ghost-button" type="button" data-tutor-speak="${index}">${labeledIcon('listen', 'Listen')}</button>` : ''}
           </div>`).join('')}
@@ -312,10 +402,17 @@ export function renderGuidedTutor(view) {
         <span class="muted">How does this feel?</span>
         <button class="ghost-button" type="button" data-understanding="hard" ${busy ? 'disabled' : ''}>${labeledIcon('help', 'I need more help')}</button>
         <button class="ghost-button" type="button" data-understanding="good" ${busy ? 'disabled' : ''}>${labeledIcon('check', 'I understand')}</button>
-      </div>`;
+      </div>
+      ${followUpMarkup()}`;
     if (session.conversational && !session.revealed) {
       input.placeholder = 'Write what you think…';
     }
+    output.querySelectorAll('[data-follow]').forEach(button => {
+      button.addEventListener('click', () => {
+        input.value = button.dataset.follow;
+        form.requestSubmit();
+      });
+    });
     output.querySelectorAll('[data-tutor-speak]').forEach(button => button.addEventListener('click', () => {
       speak(session.messages[Number(button.dataset.tutorSpeak)].content, output.querySelector('#tutor-status'));
     }));
@@ -343,12 +440,19 @@ export function renderGuidedTutor(view) {
         ? 'Saved. Try a related short lesson or quiz to check your understanding.'
         : 'Saved. Your next guided response will use smaller steps.';
     }));
-    const latestTutor = output.querySelector('.tutor-message.from-tutor:last-of-type');
-    if (latestTutor) latestTutor.scrollIntoView({ block: 'start' });
-    else output.scrollTop = output.scrollHeight;
+    output.scrollTop = output.scrollHeight;
+    persistSession();
   };
 
+  const restored = chats.chats.find(item => item.id === chats.activeId);
+  if (restored?.session) {
+    chatId = restored.id;
+    session = restored.session;
+  }
   paint();
+  container.querySelector('#tutor-history-toggle')?.addEventListener('click', () => {
+    container.querySelector('#tutor-history')?.classList.toggle('open');
+  });
 
   function closeLightbox() {
     container.querySelector('.tutor-lightbox')?.remove();
@@ -432,7 +536,7 @@ export function renderGuidedTutor(view) {
         onChunk: text => {
           if (!session) return;
           session.messages[session.messages.length - 1].content = text;
-          const live = output.querySelector('.tutor-message.from-tutor:last-of-type p');
+          const live = output.querySelector('.tutor-message.from-tutor:last-of-type .tutor-md');
           if (live) live.innerHTML = body(text);
         }
       });
@@ -497,9 +601,13 @@ export function renderGuidedTutor(view) {
   }
 
   function resetChat() {
+    persistSession();
     controller?.abort();
     setBusy(false);
     session = null;
+    chatId = '';
+    chats.activeId = '';
+    saveChats(chats);
     closeLightbox();
     stopSpeech();
     paint();
@@ -561,7 +669,7 @@ export function renderGuidedTutor(view) {
             onChunk: text => {
               if (!session) return;
               session.messages[session.messages.length - 1].content = text;
-              const live = output.querySelector('.tutor-message.from-tutor:last-of-type p');
+              const live = output.querySelector('.tutor-message.from-tutor:last-of-type .tutor-md');
               if (live) live.innerHTML = body(text);
             }
           });
@@ -596,7 +704,7 @@ export function renderGuidedTutor(view) {
           onChunk: text => {
             if (!session) return;
             session.messages[session.messages.length - 1].content = text;
-            const live = output.querySelector('.tutor-message.from-tutor:last-of-type p');
+            const live = output.querySelector('.tutor-message.from-tutor:last-of-type .tutor-md');
             if (live) live.innerHTML = body(text);
           }
         });

@@ -4,8 +4,8 @@
 
 The Node server stores learner accounts and study progress, and it proxies Tutor AI when Firebase AI Logic is unavailable. Lite mode still keeps saved lessons available when the connection is poor.
 
-- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. If `XAI_API_KEY` is set, Auto can use Grok next. If `OPENAI_API_KEY` is set, Auto can use ChatGPT after that. Those keys stay on the server. If a key is missing, the chat says so and Auto keeps Firebase Gemini and the free fallback models. Answers can show a lesson picture or diagram that the learner can tap to enlarge. Lite mode and offline study skip live requests. Local solvers still run first.
-- **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking — works both via `/api/tutor` (Node server) and directly in the browser (Firebase Hosting static mode), plus an optional local-only personal API key drawer (Gemini / Groq / OpenRouter).
+- **Tutor AI:** The tutor page is a chat thread with a bottom composer and a model picker. Auto or a chosen model can answer. If `GROQ_API_KEY` is set on the server, Auto tries Groq first. If `XAI_API_KEY` is set, Auto can use Grok next. If `OPENAI_API_KEY` is set, Auto can use ChatGPT after that. Those keys stay on the server. If a chosen model is missing its key, the chat says so once. Auto keeps Firebase Gemini and the free fallback models without listing every unset key. Answers can show a lesson picture or diagram that the learner can tap to enlarge. Lite mode and offline study skip live requests. Local solvers still run first.
+- **4-Model Free AI Engine with Automatic Rate-Limit Fallback:** Rotates across 4 verified, zero-key, CORS-enabled models (`Llama 3.3 70B`, `Mistral Small 3.2`, `LLM7 Free Router`, and `Pollinations Fast`) with per-model cooldown tracking. Server keys stay on the server. The tutor does not ask learners to paste an API key into the browser.
 - **World-Class Design & Firebase Ready:** Modern obsidian/teal/indigo glassmorphism across light, dark, and eye-care themes, responsive mobile navigation, and ready-to-deploy `firebase.json` hosting config.
 
 ## Deploy to Firebase Hosting
@@ -25,6 +25,8 @@ Open **http://localhost:4173**. Use the local server rather than `file://` so th
 
 The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use another path, or `PORT` to change the port.
 
+If `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set, the server can use Supabase Auth and the Postgres schema in `supabase/migrations/`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only. If those variables are unset, MANCI AI stays on the local SQLite path so tests and the preview still work. See `docs/SUPABASE.md`. Copy `.env.example` for the placeholder names. Do not commit real keys.
+
 ## What runs
 
 - Learner accounts with a username and password. The session is an HttpOnly cookie.
@@ -35,8 +37,9 @@ The SQLite file is created at `data/erudai.sqlite`. Set `ERUDAI_DB` to use anoth
 - Tutor AI: local solvers first, then Firebase AI Logic, then free live APIs through `/api/tutor` when Lite mode is off and the device is online. Guide me asks for a hint before the full explanation
 - Grade 12 CAPS ATP aligned study-help checklists for Mathematics, Mathematical Literacy, Physics / Science, English and Afrikaans FAL. Alignment has not been independently verified.
 - Unofficial Grade 12 past-paper practice
-- Modern skills, plus live Chat with channels, Comments, Live, Posting and Private
-- Market indicator with published prices, a 15-minute candlestick chart, and RSI(14) / MACD(12,26,9) from real candles
+- Modern skills, plus live Chats with channels, group rooms, direct messages, replies, reactions, pins, search, attachments, Social posts, Comments, Live, Posting and Private
+- Markets with published prices, a 15-minute candlestick chart, RSI(14) / MACD(12,26,9) from real candles, a News Bulletin, and Choose Who to Follow
+- Social posts: public publisher headlines plus labelled curated study and source cards, with platform filters, likes, bookmarks, shares, and a Following view from Markets follows. MANCI AI does not scrape private accounts or claim official platform verification.
 - Twelve simulation labs with pause and speed. Lite mode uses the light 2D canvas and does not download Three.js
 - Opportunities with NSFAS, Funza Lushaka, DSAC heritage bursary and DHET scholarship dates, each linked to an official source
 - Free official and open learning sites, plus an offline shelf

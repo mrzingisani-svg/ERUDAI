@@ -231,11 +231,92 @@ body {
 .candle-chart {
   width: 100%;
   max-width: 100%;
-  min-height: 220px;
+  min-height: 240px;
   height: auto;
   border: 1px solid var(--erud-border);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--erud-cloud);
+}
+
+.social-toolbar { display: grid; gap: 10px; margin-bottom: 12px; }
+.social-feed { display: grid; gap: 14px; max-width: 760px; }
+.social-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--erud-border);
+  border-radius: 18px;
+  background: var(--erud-surface);
+}
+.social-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+}
+.social-card-head p { margin: 2px 0 0; }
+.platform-badge {
+  border: 1px solid var(--erud-border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.social-media {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.social-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.social-actions .active { border-color: var(--erud-text); font-weight: 700; }
+
+.markets-page { gap: 18px; }
+.markets-section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.news-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.news-filter {
+  border: 1px solid var(--erud-border);
+  border-radius: 999px;
+  background: var(--erud-surface);
+  color: inherit;
+  padding: 6px 12px;
+}
+.news-filter.active {
+  background: var(--erud-text);
+  color: var(--erud-cloud);
+  border-color: transparent;
+}
+.news-card-grid,
+.follow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.news-card,
+.follow-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--erud-border);
+  border-radius: 16px;
+  background: var(--erud-surface);
+}
+.news-card h3, .follow-card h3 { margin: 0; font-size: 1rem; }
+.news-card .bulletin-image {
+  display: block;
+  width: 100%;
+  height: 120px;
 }
 
 .candle-toolbar,
@@ -298,7 +379,9 @@ html[data-theme="dark"] .muted a {
 
 @media (max-width: 900px) {
   .market-grid,
-  .paper-link-list {
+  .paper-link-list,
+  .news-card-grid,
+  .follow-grid {
     grid-template-columns: 1fr;
   }
   .bulletin-item.has-image,

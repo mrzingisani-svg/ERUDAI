@@ -22,15 +22,39 @@
 
 .chat-layout {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
+  min-height: min(78vh, 820px);
+}
+
+.chat-sidebar {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  min-height: 0;
+}
+
+.chat-sidebar-tools,
+.chat-create {
+  display: grid;
+  gap: 8px;
 }
 
 .chat-channels {
   display: grid;
   gap: 8px;
   align-content: start;
+  overflow: auto;
+}
+
+.chat-group-label {
+  margin: 8px 0 0;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--erud-muted);
 }
 
 .chat-channel {
@@ -71,12 +95,37 @@
 
 .chat-shell {
   display: grid;
-  grid-template-rows: auto minmax(280px, 1fr) auto;
-  min-height: min(70vh, 720px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-height: min(78vh, 820px);
   border: 1px solid var(--erud-border);
   border-radius: 18px;
-  background: color-mix(in srgb, var(--erud-cloud) 88%, transparent);
+  background: var(--erud-surface);
   overflow: hidden;
+}
+
+.chat-pins {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--erud-border);
+}
+
+.chat-pin-chip,
+.chat-search-hit {
+  border: 1px solid var(--erud-border);
+  border-radius: 12px;
+  background: var(--erud-accent-soft);
+  color: inherit;
+  text-align: left;
+  padding: 8px 10px;
+}
+
+.chat-search-results {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
 }
 
 .chat-live-bar {
@@ -96,7 +145,8 @@
 
 .chat-thread {
   overflow: auto;
-  padding: 16px;
+  padding: 16px 16px 24px;
+  min-height: 0;
 }
 
 .chat-empty { margin: 24px 0; text-align: center; }
@@ -134,7 +184,16 @@
   background: var(--erud-accent-soft);
 }
 
-.chat-bubble p { margin: 0; white-space: pre-wrap; }
+.chat-bubble p { margin: 0; white-space: pre-wrap; color: inherit; }
+.chat-bubble .chat-author,
+.chat-bubble time,
+.chat-bubble .chat-reply,
+.chat-bubble .chat-pin,
+.chat-bubble .chat-react,
+.chat-bubble .chat-react-open,
+.chat-bubble .ghost-button {
+  color: inherit;
+}
 
 .chat-meta {
   display: flex;
@@ -201,14 +260,59 @@
 
 .chat-send-box {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: end;
-  padding: 8px 8px 8px 14px;
+  padding: 8px 8px 8px 10px;
   border: 1px solid var(--erud-border);
   border-radius: 22px;
   background: var(--erud-surface);
 }
+
+.chat-attach {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--erud-border);
+  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.chat-attach input { display: none; }
+
+.chat-attach-image img {
+  display: block;
+  max-width: 220px;
+  max-height: 180px;
+  border-radius: 12px;
+}
+
+.chat-attach-file { color: inherit; font-weight: 700; }
+
+.chat-reactions,
+.chat-emoji-row,
+.chat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.chat-react,
+.chat-emoji-row button {
+  border: 1px solid var(--erud-border);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 2px 8px;
+}
+
+.chat-react.mine { border-color: currentColor; }
+
+.chat-bubble.pinned { outline: 1px solid currentColor; }
 
 .chat-send-box textarea {
   border: 0;
@@ -236,10 +340,38 @@ html:not([data-theme="dark"]) .chat-bubble.mine {
   background: #111111;
   color: #ffffff;
 }
+html[data-theme="light"] .chat-bubble.mine p,
+html[data-theme="light"] .chat-bubble.mine time,
+html[data-theme="light"] .chat-bubble.mine button,
+html:not([data-theme="dark"]) .chat-bubble.mine p,
+html:not([data-theme="dark"]) .chat-bubble.mine time,
+html:not([data-theme="dark"]) .chat-bubble.mine button {
+  color: #ffffff;
+}
+html[data-theme="dark"] .chat-bubble.mine p,
+html[data-theme="dark"] .chat-bubble.mine time,
+html[data-theme="dark"] .chat-bubble.mine button {
+  color: #000000;
+}
 
 @media (max-width: 800px) {
-  .chat-layout { grid-template-columns: 1fr; }
-  .chat-channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chat-layout {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    height: 100%;
+  }
+  .chat-shell { min-height: 0; }
+  .chat-channels { display: flex; gap: 8px; overflow: auto; }
+  .chat-channel { min-width: 112px; padding: 8px 10px; }
+  .chat-channel span { display: none; }
+  .chat-group-label { display: none; }
+  .chat-sidebar-tools { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .chat-live-bar { padding: 8px 12px; }
+  .chat-live-bar .muted { display: none; }
+  .chat-pins { padding: 6px 10px; }
+  .chat-composer { padding: 8px; }
+  .chat-thread { padding: 10px 12px 16px; }
+  .chat-layout, .chat-shell { height: 100%; min-height: 0; }
 }
 .community-program { align-content: start; }
 .community-program > :last-child { margin-top: auto; }

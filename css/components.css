@@ -426,7 +426,7 @@ input[type="radio"], input[type="checkbox"] {
 .opportunity-card h2 { margin-top: 0; }
 .sim-controls label { min-width: 140px; font-weight: 600; }
 .sim-controls input[type="range"] { padding: 0; }
-#tutor-output p { white-space: pre-wrap; }
+#tutor-output p { white-space: normal; }
 .hero-panel h1, .academy-banner h1, .curriculum-hero h1 { letter-spacing: -0.03em; }
 .hero-panel .outline-button,
 .academy-banner .outline-button,
