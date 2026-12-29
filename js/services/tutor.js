@@ -114,10 +114,12 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
       const groqBlocked = /Groq cannot answer/.test(error.message || '');
       const grokBlocked = /Grok cannot answer/.test(error.message || '');
       const chatgptBlocked = /ChatGPT cannot answer/.test(error.message || '');
+      const geminiBlocked = /Gemini cannot answer/.test(error.message || '');
+      const tregBlocked = /Treg Web Research cannot answer/.test(error.message || '');
       return {
-        title: groqBlocked ? 'Groq unavailable' : grokBlocked ? 'Grok unavailable' : chatgptBlocked ? 'ChatGPT unavailable' : 'Tutor AI',
+        title: groqBlocked ? 'Groq unavailable' : grokBlocked ? 'Grok unavailable' : chatgptBlocked ? 'ChatGPT unavailable' : geminiBlocked ? 'Gemini unavailable' : tregBlocked ? 'Treg unavailable' : 'Tutor AI',
         body: error.message || 'Tutor AI could not answer just now.',
-        source: groqBlocked ? 'groq-unavailable' : grokBlocked ? 'grok-unavailable' : chatgptBlocked ? 'chatgpt-unavailable' : 'local'
+        source: groqBlocked ? 'groq-unavailable' : grokBlocked ? 'grok-unavailable' : chatgptBlocked ? 'chatgpt-unavailable' : geminiBlocked ? 'gemini-unavailable' : tregBlocked ? 'treg-unavailable' : 'local'
       };
     }
   }
@@ -193,12 +195,15 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
     const groqBlocked = /Groq cannot answer/.test(error.message || '');
     const grokBlocked = /Grok cannot answer/.test(error.message || '');
     const chatgptBlocked = /ChatGPT cannot answer/.test(error.message || '');
+    const geminiBlocked = /Gemini cannot answer/.test(error.message || '');
+    const tregBlocked = /Treg Web Research cannot answer/.test(error.message || '');
+    const blocked = groqBlocked || grokBlocked || chatgptBlocked || geminiBlocked || tregBlocked;
     return {
-      title: groqBlocked ? 'Groq unavailable' : grokBlocked ? 'Grok unavailable' : chatgptBlocked ? 'ChatGPT unavailable' : 'Tutor AI',
-      body: groqBlocked || grokBlocked || chatgptBlocked
+      title: groqBlocked ? 'Groq unavailable' : grokBlocked ? 'Grok unavailable' : chatgptBlocked ? 'ChatGPT unavailable' : geminiBlocked ? 'Gemini unavailable' : tregBlocked ? 'Treg unavailable' : 'Tutor AI',
+      body: blocked
         ? error.message
         : `${error.message} You can still use an equation, convert 2 km to m, stats 4 8 8 10, a known term, or wikipedia followed by a topic.`,
-      source: groqBlocked ? 'groq-unavailable' : grokBlocked ? 'grok-unavailable' : chatgptBlocked ? 'chatgpt-unavailable' : 'local'
+      source: groqBlocked ? 'groq-unavailable' : grokBlocked ? 'grok-unavailable' : chatgptBlocked ? 'chatgpt-unavailable' : geminiBlocked ? 'gemini-unavailable' : tregBlocked ? 'treg-unavailable' : 'local'
     };
   }
 }

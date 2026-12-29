@@ -109,11 +109,25 @@ export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/
 export const GEMINI_AI_MODELS = Object.freeze([
   Object.freeze({
     id: 'gemini',
-    name: 'Gemini Flash',
+    name: 'Gemini (Primary AI)',
     provider: 'Google Gemini',
-    model: 'gemini-3.5-flash-lite',
+    model: 'gemini-helium',
     url: GEMINI_API_URL,
-    format: 'openai',
+    format: 'gemini',
+    maxTokensChat: 900,
+    maxTokensGenerate: 1800,
+    tier: 'server-key'
+  })
+]);
+
+export const TREG_AI_MODELS = Object.freeze([
+  Object.freeze({
+    id: 'treg',
+    name: 'Treg Web Research (free)',
+    provider: 'Treg',
+    model: 'crawl4ai.web.answer:free',
+    url: 'https://treg.to/call/crawl4ai.web.answer:free',
+    format: 'treg',
     maxTokensChat: 900,
     maxTokensGenerate: 1800,
     tier: 'server-key'
@@ -154,6 +168,12 @@ export function geminiMissingMessage({ staticHost = false } = {}) {
     : 'Gemini cannot answer because GEMINI_API_KEY is not set on the server.';
 }
 
+export function tregMissingMessage({ staticHost = false } = {}) {
+  return staticHost
+    ? 'Treg Web Research cannot answer on this host because Treg runs only through the MANCI AI server with TREG_TOKEN.'
+    : 'Treg Web Research cannot answer because TREG_TOKEN is not set on the server.';
+}
+
 export function isGroqModelId(id) {
   return GROQ_AI_MODELS.some(model => model.id === id);
 }
@@ -170,19 +190,31 @@ export function isGeminiModelId(id) {
   return GEMINI_AI_MODELS.some(model => model.id === id);
 }
 
+export function isTregModelId(id) {
+  return TREG_AI_MODELS.some(model => model.id === id);
+}
+
 export function isKeyedServerModelId(id) {
-  return isGroqModelId(id) || isChatGptModelId(id) || isGrokModelId(id) || isGeminiModelId(id);
+  return isGroqModelId(id) || isChatGptModelId(id) || isGrokModelId(id) || isGeminiModelId(id) || isTregModelId(id);
 }
 
 export function isServerModelId(id) {
   return id === AUTO_MODEL_ID || isKeyedServerModelId(id) || FREE_AI_MODELS.some(model => model.id === id);
 }
 
-export function buildTutorCatalog({ groqConfigured = false, chatgptConfigured = false, grokConfigured = false, geminiConfigured = false, staticHost = false } = {}) {
+export function buildTutorCatalog({
+  groqConfigured = false,
+  chatgptConfigured = false,
+  grokConfigured = false,
+  geminiConfigured = false,
+  tregConfigured = false,
+  staticHost = false
+} = {}) {
   const groqReason = groqConfigured ? '' : groqMissingMessage({ staticHost });
   const chatgptReason = chatgptConfigured ? '' : chatgptMissingMessage({ staticHost });
   const grokReason = grokConfigured ? '' : grokMissingMessage({ staticHost });
   const geminiReason = geminiConfigured ? '' : geminiMissingMessage({ staticHost });
+  const tregReason = tregConfigured ? '' : tregMissingMessage({ staticHost });
   return {
     groqConfigured: Boolean(groqConfigured) && !staticHost,
     groqMessage: groqConfigured && !staticHost ? '' : groqReason,
@@ -192,8 +224,26 @@ export function buildTutorCatalog({ groqConfigured = false, chatgptConfigured = 
     grokMessage: grokConfigured && !staticHost ? '' : grokReason,
     geminiConfigured: Boolean(geminiConfigured) && !staticHost,
     geminiMessage: geminiConfigured && !staticHost ? '' : geminiReason,
+    tregConfigured: Boolean(tregConfigured) && !staticHost,
+    tregMessage: tregConfigured && !staticHost ? '' : tregReason,
     models: [
       { id: AUTO_MODEL_ID, name: 'Auto', provider: 'MANCI AI', available: true, reason: '' },
+      ...GEMINI_AI_MODELS.map(model => ({
+        id: model.id,
+        name: model.name,
+        provider: model.provider,
+        model: model.model,
+        available: Boolean(geminiConfigured) && !staticHost,
+        reason: geminiConfigured && !staticHost ? '' : geminiReason
+      })),
+      ...TREG_AI_MODELS.map(model => ({
+        id: model.id,
+        name: model.name,
+        provider: model.provider,
+        model: model.model,
+        available: Boolean(tregConfigured) && !staticHost,
+        reason: tregConfigured && !staticHost ? '' : tregReason
+      })),
       ...GROQ_AI_MODELS.map(model => ({
         id: model.id,
         name: model.name,
@@ -217,14 +267,6 @@ export function buildTutorCatalog({ groqConfigured = false, chatgptConfigured = 
         model: model.model,
         available: Boolean(chatgptConfigured) && !staticHost,
         reason: chatgptConfigured && !staticHost ? '' : chatgptReason
-      })),
-      ...GEMINI_AI_MODELS.map(model => ({
-        id: model.id,
-        name: model.name,
-        provider: model.provider,
-        model: model.model,
-        available: Boolean(geminiConfigured) && !staticHost,
-        reason: geminiConfigured && !staticHost ? '' : geminiReason
       })),
       {
         id: FIREBASE_PICKER_MODEL.id,
@@ -250,7 +292,7 @@ export const BYO_PROVIDERS = Object.freeze({
   gemini: {
     label: 'Google Gemini (Free AI Studio key)',
     url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-    model: 'gemini-2.5-flash'
+    model: 'gemini-helium'
   },
   groq: {
     label: 'Groq Cloud (Free key)',

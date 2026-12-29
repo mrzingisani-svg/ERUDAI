@@ -8,7 +8,7 @@ import {
   loadTutorCatalog,
   getTutorCatalog
 } from '../services/ai-service.js';
-import { AUTO_MODEL_ID, chatgptMissingMessage, geminiMissingMessage, grokMissingMessage, groqMissingMessage, isChatGptModelId, isGeminiModelId, isGrokModelId, isGroqModelId } from '../services/ai-models.js';
+import { AUTO_MODEL_ID, chatgptMissingMessage, geminiMissingMessage, grokMissingMessage, groqMissingMessage, tregMissingMessage, isChatGptModelId, isGeminiModelId, isGrokModelId, isGroqModelId, isTregModelId } from '../services/ai-models.js';
 import { canUseNetwork } from '../services/lite.js';
 import { visualForAnswer } from '../services/tutor-visuals.js';
 import { getSnapshot, updateProgress, award, recordActivity } from '../services/progress.js';
@@ -123,6 +123,9 @@ function keyedUnavailable(error) {
   if (isGeminiModelId(getPreferredAiModel()) && /Gemini cannot answer/.test(message)) {
     return { answer: message, label: 'Tutor AI · Gemini unavailable' };
   }
+  if (isTregModelId(getPreferredAiModel()) && /Treg Web Research cannot answer/.test(message)) {
+    return { answer: message, label: 'Tutor AI · Treg unavailable' };
+  }
   return null;
 }
 
@@ -137,6 +140,8 @@ function prettyLabel(title, source) {
     'groq-unavailable': 'Groq unavailable',
     'chatgpt-unavailable': 'ChatGPT unavailable',
     'grok-unavailable': 'Grok unavailable',
+    'gemini-unavailable': 'Gemini unavailable',
+    'treg-unavailable': 'Treg unavailable',
     safeEval: 'Calculator',
     converter: 'Unit converter',
     stats: 'Statistics',
@@ -145,7 +150,7 @@ function prettyLabel(title, source) {
     wikipedia: 'Wikipedia'
   };
   const sourceLabel = labels[source] || source;
-  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable', 'chatgpt-unavailable', 'grok-unavailable'].includes(source)) {
+  if (!sourceLabel || title === sourceLabel || ['solver', 'safeEval', 'converter', 'stats', 'dictionary', 'kb', 'wikipedia', 'groq-unavailable', 'chatgpt-unavailable', 'grok-unavailable', 'gemini-unavailable', 'treg-unavailable'].includes(source)) {
     return title;
   }
   return `${title} · ${sourceLabel}`;
@@ -278,7 +283,9 @@ export function renderGuidedTutor(view) {
             ? (catalog.chatgptMessage || chatgptMissingMessage())
             : isGeminiModelId(selected)
               ? (catalog.geminiMessage || geminiMissingMessage())
-              : `${selectedModel.name} is unavailable. Choose Auto to keep studying.`;
+              : isTregModelId(selected)
+                ? (catalog.tregMessage || tregMissingMessage())
+                : `${selectedModel.name} is unavailable. Choose Auto to keep studying.`;
       modelStatus.textContent = missing;
     } else {
       modelStatus.textContent = '';

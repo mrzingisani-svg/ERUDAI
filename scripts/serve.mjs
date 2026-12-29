@@ -57,7 +57,45 @@ function fileMetadata(file) {
   return entry;
 }
 
-export function startServer({ port = Number(process.env.PORT || 4173), dbPath, tutorFetch, groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey, publicFetch, redisUrl, redisReplicaUrl } = {}) {
+function loadEnvFile(filePath = resolve(root, '.env')) {
+  if (!existsSync(filePath)) return;
+  let content = '';
+  try {
+    content = readFileSync(filePath, 'utf8');
+  } catch {
+    return;
+  }
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    if (!/^[A-Z_][A-Z0-9_]*$/i.test(key)) continue;
+    if (process.env[key] !== undefined && process.env[key] !== '') continue;
+    let value = line.slice(eq + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (value) process.env[key] = value;
+  }
+}
+
+export function startServer({
+  port = Number(process.env.PORT || 4173),
+  dbPath,
+  tutorFetch,
+  groqApiKey,
+  openaiApiKey,
+  xaiApiKey,
+  geminiApiKey,
+  tregToken,
+  tregOrg,
+  tregFetch,
+  publicFetch,
+  redisUrl,
+  redisReplicaUrl
+} = {}) {
   const db = openDatabase(dbPath);
   const redis = createRedisClient({
     url: redisUrl !== undefined ? redisUrl : process.env.REDIS_URL,
@@ -77,6 +115,9 @@ export function startServer({ port = Number(process.env.PORT || 4173), dbPath, t
     ...(openaiApiKey !== undefined ? { openaiApiKey } : {}),
     ...(xaiApiKey !== undefined ? { xaiApiKey } : {}),
     ...(geminiApiKey !== undefined ? { geminiApiKey } : {}),
+    ...(tregToken !== undefined ? { tregToken } : {}),
+    ...(tregOrg !== undefined ? { tregOrg } : {}),
+    ...(tregFetch ? { tregFetch } : {}),
     ...(publicFetch ? { publicFetch } : {}),
     redis,
     chatHub
@@ -151,8 +192,11 @@ export function startServer({ port = Number(process.env.PORT || 4173), dbPath, t
   });
 }
 
+export { loadEnvFile };
+
 const launchedDirectly = process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
 if (launchedDirectly) {
+  loadEnvFile();
   const port = Number(process.env.PORT || 4173);
   await startServer({ port });
   console.log(`MANCI AI is running at http://localhost:${port}`);

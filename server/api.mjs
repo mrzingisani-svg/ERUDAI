@@ -109,7 +109,19 @@ function sameOrigin(request) {
   }
 }
 
-export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey, publicFetch = fetch, redis = null, chatHub = null } = {}) {
+export function createApi(db, {
+  tutorFetch = fetch,
+  groqApiKey,
+  openaiApiKey,
+  xaiApiKey,
+  geminiApiKey,
+  tregToken,
+  tregOrg,
+  tregFetch = tutorFetch,
+  publicFetch = fetch,
+  redis = null,
+  chatHub = null
+} = {}) {
   const handleCommunity = createCommunityApi(db, { json, readBody });
   return async function handleApi(request, response) {
     const url = new URL(request.url, 'http://localhost');
@@ -335,7 +347,22 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
       }
 
       if (request.method === 'GET' && url.pathname === '/api/tutor/models') {
-        json(response, 200, getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey }));
+        json(response, 200, getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey, tregToken }));
+        return true;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/tutor/search') {
+        const body = await readBody(request, 8_000);
+        const query = cleanText(body?.query || body?.q, 300);
+        if (!query) throw Object.assign(new Error('Enter a search query.'), { status: 400 });
+        const { callTregSearch } = await import('./treg.mjs');
+        const searched = await callTregSearch({ query, limit: 5, tregToken, tregOrg, tregFetch });
+        json(response, 200, {
+          query,
+          tool: searched.tool,
+          costMicro: searched.costMicro,
+          results: searched.results
+        });
         return true;
       }
 
@@ -356,7 +383,21 @@ export function createApi(db, { tutorFetch = fetch, groqApiKey, openaiApiKey, xa
         const refund = reserveAi(db, learner.id, mode);
         let result;
         try {
-          result = await askLiveTutor({ question, mode, tutorFetch, context, history, preferredModel, groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey });
+          result = await askLiveTutor({
+            question,
+            mode,
+            tutorFetch,
+            tregFetch,
+            context,
+            history,
+            preferredModel,
+            groqApiKey,
+            openaiApiKey,
+            xaiApiKey,
+            geminiApiKey,
+            tregToken,
+            tregOrg
+          });
         } catch (error) {
           refund();
           throw error;

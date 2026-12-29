@@ -1,4 +1,4 @@
-export const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
+export const GEMINI_FLASH_MODELS = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 export function readGeminiApiKey(explicit) {
   const value = explicit == null ? process.env.GEMINI_API_KEY : explicit;
@@ -26,12 +26,39 @@ function extractText(payload) {
   return '';
 }
 
+function toGeminiContents(prompt, history = []) {
+  const safeHistory = Array.isArray(history)
+    ? history
+      .slice(-8)
+      .filter(item => item && (item.role === 'user' || item.role === 'assistant') && item.content)
+      .map(item => ({
+        role: item.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: String(item.content).slice(0, 1200) }]
+      }))
+    : [];
+  return [
+    ...safeHistory,
+    { role: 'user', parts: [{ text: String(prompt || '').slice(0, 8000) }] }
+  ];
+}
+
+function safeUpstreamDetail(payload, key) {
+  const raw = typeof payload?.error?.message === 'string' ? payload.error.message : '';
+  if (!raw) return '';
+  const cleaned = key ? raw.replaceAll(key, '[redacted]') : raw;
+  return cleaned.replace(/\s+/g, ' ').trim().slice(0, 160);
+}
+
 export async function askGemini({
   prompt,
   system = '',
+  history = [],
+  maxOutputTokens = 900,
+  temperature = 0.4,
   geminiApiKey,
   geminiFetch = fetch,
-  timeoutMs = 20_000
+  timeoutMs = 20_000,
+  models = GEMINI_FLASH_MODELS
 } = {}) {
   const key = readGeminiApiKey(geminiApiKey);
   if (!key) {
@@ -40,13 +67,18 @@ export async function askGemini({
     throw error;
   }
   const body = {
-    contents: [{ role: 'user', parts: [{ text: String(prompt || '').slice(0, 4000) }] }],
-    generationConfig: { maxOutputTokens: 900, temperature: 0.4 }
+    contents: toGeminiContents(prompt, history),
+    generationConfig: {
+      maxOutputTokens: Math.max(64, Math.min(Number(maxOutputTokens) || 900, 4096)),
+      temperature
+    }
   };
-  if (system) body.systemInstruction = { parts: [{ text: system }] };
+  if (system) body.systemInstruction = { parts: [{ text: String(system) }] };
 
+  const candidates = Array.isArray(models) && models.length ? models : GEMINI_FLASH_MODELS;
   let lastError = null;
-  for (const model of GEMINI_FLASH_MODELS) {
+  let lastStatus = 502;
+  for (const model of candidates) {
     try {
       const response = await geminiFetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -61,7 +93,14 @@ export async function askGemini({
         }
       );
       if (!response.ok) {
-        lastError = new Error(`Gemini HTTP ${response.status}`);
+        let detail = '';
+        try { detail = safeUpstreamDetail(await response.json(), key); } catch { detail = ''; }
+        lastStatus = response.status === 429 ? 429 : 502;
+        lastError = new Error(detail ? `Gemini HTTP ${response.status}: ${detail}` : `Gemini HTTP ${response.status}`);
+        // Stop immediately on auth / invalid key failures — retrying other models will not help.
+        if (response.status === 401 || (response.status === 403 && /api.?key|permission|invalid/i.test(detail))) {
+          break;
+        }
         continue;
       }
       const payload = await response.json();
@@ -69,11 +108,12 @@ export async function askGemini({
       if (answer) return { answer, model, provider: 'gemini' };
       lastError = new Error('Gemini returned an empty answer');
     } catch (error) {
-      lastError = error;
+      const msg = key && error?.message ? String(error.message).replaceAll(key, '[redacted]') : (error?.message || 'Gemini request failed');
+      lastError = new Error(msg);
     }
   }
   const error = new Error(lastError?.message || 'Gemini could not answer just now.');
-  error.status = 502;
+  error.status = lastStatus;
   throw error;
 }
 

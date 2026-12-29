@@ -5,20 +5,32 @@ import {
   OPENAI_AI_MODELS,
   XAI_AI_MODELS,
   GEMINI_AI_MODELS,
+  TREG_AI_MODELS,
   buildTutorCatalog,
   chatgptMissingMessage,
   createCooldownTracker,
   geminiMissingMessage,
   grokMissingMessage,
   groqMissingMessage,
+  tregMissingMessage,
   isChatGptModelId,
   isGeminiModelId,
   isGrokModelId,
   isGroqModelId,
+  isTregModelId,
   isKeyedServerModelId,
   isServerModelId
 } from '../js/services/ai-models.js';
-import { isGeminiConfigured, readGeminiApiKey } from './gemini.mjs';
+import { askGemini, isGeminiConfigured, readGeminiApiKey } from './gemini.mjs';
+import {
+  askTregAnswer,
+  callTregSearch,
+  formatTregContext,
+  isTregConfigured,
+  readTregOrg,
+  readTregToken,
+  shouldGroundWithTreg
+} from './treg.mjs';
 
 const SYSTEM = 'You are Tutor AI for MANCI AI. School help is Grade 12 only: Mathematics, Mathematical Literacy, Physics or Science, English, Afrikaans FAL and past-paper practice. You may also help with modern skills such as freelancing, content creation, AI, money, investing education, fake news checks, news, CVs, opportunities, knowledge, DIY safety, bursaries, code, vibe coding, defensive digital safety, economics, history, theories and news bulletins. Do not invent NSFAS dates or official curriculum quotations. Do not claim that content is officially verified or endorsed by CAPS, the DBE, or an examination body. Do not help with crime, unauthorised access, or sharing personal data. Do not claim personalized financial advice or tell a learner to buy or sell an asset. If you are unsure, say so.';
 
@@ -51,31 +63,34 @@ export function isGrokConfigured(explicit) {
   return Boolean(readXaiApiKey(explicit));
 }
 
-function keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured }) {
+function keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured, tregConfigured }) {
   return [
+    ...(geminiConfigured ? GEMINI_AI_MODELS : []),
+    ...(tregConfigured ? TREG_AI_MODELS : []),
     ...(groqConfigured ? GROQ_AI_MODELS : []),
     ...(grokConfigured ? XAI_AI_MODELS : []),
     ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
-    ...(geminiConfigured ? GEMINI_AI_MODELS : []),
     ...FREE_AI_MODELS
   ];
 }
 
-export function getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey } = {}) {
+export function getTutorCatalog({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey, tregToken } = {}) {
   return buildTutorCatalog({
     groqConfigured: isGroqConfigured(groqApiKey),
     chatgptConfigured: isChatGptConfigured(openaiApiKey),
     grokConfigured: isGrokConfigured(xaiApiKey),
-    geminiConfigured: isGeminiConfigured(geminiApiKey)
+    geminiConfigured: isGeminiConfigured(geminiApiKey),
+    tregConfigured: isTregConfigured(tregToken)
   });
 }
 
-export function getTutorModelStatus({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey } = {}) {
+export function getTutorModelStatus({ groqApiKey, openaiApiKey, xaiApiKey, geminiApiKey, tregToken } = {}) {
   return serverCooldowns.snapshot(keyedStatusModels({
     groqConfigured: isGroqConfigured(groqApiKey),
     chatgptConfigured: isChatGptConfigured(openaiApiKey),
     grokConfigured: isGrokConfigured(xaiApiKey),
-    geminiConfigured: isGeminiConfigured(geminiApiKey)
+    geminiConfigured: isGeminiConfigured(geminiApiKey),
+    tregConfigured: isTregConfigured(tregToken)
   }));
 }
 
@@ -234,7 +249,13 @@ function geminiUnavailableError() {
   return error;
 }
 
-function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured }) {
+function tregUnavailableError() {
+  const error = new Error(tregMissingMessage());
+  error.status = 503;
+  return error;
+}
+
+function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured, tregConfigured }, mode = 'explain') {
   if (isGroqModelId(preferredModel)) {
     if (!groqConfigured) throw groqUnavailableError();
     return GROQ_AI_MODELS.filter(model => model.id === preferredModel);
@@ -247,6 +268,10 @@ function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, gr
     if (!chatgptConfigured) throw chatgptUnavailableError();
     return OPENAI_AI_MODELS.filter(model => model.id === preferredModel);
   }
+  if (isTregModelId(preferredModel)) {
+    if (!tregConfigured) throw tregUnavailableError();
+    return TREG_AI_MODELS.filter(model => model.id === preferredModel);
+  }
   if (isGeminiModelId(preferredModel)) {
     if (!geminiConfigured) throw geminiUnavailableError();
     return [
@@ -254,6 +279,7 @@ function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, gr
       ...(groqConfigured ? GROQ_AI_MODELS : []),
       ...(grokConfigured ? XAI_AI_MODELS : []),
       ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
+      ...(tregConfigured && mode !== 'generate' ? TREG_AI_MODELS : []),
       ...FREE_AI_MODELS
     ];
   }
@@ -261,12 +287,14 @@ function serverModelPool(preferredModel, { groqConfigured, chatgptConfigured, gr
     const chosen = FREE_AI_MODELS.find(model => model.id === preferredModel);
     return [chosen, ...FREE_AI_MODELS.filter(model => model.id !== preferredModel)];
   }
+  // Auto: Gemini remains the primary intelligence AI when GEMINI_API_KEY is configured.
   return [
+    ...(geminiConfigured ? GEMINI_AI_MODELS : []),
     ...(groqConfigured ? GROQ_AI_MODELS : []),
     ...(grokConfigured ? XAI_AI_MODELS : []),
     ...(chatgptConfigured ? OPENAI_AI_MODELS : []),
-    ...(geminiConfigured ? GEMINI_AI_MODELS : []),
-    ...FREE_AI_MODELS
+    ...FREE_AI_MODELS,
+    ...(tregConfigured && mode !== 'generate' ? TREG_AI_MODELS : [])
   ];
 }
 
@@ -282,6 +310,7 @@ export async function askLiveTutor({
   question,
   mode = 'explain',
   tutorFetch = fetch,
+  tregFetch = tutorFetch,
   context = null,
   history = [],
   tracker = serverCooldowns,
@@ -289,29 +318,40 @@ export async function askLiveTutor({
   groqApiKey,
   openaiApiKey,
   xaiApiKey,
-  geminiApiKey
+  geminiApiKey,
+  tregToken,
+  tregOrg
 } = {}) {
   const key = readGroqApiKey(groqApiKey);
   const openaiKey = readOpenAiApiKey(openaiApiKey);
   const xaiKey = readXaiApiKey(xaiApiKey);
   const geminiKey = readGeminiApiKey(geminiApiKey);
+  const resolvedTregToken = readTregToken(tregToken);
+  const resolvedTregOrg = readTregOrg(tregOrg);
   const groqConfigured = Boolean(key);
   const chatgptConfigured = Boolean(openaiKey);
   const grokConfigured = Boolean(xaiKey);
   const geminiConfigured = Boolean(geminiKey);
+  const tregConfigured = Boolean(resolvedTregToken);
   const preferred = cleanPreferredModel(preferredModel);
-  const pool = serverModelPool(preferred === 'firebase-ai' ? AUTO_MODEL_ID : preferred, { groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured });
+  const pool = serverModelPool(
+    preferred === 'firebase-ai' ? AUTO_MODEL_ID : preferred,
+    { groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured, tregConfigured },
+    mode
+  );
+  const baseSystemPrompt = buildSystemPrompt(mode, context);
+  const userContent = mode === 'generate' ? `Source text:\n<source>\n${question}\n</source>` : question;
   const messages = [
-    { role: 'system', content: buildSystemPrompt(mode, context) },
+    { role: 'system', content: baseSystemPrompt },
     ...history,
-    { role: 'user', content: mode === 'generate' ? `Source text:\n<source>\n${question}\n</source>` : question }
+    { role: 'user', content: userContent }
   ];
   const { ready, cooling } = tracker.orderModels(pool);
   const candidates = ready.length ? [...ready, ...cooling.slice(0, 1)] : cooling;
   const attempts = [];
   let busy = false;
   const deadline = Date.now() + 45_000;
-  const statusModels = keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured });
+  const statusModels = keyedStatusModels({ groqConfigured, chatgptConfigured, grokConfigured, geminiConfigured, tregConfigured });
 
   for (let i = 0; i < candidates.length; i += 1) {
     const provider = candidates[i];
@@ -320,38 +360,121 @@ export async function askLiveTutor({
     const startedAt = Date.now();
     let response;
     let answer;
-    try {
-      const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' };
-      const authKey = providerAuthHeader(provider, { groqKey: key, openaiKey, xaiKey, geminiKey });
-      if (authKey) headers.Authorization = `Bearer ${authKey}`;
-      response = await tutorFetch(provider.url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          model: provider.model,
-          messages,
-          max_tokens: mode === 'generate' ? provider.maxTokensGenerate : provider.maxTokensChat
-        }),
-        signal: AbortSignal.timeout(Math.min(remaining, mode === 'generate' || isGrokModelId(provider.id) ? 25_000 : 15_000))
-      });
-      if (response.status === 402 || response.status === 429) {
-        busy = true;
-        tracker.markRateLimited(provider.id, response);
-        attempts.push({ id: provider.id, name: provider.name, status: response.status });
+    let resolvedModelId = provider.model;
+    let resolvedModelName = provider.name;
+    let sources = [];
+    let groundedBy = '';
+
+    if (provider.format === 'gemini') {
+      try {
+        let systemForGemini = baseSystemPrompt;
+        if (tregConfigured && shouldGroundWithTreg(question, mode)) {
+          try {
+            const searched = await callTregSearch({
+              query: question,
+              limit: 4,
+              tregToken: resolvedTregToken,
+              tregOrg: resolvedTregOrg,
+              tregFetch,
+              timeoutMs: Math.min(remaining, 6_000)
+            });
+            const grounding = formatTregContext(searched.results);
+            if (grounding) {
+              systemForGemini = `${baseSystemPrompt}\n\n${grounding}`;
+              sources = searched.results;
+              groundedBy = 'treg';
+            }
+          } catch {
+            // Treg grounding is optional; Gemini still answers directly.
+          }
+        }
+        const gemini = await askGemini({
+          prompt: userContent,
+          system: systemForGemini,
+          history: mode === 'generate' ? [] : history,
+          maxOutputTokens: mode === 'generate' ? provider.maxTokensGenerate : provider.maxTokensChat,
+          geminiApiKey: geminiKey,
+          geminiFetch: tutorFetch,
+          timeoutMs: Math.min(remaining, mode === 'generate' ? 25_000 : 18_000)
+        });
+        answer = String(gemini.answer || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+          .slice(0, mode === 'generate' ? 20_000 : 4000);
+        resolvedModelId = gemini.model || provider.model;
+        resolvedModelName = groundedBy ? `Gemini (${resolvedModelId}) + Treg web` : `Gemini (${resolvedModelId})`;
+      } catch (error) {
+        if (error?.status === 429) {
+          busy = true;
+          tracker.markRateLimited(provider.id);
+          attempts.push({ id: provider.id, name: provider.name, status: 429 });
+        } else {
+          tracker.markFailed(provider.id, error?.message || 'Gemini failed');
+          attempts.push({ id: provider.id, name: provider.name, status: 'error' });
+        }
         continue;
       }
-      if (!response.ok) {
-        tracker.markFailed(provider.id, `HTTP ${response.status}`);
-        attempts.push({ id: provider.id, name: provider.name, status: response.status });
+    } else if (provider.format === 'treg') {
+      if (mode === 'generate') {
+        attempts.push({ id: provider.id, name: provider.name, status: 'skipped' });
         continue;
       }
-      answer = (await readAnswer(response)).replace(/<think>[\s\S]*?<\/think>/g, '').trim()
-        .slice(0, mode === 'generate' ? 20_000 : 4000);
-    } catch {
-      tracker.markFailed(provider.id, 'Network timeout');
-      attempts.push({ id: provider.id, name: provider.name, status: 'error' });
-      continue;
+      try {
+        const treg = await askTregAnswer({
+          query: question,
+          tregToken: resolvedTregToken,
+          tregOrg: resolvedTregOrg,
+          tregFetch,
+          timeoutMs: Math.min(remaining, 15_000)
+        });
+        answer = String(treg.answer || '').trim().slice(0, 4000);
+        resolvedModelId = treg.tool || provider.model;
+        resolvedModelName = treg.modelName || provider.name;
+        sources = treg.sources || [];
+      } catch (error) {
+        if (error?.status === 429) {
+          busy = true;
+          tracker.markRateLimited(provider.id);
+          attempts.push({ id: provider.id, name: provider.name, status: 429 });
+        } else {
+          tracker.markFailed(provider.id, error?.message || 'Treg failed');
+          attempts.push({ id: provider.id, name: provider.name, status: 'error' });
+        }
+        continue;
+      }
+    } else {
+      try {
+        const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' };
+        const authKey = providerAuthHeader(provider, { groqKey: key, openaiKey, xaiKey, geminiKey });
+        if (authKey) headers.Authorization = `Bearer ${authKey}`;
+        response = await tutorFetch(provider.url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model: provider.model,
+            messages,
+            max_tokens: mode === 'generate' ? provider.maxTokensGenerate : provider.maxTokensChat
+          }),
+          signal: AbortSignal.timeout(Math.min(remaining, mode === 'generate' || isGrokModelId(provider.id) ? 25_000 : 15_000))
+        });
+        if (response.status === 402 || response.status === 429) {
+          busy = true;
+          tracker.markRateLimited(provider.id, response);
+          attempts.push({ id: provider.id, name: provider.name, status: response.status });
+          continue;
+        }
+        if (!response.ok) {
+          tracker.markFailed(provider.id, `HTTP ${response.status}`);
+          attempts.push({ id: provider.id, name: provider.name, status: response.status });
+          continue;
+        }
+        answer = (await readAnswer(response)).replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+          .slice(0, mode === 'generate' ? 20_000 : 4000);
+      } catch {
+        tracker.markFailed(provider.id, 'Network timeout');
+        attempts.push({ id: provider.id, name: provider.name, status: 'error' });
+        continue;
+      }
     }
+
     if (!answer) {
       tracker.markFailed(provider.id, 'Empty response');
       attempts.push({ id: provider.id, name: provider.name, status: 'empty' });
@@ -367,8 +490,8 @@ export async function askLiveTutor({
       return {
         mode: 'live',
         provider: provider.id,
-        modelName: provider.name,
-        modelId: provider.model,
+        modelName: resolvedModelName,
+        modelId: resolvedModelId,
         fallbackUsed: i > 0 || ready.length === 0,
         attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
         models: tracker.snapshot(statusModels),
@@ -376,6 +499,7 @@ export async function askLiveTutor({
         chatgptConfigured,
         grokConfigured,
         geminiConfigured,
+        tregConfigured,
         answer: 'Study material created.',
         material
       };
@@ -385,8 +509,8 @@ export async function askLiveTutor({
     return {
       mode: 'live',
       provider: provider.id,
-      modelName: provider.name,
-      modelId: provider.model,
+      modelName: resolvedModelName,
+      modelId: resolvedModelId,
       fallbackUsed: i > 0 || ready.length === 0,
       attempts: [...attempts, { id: provider.id, name: provider.name, status: 'ok' }],
       models: tracker.snapshot(statusModels),
@@ -394,6 +518,9 @@ export async function askLiveTutor({
       chatgptConfigured,
       grokConfigured,
       geminiConfigured,
+      tregConfigured,
+      ...(groundedBy ? { groundedBy } : {}),
+      ...(sources.length ? { sources } : {}),
       answer
     };
   }
@@ -423,6 +550,7 @@ export async function askLiveTutor({
             chatgptConfigured,
             grokConfigured,
             geminiConfigured,
+            tregConfigured,
             answer: mode === 'socratic' ? socraticAnswer(answer, history.length === 0) : answer
           };
         }
@@ -436,6 +564,7 @@ export async function askLiveTutor({
   const grokOnly = isGrokModelId(preferred);
   const chatgptOnly = isChatGptModelId(preferred);
   const geminiOnly = isGeminiModelId(preferred);
+  const tregOnly = isTregModelId(preferred);
   const error = new Error(
     groqOnly
       ? (busy ? 'Groq reached its rate limit. Try Auto, or try again in a moment.' : 'Groq could not answer just now.')
@@ -445,7 +574,9 @@ export async function askLiveTutor({
           ? (busy ? 'ChatGPT reached its rate limit. Try Auto, or try again in a moment.' : 'ChatGPT could not answer just now.')
           : geminiOnly
             ? (busy ? 'Gemini reached its rate limit. Try Auto, or try again in a moment.' : 'Gemini could not answer just now.')
-            : (busy ? 'The live AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.')
+            : tregOnly
+              ? (busy ? 'Treg daily free call limit reached. Try Auto, or try again tomorrow.' : 'Treg Web Research could not answer just now.')
+              : (busy ? 'The live AI models reached their rate limit. Try again in a moment.' : 'The live tutor could not answer just now.')
   );
   error.status = busy ? 503 : 502;
   throw error;
