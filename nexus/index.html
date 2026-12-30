@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Terminal Pro — Browser Preview</title>
+  <link rel="stylesheet" href="./css/terminal.css" />
+</head>
+<body>
+<div class="app">
+  <!-- TOP TICKER BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <span class="brand-txt">NEXUS<span style="color:var(--accent)">.</span>PRO</span>
+    </div>
+    <div class="ticker-wrap"><div class="ticker-track" id="tickerTrack"></div></div>
+    <div class="top-right">
+      <button class="cmd-btn" id="openCmdBtn" title="Command Palette"><span>🔍</span><span class="lbl">Jump</span><kbd>⌘K</kbd></button>
+      <span class="status-pill poll" id="feedStatus"><span class="dot"></span><span id="feedStatusTxt">SYNC</span></span>
+      <select class="ctrl-select" id="currencySelect" title="Display Currency">
+        <option value="USD">USD $</option>
+        <option value="ZAR">ZAR R</option>
+        <option value="EUR">EUR €</option>
+        <option value="GBP">GBP £</option>
+      </select>
+      <button class="icon-btn" id="themeBtn" title="Switch Theme">🎨</button>
+      <button class="icon-btn" id="soundBtn" title="Alert Chime">🔔</button>
+      <span class="mono muted" style="font-size:11px" id="liveClock">--:--:--</span>
+      <button class="user-chip" id="authChip">
+        <span class="mini-av" id="userAv" style="background:var(--accent)">G</span>
+        <span id="userLabel">Sign In</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT NAVIGATION RAIL -->
+  <nav class="rail">
+    <button class="nav-btn active" data-view="overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Markets</span>
+    </button>
+    <button class="nav-btn" data-view="trade">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 6-7"/></svg>
+      <span>Trade</span>
+    </button>
+    <button class="nav-btn" data-view="chats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Chats</span>
+      <span class="badge-dot hidden" id="chatUnreadDot">0</span>
+    </button>
+    <button class="nav-btn" data-view="news">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M10 6h8M10 10h8M10 14h4"/></svg>
+      <span>News</span>
+    </button>
+    <button class="nav-btn" data-view="tools">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Tools</span>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="nav-btn" data-view="aihub">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/><path d="M16 14H8a4 4 0 0 0-4 4v2h16v-2a4 4 0 0 0-4-4Z"/><circle cx="19" cy="5" r="2"/></svg>
+      <span>AI / treg</span>
+    </button>
+  </nav>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main">
+    <!-- 1. MARKETS -->
+    <section class="view active" id="view-overview">
+      <div class="flex between wrap gap-2" style="margin-bottom:14px">
+        <div>
+          <p class="pill amber">NEXUS BROWSER PREVIEW · Account, live chat and server AI require the backend</p><h1 style="font-size:19px;font-weight:900;letter-spacing:-0.02em">Global Markets Terminal</h1>
+          <p class="muted" style="font-size:12px">Public CoinGecko prices · Binance candles · Browser-only paper portfolio</p>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn sm ghost" id="refreshAllBtn">↻ Sync Feeds</button>
+          <button class="btn sm ghost" id="ovAiBtn">✨ AI Brief</button>
+          <button class="btn sm primary" id="ovTradeBtn">Open Charts</button>
+        </div>
+      </div>
+
+      <div class="grid grid-4" style="margin-bottom:14px">
+        <div class="card">
+          <div class="card-title"><span>Bitcoin (BTC/USDT)</span><span class="pill blue" id="ovBtcSrc">LIVE</span></div>
+          <div class="kpi-val" id="ovBtcPrice">$48,910</div>
+          <div class="kpi-sub"><span id="ovBtcChg" class="up">+0.00%</span><span class="muted" id="ovBtcZar">R—</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>Tracked Crypto Cap</span><span class="muted">Top 10</span></div>
+          <div class="kpi-val" id="ovCap">$1.62T</div>
+          <div class="kpi-sub"><span id="ovAvgChg">0.00%</span><span class="muted">Avg 24h</span></div>
+        </div>
+        <div class="card flex between">
+          <div>
+            <div class="card-title" style="margin-bottom:2px">Fear &amp; Greed</div>
+            <div class="kpi-val" id="fgScore">52</div>
+            <span class="pill amber" id="fgLabel">Neutral</span>
+          </div>
+          <svg id="fgGauge" width="88" height="54" viewBox="0 0 100 60"></svg>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>Portfolio Equity</span><span class="pill green" id="ovSyncTag">LOCAL</span></div>
+          <div class="kpi-val" id="ovEquity">$25,000</div>
+          <div class="kpi-sub"><span id="ovPnl" class="up">+$0.00 (0.00%)</span></div>
+        </div>
+      </div>
+
+      <div class="grid grid-4" id="spotlightCards" style="margin-bottom:14px"></div>
+
+      <div class="grid grid-main-side">
+        <div class="card">
+          <div class="card-title">
+            <span>Watchlist &amp; Heatmap</span>
+            <div class="flex gap-2 wrap">
+              <div class="seg-tabs" id="ovModeTabs">
+                <button class="seg-tab active" data-om="table">Table</button>
+                <button class="seg-tab" data-om="heatmap">Heatmap</button>
+              </div>
+              <div class="seg-tabs" id="marketFilterTabs">
+                <button class="seg-tab active" data-cat="all">All</button>
+                <button class="seg-tab" data-cat="crypto">Crypto</button>
+                <button class="seg-tab" data-cat="forex">FX</button>
+                <button class="seg-tab" data-cat="stocks">Indices</button>
+                <button class="seg-tab" data-cat="commodities">Metals</button>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap" id="watchlistTableWrap">
+            <table>
+              <thead><tr>
+                <th data-sort="sym">Asset</th><th data-sort="price">Price</th><th data-sort="chg">24h %</th>
+                <th data-sort="vol">Volume</th><th>7d Spark</th><th>Bias</th><th style="text-align:right">Actions</th>
+              </tr></thead>
+              <tbody id="watchlistBody"></tbody>
+            </table>
+          </div>
+          <div class="heatmap hidden" id="heatmapGrid"></div>
+        </div>
+
+        <div class="grid" style="align-content:start">
+          <div class="card">
+            <div class="card-title"><span>Breaking Headlines</span><button class="btn sm ghost" data-jump="news">All →</button></div>
+            <div id="ovNewsList" style="display:flex;flex-direction:column;gap:9px"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Live Trader Rooms</span><button class="btn sm ghost" data-jump="chats">Open →</button></div>
+            <div id="ovChatList" style="display:flex;flex-direction:column;gap:7px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TRADE & ADVANCED CHARTS -->
+    <section class="view no-pad" id="view-trade">
+      <div class="trade-layout">
+        <aside class="trade-side">
+          <div style="padding:10px;border-bottom:1px solid var(--border)">
+            <input class="input" id="pairSearch" placeholder="Search BTC, SOL, ZAR..." style="padding:6px 9px;font-size:12px" />
+          </div>
+          <div class="pair-list" id="pairList"></div>
+        </aside>
+
+        <div class="trade-center">
+          <div class="chart-toolbar">
+            <div class="flex gap-2">
+              <div class="coin-ico" id="chBadge" style="background:#f59e0b">BT</div>
+              <div>
+                <div class="flex gap-1"><strong id="chSym" style="font-size:14px">BTCUSDT</strong><span class="pill blue" id="chCat">CRYPTO</span></div>
+                <div class="mono"><strong id="chPrice">$48,910.00</strong> <span id="chChg" class="up">+0.00%</span></div>
+              </div>
+            </div>
+            <div class="flex gap-1 wrap">
+              <div class="seg-tabs" id="tfTabs">
+                <button class="seg-tab" data-tf="15m">15m</button>
+                <button class="seg-tab active" data-tf="1h">1h</button>
+                <button class="seg-tab" data-tf="4h">4h</button>
+                <button class="seg-tab" data-tf="1d">1d</button>
+              </div>
+              <select class="ctrl-select" id="chartStyle">
+                <option value="candle">Candles</option>
+                <option value="hollow">Hollow</option>
+                <option value="line">Area Line</option>
+              </select>
+              <button class="btn sm ghost toggle-on" id="togEma">EMA</button>
+              <button class="btn sm ghost" id="togBB">BB</button>
+              <button class="btn sm ghost toggle-on" id="togRsi">RSI</button>
+              <button class="btn sm ghost" id="togMacd">MACD</button>
+              <button class="btn sm ghost" id="drawHLineBtn" title="Click chart to drop Horizontal S/R">─ S/R</button>
+              <button class="btn sm ghost" id="drawTrendBtn" title="Click 2 points to draw Trendline">╱ Line</button>
+              <button class="btn sm ghost" id="drawClearBtn" title="Clear drawings">🗑</button>
+              <button class="btn sm" id="shareChartBtn">📤</button>
+              <button class="btn sm ghost" id="chartAiBtn">✨ AI</button>
+            </div>
+          </div>
+
+          <div class="chart-stage" id="chartStage">
+            <canvas id="candleCanvas"></canvas>
+            <div class="ohlc-overlay" id="ohlcBar">Hover chart for OHLCV &amp; indicators</div>
+            <div class="chart-hint" id="chartHint">Scroll to zoom · Drag to pan · Double-click to reset view</div>
+          </div>
+
+          <div class="trade-bottom">
+            <div class="flex between" style="padding:6px 12px;border-bottom:1px solid var(--border)">
+              <div class="seg-tabs" id="btTabs">
+                <button class="seg-tab active" data-bt="pos">Open Positions</button>
+                <button class="seg-tab" data-bt="hist">Journal / History</button>
+              </div>
+              <span class="mono muted" style="font-size:11px">Cash: <strong id="tbCash" style="color:var(--text-0)">$25,000.00</strong></span>
+            </div>
+            <div style="flex:1;overflow-y:auto" class="table-wrap"><table id="tradeBottomTable"></table></div>
+          </div>
+        </div>
+
+        <aside class="trade-right">
+          <div class="ob-box">
+            <div class="card-title" style="margin-bottom:5px"><span>Order Book</span><span class="mono muted" id="obSpread">Spread --</span></div>
+            <div class="ob-row muted" style="font-weight:700;margin-bottom:3px"><span>Price</span><span>Size</span><span>Total</span></div>
+            <div id="obAsks"></div>
+            <div class="mono" id="obMid" style="text-align:center;font-weight:900;font-size:14px;padding:5px 0;margin:4px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)">$0.00</div>
+            <div id="obBids"></div>
+          </div>
+          <div class="ticket-box">
+            <div class="card-title" style="margin-bottom:7px"><span>Paper Trade Ticket</span><span class="pill green">DEMO</span></div>
+            <div class="side-toggle">
+              <button class="side-btn buy active" data-side="BUY">BUY / LONG</button>
+              <button class="side-btn sell" data-side="SELL">SELL / SHORT</button>
+            </div>
+            <div class="fg">
+              <label class="fl">Size (USD)</label>
+              <input type="number" class="input mono" id="tkAmount" value="1000" min="10" step="10" />
+              <div class="pct-row">
+                <button class="pct-btn" data-pct="0.1">10%</button>
+                <button class="pct-btn" data-pct="0.25">25%</button>
+                <button class="pct-btn" data-pct="0.5">50%</button>
+                <button class="pct-btn" data-pct="0.95">MAX</button>
+              </div>
+            </div>
+            <div class="grid grid-2" style="gap:7px;margin-bottom:9px">
+              <div><label class="fl">Stop Loss</label><input type="number" class="input mono" id="tkSL" placeholder="Optional" /></div>
+              <div><label class="fl">Take Profit</label><input type="number" class="input mono" id="tkTP" placeholder="Optional" /></div>
+            </div>
+            <div class="flex between" style="font-size:11.5px;margin-bottom:9px">
+              <span class="muted">Est. Qty</span><strong class="mono" id="tkQty">0.0000</strong>
+            </div>
+            <button class="btn green" style="width:100%;padding:10px" id="tkSubmit">Buy BTCUSDT</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. REALTIME CHATS (WHATSAPP/TELEGRAM STYLE) -->
+    <section class="view no-pad" id="view-chats">
+      <div class="chat-layout">
+        <aside class="chat-sidebar" id="chatSidebar">
+          <div style="padding:11px;border-bottom:1px solid var(--border)">
+            <div class="flex between" style="margin-bottom:8px">
+              <strong style="font-size:15px">Trader Chats</strong>
+              <button class="btn sm primary" id="newRoomBtn">+ Room</button>
+            </div>
+            <input class="input" id="chatSearch" placeholder="Search channels..." style="padding:6px 9px;font-size:12px" />
+          </div>
+          <div class="chat-rooms" id="chatRoomsList"></div>
+        </aside>
+
+        <div class="chat-main">
+          <div class="chat-head">
+            <div class="flex gap-2">
+              <button class="btn sm ghost hidden" id="chatBackBtn">←</button>
+              <div class="avatar" id="roomAvatar" style="background:var(--accent)">BW</div>
+              <div>
+                <div style="font-weight:800;font-size:14px" id="roomTitle">#btc-whales</div>
+                <div class="muted" style="font-size:11px" id="roomTopic">Live WebSocket channel</div>
+              </div>
+            </div>
+            <div class="flex gap-1 wrap">
+              <span class="pill green" id="wsBadge">WS LIVE</span>
+              <button class="btn sm ghost" id="shareSnapChatBtn">📊 Price</button>
+              <button class="btn sm ghost" id="askAiRoomBtn">🤖 @ai</button>
+            </div>
+          </div>
+
+          <div class="pinned-bar hidden" id="pinnedBar">
+            <span class="truncate" id="pinnedText">📌 Pinned message</span>
+            <button class="btn sm ghost" id="unpinBtn">✕</button>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="typing-line" id="typingLine"></div>
+
+          <div class="reply-bar hidden" id="replyBar">
+            <span class="truncate" id="replyText">Replying...</span>
+            <button class="btn sm ghost" id="cancelReplyBtn">✕</button>
+          </div>
+
+          <div class="composer">
+            <div class="emoji-pop hidden" id="emojiPop"></div>
+            <button class="icon-btn" id="emojiBtn" title="Emoji">😊</button>
+            <input class="input" id="chatInput" placeholder="Message… (/price BTC, /chart SOL, or @ai for AI analysis)" />
+            <button class="btn primary" id="chatSendBtn">Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LIVE NEWS -->
+    <section class="view" id="view-news">
+      <div class="flex between wrap gap-2" style="margin-bottom:14px">
+        <div>
+          <h1 style="font-size:19px;font-weight:900">Live Markets &amp; Crypto News</h1>
+          <p class="muted" style="font-size:12px">Aggregated server-side with auto sentiment tagging, AI briefs &amp; instant chat sharing</p>
+        </div>
+        <div class="flex gap-2 wrap">
+          <input class="input" id="newsSearch" placeholder="Search headlines..." style="width:190px;padding:6px 10px" />
+          <div class="seg-tabs" id="newsFilterTabs">
+            <button class="seg-tab active" data-nf="all">All</button>
+            <button class="seg-tab" data-nf="bullish">Bullish</button>
+            <button class="seg-tab" data-nf="bearish">Bearish</button>
+            <button class="seg-tab" data-nf="macro">Macro/FX</button>
+          </div>
+        </div>
+      </div>
+      <div class="news-grid" id="newsGrid"></div>
+    </section>
+
+    <!-- 5. PRO TOOLS -->
+    <section class="view" id="view-tools">
+      <div class="flex between wrap gap-2" style="margin-bottom:14px">
+        <div>
+          <h1 style="font-size:19px;font-weight:900">Pro Trading &amp; Investing Suite</h1>
+          <p class="muted" style="font-size:12px">Multi-target risk planner, DCA + inflation, ZAR arbitrage, portfolio journal + CSV, alerts &amp; screener</p>
+        </div>
+        <div class="seg-tabs" id="toolTabs">
+          <button class="seg-tab active" data-tool="risk">Risk Planner</button>
+          <button class="seg-tab" data-tool="dca">DCA / Wealth</button>
+          <button class="seg-tab" data-tool="conv">Converter &amp; ZAR Arb</button>
+          <button class="seg-tab" data-tool="portfolio">Portfolio &amp; Journal</button>
+          <button class="seg-tab" data-tool="alerts">Alerts</button>
+          <button class="seg-tab" data-tool="scanner">Screener</button>
+        </div>
+      </div>
+
+      <!-- Risk Planner -->
+      <div class="tool-pane" id="tool-risk">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title"><span>Position Size, Leverage &amp; TP1/TP2/TP3 Planner</span></div>
+            <div class="grid grid-2" style="gap:10px">
+              <div class="fg"><label class="fl">Account Equity (USD)</label><input type="number" class="input mono" id="rcBal" value="10000" /></div>
+              <div class="fg"><label class="fl">Max Risk (%)</label><input type="number" class="input mono" id="rcPct" value="1.5" step="0.1" /></div>
+              <div class="fg"><label class="fl">Entry Price</label><input type="number" class="input mono" id="rcEntry" value="48910" /></div>
+              <div class="fg"><label class="fl">Stop Loss</label><input type="number" class="input mono" id="rcSL" value="47500" /></div>
+              <div class="fg"><label class="fl">Take Profit (Final)</label><input type="number" class="input mono" id="rcTP" value="53100" /></div>
+              <div class="fg"><label class="fl">Leverage (x)</label><input type="number" class="input mono" id="rcLev" value="3" min="1" max="125" /></div>
+            </div>
+            <button class="btn primary" style="width:100%" id="rcCalcBtn">Calculate Blueprint</button>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Risk Blueprint</span><span class="pill blue" id="rcDir">--</span></div>
+            <div class="grid grid-2" style="gap:8px;margin-bottom:8px">
+              <div class="card" style="background:var(--bg-0);padding:9px"><div class="muted" style="font-size:10px">MAX RISK</div><div class="kpi-val down" style="font-size:17px" id="rcLoss">$0</div></div>
+              <div class="card" style="background:var(--bg-0);padding:9px"><div class="muted" style="font-size:10px">FINAL REWARD</div><div class="kpi-val up" style="font-size:17px" id="rcWin">$0</div></div>
+              <div class="card" style="background:var(--bg-0);padding:9px"><div class="muted" style="font-size:10px">POSITION SIZE</div><div class="kpi-val" style="font-size:17px" id="rcSize">0</div><div class="muted mono" style="font-size:10.5px" id="rcNotional">$0</div></div>
+              <div class="card" style="background:var(--bg-0);padding:9px"><div class="muted" style="font-size:10px">EST. LIQ / R:R</div><div class="kpi-val" style="font-size:17px" id="rcRR">1:0</div><div class="muted mono" style="font-size:10.5px" id="rcLiq">Liq: —</div></div>
+            </div>
+            <div class="rr-bar" id="rcBar"></div>
+            <div class="grid grid-3" style="gap:6px;margin-bottom:8px" id="rcTargets"></div>
+            <div class="muted" style="font-size:11.5px" id="rcAdvice"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DCA -->
+      <div class="tool-pane hidden" id="tool-dca">
+        <div class="grid grid-main-side">
+          <div class="card">
+            <div class="card-title"><span>Compound Growth Projection (Real vs Nominal)</span></div>
+            <svg id="dcaSvg" viewBox="0 0 640 245" style="width:100%;height:245px;background:var(--bg-0);border:1px solid var(--border);border-radius:8px"></svg>
+            <div class="grid grid-3" style="margin-top:10px">
+              <div class="card" style="background:var(--bg-0);padding:9px"><div class="muted" style="font-size:10px">INVESTED</div><div class="kpi-val" style="font-size:17px" id="dcaInv">$0</div></div>
+              <div class="card" style="background:var(--bg-0);padding:9px"><div class="muted" style="font-size:10px">NOMINAL FINAL</div><div class="kpi-val" style="font-size:17px;color:var(--accent)" id="dcaNom">$0</div></div>
+              <div class="card" style="background:var(--bg-0);padding:9px"><div class="muted" style="font-size:10px">INFLATION-ADJ</div><div class="kpi-val up" style="font-size:17px" id="dcaReal">$0</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Parameters</span></div>
+            <div class="fg"><label class="fl">Initial Capital (USD)</label><input type="number" class="input mono" id="dcaStart" value="2500" /></div>
+            <div class="fg"><label class="fl">Monthly DCA (USD)</label><input type="number" class="input mono" id="dcaMonthly" value="400" /></div>
+            <div class="fg"><label class="fl">Expected APY (%)</label><input type="number" class="input mono" id="dcaRate" value="14" step="0.5" /></div>
+            <div class="fg"><label class="fl">Inflation (%)</label><input type="number" class="input mono" id="dcaInf" value="4.5" step="0.5" /></div>
+            <div class="fg"><label class="fl">Horizon (Years)</label><input type="number" class="input mono" id="dcaYears" value="12" min="1" max="40" /></div>
+            <button class="btn primary" style="width:100%" id="dcaCalcBtn">Simulate</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Converter & ZAR Arbitrage -->
+      <div class="tool-pane hidden" id="tool-conv">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title"><span>Live Crypto &amp; Fiat Converter</span><span class="pill green">LIVE FX</span></div>
+            <div class="grid grid-2" style="gap:10px">
+              <div class="fg"><label class="fl">Amount</label><input type="number" class="input mono" id="cvAmt" value="1" step="any" /></div>
+              <div class="fg"><label class="fl">From</label><select class="select" id="cvFrom"></select></div>
+            </div>
+            <div style="text-align:center;margin:4px 0 8px"><button class="btn sm" id="cvSwapBtn">⇅ Swap</button></div>
+            <div class="grid grid-2" style="gap:10px">
+              <div class="fg"><label class="fl">Result</label><input class="input mono" id="cvOut" readonly style="font-size:17px;font-weight:800;color:var(--green)" /></div>
+              <div class="fg"><label class="fl">To</label><select class="select" id="cvTo"></select></div>
+            </div>
+            <div class="muted mono" style="font-size:11.5px" id="cvLine">1 BTC = --</div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>🇿🇦 ZAR Crypto Arbitrage Estimator</span><span class="pill amber">SA TOOL</span></div>
+            <div class="fg"><label class="fl">Global BTC Price (USD, auto)</label><input type="number" class="input mono" id="arbGlobal" /></div>
+            <div class="fg"><label class="fl">Local SA Exchange BTC Price (ZAR)</label><input type="number" class="input mono" id="arbLocal" placeholder="e.g. 885000" /></div>
+            <div class="fg"><label class="fl">Total FX + Wire Fees (%)</label><input type="number" class="input mono" id="arbFee" value="0.9" step="0.1" /></div>
+            <button class="btn primary" style="width:100%;margin-bottom:10px" id="arbBtn">Compute Net Premium</button>
+            <div class="card" style="background:var(--bg-0);padding:10px" id="arbOut">Enter a local ZAR exchange quote to see gross &amp; net arbitrage spread.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portfolio & Journal -->
+      <div class="tool-pane hidden" id="tool-portfolio">
+        <div class="grid grid-4" style="margin-bottom:12px">
+          <div class="card"><div class="card-title">Equity</div><div class="kpi-val" id="pjEq">$25,000</div></div>
+          <div class="card"><div class="card-title">Win Rate</div><div class="kpi-val" id="pjWinRate">0%</div></div>
+          <div class="card"><div class="card-title">Closed Trades</div><div class="kpi-val" id="pjCount">0</div></div>
+          <div class="card"><div class="card-title">Realized PnL</div><div class="kpi-val" id="pjRealPnl">$0.00</div></div>
+        </div>
+        <div class="grid grid-main-side">
+          <div class="card">
+            <div class="card-title">
+              <span>Equity Curve &amp; Positions</span>
+              <div class="flex gap-1">
+                <button class="btn sm ghost" id="exportCsvBtn">⬇ Export CSV</button>
+                <button class="btn sm red" id="resetPortBtn">Reset $25k</button>
+              </div>
+            </div>
+            <svg id="eqCurveSvg" viewBox="0 0 600 130" style="width:100%;height:130px;background:var(--bg-0);border:1px solid var(--border);border-radius:8px;margin-bottom:10px"></svg>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Asset</th><th>Side</th><th>Qty</th><th>Entry</th><th>Live</th><th>PnL</th><th></th></tr></thead>
+              <tbody id="portBody"></tbody>
+            </table></div>
+          </div>
+          <div class="card" style="text-align:center">
+            <div class="card-title"><span>Allocation</span></div>
+            <svg id="allocDonut" viewBox="0 0 220 220" style="width:190px;height:190px;margin:0 auto"></svg>
+            <div id="allocLegend" style="margin-top:8px;text-align:left;font-size:12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="tool-pane hidden" id="tool-alerts">
+        <div class="grid grid-main-side">
+          <div class="card"><div class="card-title"><span>Price Alerts</span><span class="pill blue" id="alertSyncLbl">LOCAL</span></div><div id="alertsList" style="display:flex;flex-direction:column;gap:8px"></div></div>
+          <div class="card">
+            <div class="card-title"><span>Create Alert</span></div>
+            <div class="fg"><label class="fl">Asset</label><select class="select" id="alSym"></select></div>
+            <div class="fg"><label class="fl">Condition</label><select class="select" id="alCond"><option value="above">Crosses Above (≥)</option><option value="below">Crosses Below (≤)</option></select></div>
+            <div class="fg"><label class="fl">Target Price</label><input type="number" class="input mono" id="alPrice" step="any" /></div>
+            <div class="fg"><label class="fl">Note (optional)</label><input class="input" id="alNote" placeholder="e.g. Breakout level" /></div>
+            <button class="btn primary" style="width:100%" id="addAlertBtn">+ Add Alert</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screener -->
+      <div class="tool-pane hidden" id="tool-scanner">
+        <div class="card">
+          <div class="card-title"><span>Multi-Asset Technical Screener (RSI 14 · Momentum · Signal)</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Asset</th><th>Class</th><th>Price</th><th>24h %</th><th>RSI(14)</th><th>Volatility</th><th>Bias</th><th></th></tr></thead>
+            <tbody id="scannerBody"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. AI & TREG.TO HUB -->
+    <section class="view" id="view-aihub">
+      <div class="flex between wrap gap-2" style="margin-bottom:14px">
+        <div>
+          <h1 style="font-size:19px;font-weight:900">AI Copilot &amp; <span style="color:var(--accent)">treg.to</span> Secure Proxy Studio</h1>
+          <p class="muted" style="font-size:12px">All secret keys stay safely inside server <code>.env</code> — browser only calls <code>/api/ai/chat</code> and <code>/api/treg/call/*</code></p>
+        </div>
+        <button class="btn sm ghost" id="refreshCapsBtn">↻ Check Server Status</button>
+      </div>
+
+      <div class="grid grid-main-side">
+        <div class="grid" style="align-content:start">
+          <div class="card">
+            <div class="card-title">
+              <span>AI Quant Terminal</span>
+              <div class="flex gap-2">
+                <select class="ctrl-select" id="hubProviderSelect">
+                  <option value="auto">Auto (Best Available)</option>
+                  <option value="groq">Groq Free LLM</option>
+                  <option value="openrouter">OpenRouter Free</option>
+                  <option value="gemini">Google Gemini Free</option>
+                  <option value="treg">treg.to AI Endpoint</option>
+                  <option value="local">Local Smart Quant</option>
+                </select>
+                <span class="pill purple" id="hubLastProvider">READY</span>
+              </div>
+            </div>
+            <div class="flex gap-1 wrap" style="margin-bottom:8px">
+              <button class="btn sm ghost ai-preset" data-q="Give me a concise market briefing across BTC, ETH, SOL, USD/ZAR, and sentiment.">📊 Majors Brief</button>
+              <button class="btn sm ghost ai-preset" data-q="Analyze USD/ZAR, gold, and local crypto arbitrage context.">🇿🇦 ZAR &amp; Macro</button>
+              <button class="btn sm ghost ai-preset" data-q="Summarize top news sentiment and what traders should watch.">📰 News Impact</button>
+              <button class="btn sm ghost ai-preset" data-q="Give me a disciplined risk & execution checklist for today.">🧠 Strategy</button>
+            </div>
+            <div class="ai-log" id="hubAiLog"></div>
+            <div class="flex gap-2" style="margin-top:9px">
+              <input class="input" id="hubAiInput" placeholder="Ask about crypto, FX, risk, portfolio, macro..." />
+              <button class="btn primary" id="hubAiSend">Ask AI</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span><span style="color:var(--accent)">treg.to</span> Server Proxy Tester</span>
+              <span class="pill amber" id="tregStatusPill">CHECKING…</span>
+            </div>
+            <div class="grid grid-2" style="gap:10px">
+              <div class="fg"><label class="fl">Catalog Endpoint ID</label><input class="input mono" id="tregEp" placeholder="e.g. serpapi/google-search" /></div>
+              <div class="fg"><label class="fl">Max Cost Cap (USD)</label><input class="input mono" id="tregCap" value="0.02" /></div>
+            </div>
+            <div class="fg"><label class="fl">JSON Payload</label><textarea class="textarea mono" id="tregBody" rows="3">{"q": "bitcoin news today"}</textarea></div>
+            <div class="flex gap-2" style="margin-bottom:9px">
+              <button class="btn primary" id="tregSendBtn">⚡ Execute via /api/treg/call</button>
+              <button class="btn ghost" id="tregCurlBtn">📋 Copy curl</button>
+            </div>
+            <pre class="code-box" id="tregOut">// Proxied responses (and recent spend-cap audit) appear here...</pre>
+          </div>
+        </div>
+
+        <div class="grid" style="align-content:start">
+          <div class="card">
+            <div class="card-title"><span>Server Provider Capabilities</span></div>
+            <div id="providerStatusList" style="display:flex;flex-direction:column;gap:7px;font-size:12px"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Data Feed Health</span></div>
+            <div id="feedHealthList" style="display:flex;flex-direction:column;gap:7px;font-size:12px"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Recent treg.to Audit Log</span></div>
+            <div id="tregAuditList" style="display:flex;flex-direction:column;gap:6px;font-size:11.5px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- FLOATING AI COPILOT -->
+<button class="ai-fab" id="aiFab">✨ AI Copilot</button>
+<aside class="ai-drawer hidden" id="aiDrawer">
+  <div class="flex between" style="padding:12px 14px;border-bottom:1px solid var(--border)">
+    <div><strong>Nexus AI Copilot</strong><div class="muted" style="font-size:10.5px">Secure server proxy · Live context</div></div>
+    <button class="btn sm ghost" id="closeDrawerBtn">✕</button>
+  </div>
+  <div class="ai-log" id="drawerAiLog" style="flex:1;height:auto;border:none;border-radius:0"></div>
+  <div class="flex gap-2" style="padding:10px;border-top:1px solid var(--border)">
+    <input class="input" id="drawerAiInput" placeholder="Ask anything..." />
+    <button class="btn primary" id="drawerAiSend">Send</button>
+  </div>
+</aside>
+
+<!-- AUTH MODAL -->
+<div class="modal-backdrop hidden" id="authModal">
+  <div class="modal-card">
+    <div class="flex between" style="margin-bottom:12px">
+      <strong style="font-size:16px" id="authTitle">Sign in to Nexus Pro</strong>
+      <button class="btn sm ghost" id="closeAuthBtn">✕</button>
+    </div>
+    <div id="loggedInBox" class="hidden">
+      <p class="muted" style="margin-bottom:12px">Signed in as <strong id="liName"></strong> (<span id="liEmail"></span>). Your chat identity, portfolio, and server-side alerts are synced automatically.</p>
+      <button class="btn red" style="width:100%" id="logoutBtn">Sign Out</button>
+    </div>
+    <form id="authForm">
+      <div class="seg-tabs" style="width:100%;display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px">
+        <button type="button" class="seg-tab active" data-am="login">Sign In</button>
+        <button type="button" class="seg-tab" data-am="register">Create Account</button>
+      </div>
+      <div class="fg hidden" id="regNameWrap"><label class="fl">Trader Handle</label><input class="input" id="authName" placeholder="e.g. Thabo_FX" /></div>
+      <div class="fg"><label class="fl">Email</label><input type="email" class="input" id="authEmail" required placeholder="you@domain.com" /></div>
+      <div class="fg"><label class="fl">Password</label><input type="password" class="input" id="authPass" required minlength="6" placeholder="Min 6 characters" /></div>
+      <div class="down" style="font-size:11.5px;margin-bottom:8px" id="authErr"></div>
+      <button type="submit" class="btn primary" style="width:100%" id="authSubmitBtn">Sign In</button>
+    </form>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE (Ctrl+K / Cmd+K) -->
+<div class="modal-backdrop hidden" id="cmdModal">
+  <div class="cmd-card">
+    <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
+      <input class="input" id="cmdInput" placeholder="Type a symbol (BTC, ZAR), room (#za-traders), view, or command…" style="border:none;background:transparent;font-size:14px;padding:4px" />
+    </div>
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

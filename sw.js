@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.17.10';
+const CACHE = 'erudai-shell-v2.17.11';
 const SHELL = [
   './',
   './index.html',
@@ -181,6 +181,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/nexus/')) return;
   if (url.pathname.startsWith('/api/')) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
