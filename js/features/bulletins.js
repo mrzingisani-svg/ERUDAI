@@ -1,3 +1,5 @@
+import { drawMarketOverlays } from '../services/market-overlays.js';
+const marketLayers = { ema: true, bands: false };
 import { escapeHtml } from '../shared/dom.js';
 import { loadBulletins, loadCandles, loadMarkets } from '../services/public-feeds.js';
 import { api } from '../services/api.js';
@@ -161,6 +163,7 @@ function candlePanel(data) {
       </label>
       <p>Last published close: <strong>${escapeHtml(formatIndicator(last?.close, 2))}</strong></p>
     </div>
+    <div class="candle-toolbar"><label><input type="checkbox" data-layer="ema" ${marketLayers.ema ? 'checked' : ''}> EMA 20/50</label><label><input type="checkbox" data-layer="bands" ${marketLayers.bands ? 'checked' : ''}> Bollinger Bands (20, 2)</label></div>
     <canvas id="candle-chart" class="candle-chart" width="720" height="280" aria-label="Candlestick chart of published prices"></canvas>
     <div class="indicator-grid">
       <p><span class="chip">RSI(14)</span> <strong>${escapeHtml(formatIndicator(data.rsi, 2))}</strong></p>
@@ -220,6 +223,7 @@ function drawCandles(canvas, candles) {
     const body = Math.max(2, Math.abs(yClose - yOpen));
     ctx.fillRect(x - Math.max(2, slot * 0.28), top, Math.max(3, slot * 0.56), body);
   });
+  drawMarketOverlays(canvas, candles, marketLayers);
 }
 
 const FOLLOW_KEY = 'erudaiMarketFollows';
@@ -414,6 +418,7 @@ export function renderMarkets(view) {
         paint();
       });
     }
+    panel.querySelectorAll('[data-layer]').forEach(input => input.addEventListener('change', () => { marketLayers[input.dataset.layer] = input.checked; drawCandles(panel.querySelector('#candle-chart'), chart.candles); }));
     drawCandles(panel.querySelector('#candle-chart'), chart.candles);
   };
   paint();

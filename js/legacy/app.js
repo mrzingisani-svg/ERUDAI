@@ -1,3 +1,4 @@
+import { mountCommandPalette } from '../components/command-palette.js';
 import { mountMarketTools } from '../services/market-tools.js';
 import { refreshPlan } from '../services/plans.js';
 import { renderAd } from '../features/plans.js';
@@ -95,6 +96,7 @@ function showRoute() {
 }
 
 export function startApp() {
+  mountCommandPalette();
   if (!document.body.dataset.learnerState) {
     loadLearnerState();
     document.body.dataset.learnerState = 'ready';
