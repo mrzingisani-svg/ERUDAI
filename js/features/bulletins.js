@@ -319,6 +319,12 @@ export function renderBulletins(view) {
 export function renderMarkets(view) {
   view.innerHTML = `
     ${header('Markets', 'Published figures, a live candlestick chart, and a news bulletin. MANCI AI does not invent prices or headlines. Follows are personal study choices, not official verification. This is not trading advice.')}
+    <section class="dashboard-panel stack" aria-labelledby="nexus-terminal-title">
+      <p class="chip">Market tools</p>
+      <h2 id="nexus-terminal-title">Nexus Terminal Pro</h2>
+      <p>Explore interactive charts, paper trades and risk calculators in the browser preview. Paper trades and settings stay in this browser.</p>
+      <a class="primary-button" href="/nexus/">Open Nexus Terminal Pro</a>
+    </section>
     <section class="stack markets-page" id="market-panel"><p>Loading market figures…</p></section>`;
   let cancelled = false;
   let symbol = 'BTCUSDT';
