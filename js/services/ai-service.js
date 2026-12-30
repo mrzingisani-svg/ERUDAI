@@ -1,3 +1,4 @@
+import { hostedTregConfigured, askHostedTreg } from './treg-hosted.js';
 import {
   AUTO_MODEL_ID,
   FREE_AI_MODELS,
@@ -71,7 +72,8 @@ export function getTutorCatalog() {
 
 export async function loadTutorCatalog() {
   if (isStaticHost()) {
-    lastCatalog = buildTutorCatalog({ groqConfigured: false, chatgptConfigured: false, grokConfigured: false, geminiConfigured: false, tregConfigured: false, staticHost: true });
+    const tregConfigured = await hostedTregConfigured();
+    lastCatalog = buildTutorCatalog({ tregConfigured, tregHosted: true, staticHost: true });
     notifyModels();
     return lastCatalog;
   }
@@ -535,12 +537,12 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
       }
 
       if (isTregModelId(preferred)) {
-        if (isStaticHost() || !catalog.tregConfigured) {
+        if (!catalog.tregConfigured) {
           throw new Error(catalog.tregMessage || tregMissingMessage({ staticHost: isStaticHost() }));
         }
-        const treg = await askServerTutor(clipped, {
-          endpoint, cleanMode, context, history, signal, preferredModel: preferred
-        });
+        const treg = isStaticHost()
+          ? await askHostedTreg(clipped, signal)
+          : await askServerTutor(clipped, { endpoint, cleanMode, context, history, signal, preferredModel: preferred });
         saveTutorTurn(cleanMode, question, history, treg.answer);
         return treg;
       }

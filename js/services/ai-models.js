@@ -208,13 +208,15 @@ export function buildTutorCatalog({
   grokConfigured = false,
   geminiConfigured = false,
   tregConfigured = false,
+  tregHosted = false,
   staticHost = false
 } = {}) {
   const groqReason = groqConfigured ? '' : groqMissingMessage({ staticHost });
   const chatgptReason = chatgptConfigured ? '' : chatgptMissingMessage({ staticHost });
   const grokReason = grokConfigured ? '' : grokMissingMessage({ staticHost });
   const geminiReason = geminiConfigured ? '' : geminiMissingMessage({ staticHost });
-  const tregReason = tregConfigured ? '' : tregMissingMessage({ staticHost });
+  const tregAvailable = Boolean(tregConfigured) && (!staticHost || tregHosted);
+  const tregReason = tregAvailable ? '' : tregMissingMessage({ staticHost });
   return {
     groqConfigured: Boolean(groqConfigured) && !staticHost,
     groqMessage: groqConfigured && !staticHost ? '' : groqReason,
@@ -224,8 +226,8 @@ export function buildTutorCatalog({
     grokMessage: grokConfigured && !staticHost ? '' : grokReason,
     geminiConfigured: Boolean(geminiConfigured) && !staticHost,
     geminiMessage: geminiConfigured && !staticHost ? '' : geminiReason,
-    tregConfigured: Boolean(tregConfigured) && !staticHost,
-    tregMessage: tregConfigured && !staticHost ? '' : tregReason,
+    tregConfigured: tregAvailable,
+    tregMessage: tregAvailable ? '' : tregReason,
     models: [
       { id: AUTO_MODEL_ID, name: 'Auto', provider: 'MANCI AI', available: true, reason: '' },
       ...GEMINI_AI_MODELS.map(model => ({
@@ -241,8 +243,8 @@ export function buildTutorCatalog({
         name: model.name,
         provider: model.provider,
         model: model.model,
-        available: Boolean(tregConfigured) && !staticHost,
-        reason: tregConfigured && !staticHost ? '' : tregReason
+        available: tregAvailable,
+        reason: tregAvailable ? '' : tregReason
       })),
       ...GROQ_AI_MODELS.map(model => ({
         id: model.id,
