@@ -1,3 +1,4 @@
+import { loadNews } from './news.ts';
 import { loadCandles } from './indicators.mjs';
 
 const headers = {
@@ -110,6 +111,7 @@ Deno.serve(async (request: Request) => {
   const url = new URL(request.url);
   const kind = url.searchParams.get('kind') || 'overview';
   try {
+    if (kind === 'news') return reply(200, await loadNews());
     if (kind === 'overview') return reply(200, await overview());
     if (kind === 'candles') {
       const symbol = url.searchParams.get('symbol') || 'BTCUSDT';

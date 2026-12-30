@@ -1,3 +1,4 @@
+import { hostedTutorStatus, hostedTutorRequest, hostedTregSearch } from './tutor-web.js';
 import { hostedTregConfigured, askHostedTreg } from './treg-hosted.js';
 import {
   AUTO_MODEL_ID,
@@ -29,6 +30,7 @@ let lastProviderId = '';
 let lastFallbackUsed = false;
 let lastServerModels = null;
 let lastCatalog = null;
+let hostedGeminiServer = false;
 
 function notifyModels() {
   if (typeof window !== 'undefined') {
@@ -72,8 +74,10 @@ export function getTutorCatalog() {
 
 export async function loadTutorCatalog() {
   if (isStaticHost()) {
-    const tregConfigured = await hostedTregConfigured();
-    lastCatalog = buildTutorCatalog({ tregConfigured, tregHosted: true, staticHost: true });
+    const status = await hostedTutorStatus();
+    const tregConfigured = status.tregConfigured === true || await hostedTregConfigured();
+    hostedGeminiServer = status.geminiConfigured === true;
+    lastCatalog = buildTutorCatalog({ geminiConfigured: true, geminiHosted: true, tregConfigured, tregHosted: true, staticHost: true });
     notifyModels();
     return lastCatalog;
   }
@@ -359,6 +363,16 @@ function isStaticHost() {
   return typeof document !== 'undefined' && document.documentElement.dataset.staticMode === 'true';
 }
 
+async function askFirebaseGemini(question, { cleanMode, context, history, signal, onChunk }) {
+  const { askFirebaseTutor } = await import('./firebase-ai.js');
+  try {
+    return await askFirebaseTutor(question, { mode: cleanMode, system: buildClientPrompt(cleanMode, context), history, signal, onChunk });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error('Gemini via Firebase could not connect. ' + (error.message || '') + ' A Gemini API key can also be configured in Supabase Edge Function secrets.');
+  }
+}
+
 async function askFirebaseFirst(question, { cleanMode, context, history, signal, onChunk }) {
   if (typeof window === 'undefined') return null;
   try {
@@ -526,12 +540,14 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
       }
 
       if (isGeminiModelId(preferred)) {
-        if (isStaticHost() || !catalog.geminiConfigured) {
+        if (!catalog.geminiConfigured) {
           throw new Error(catalog.geminiMessage || geminiMissingMessage({ staticHost: isStaticHost() }));
         }
-        const gemini = await askServerTutor(clipped, {
-          endpoint, cleanMode, context, history, signal, preferredModel: preferred
-        });
+        const gemini = isStaticHost()
+          ? hostedGeminiServer
+            ? await hostedTutorRequest({ prompt: clipped, history, ground: true }, signal)
+            : await askFirebaseGemini(clipped, { cleanMode, context, history, signal, onChunk })
+          : await askServerTutor(clipped, { endpoint, cleanMode, context, history, signal, preferredModel: preferred });
         saveTutorTurn(cleanMode, question, history, gemini.answer);
         return gemini;
       }
@@ -541,7 +557,7 @@ export function createAiService({ endpoint = '/api/tutor' } = {}) {
           throw new Error(catalog.tregMessage || tregMissingMessage({ staticHost: isStaticHost() }));
         }
         const treg = isStaticHost()
-          ? await askHostedTreg(clipped, signal)
+          ? preferred === 'treg-search' ? await hostedTregSearch(clipped, signal) : await askHostedTreg(clipped, signal)
           : await askServerTutor(clipped, { endpoint, cleanMode, context, history, signal, preferredModel: preferred });
         saveTutorTurn(cleanMode, question, history, treg.answer);
         return treg;

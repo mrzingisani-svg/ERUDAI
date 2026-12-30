@@ -57,7 +57,7 @@ export async function loadBulletins() {
     return sampleBulletinState('Lite mode or offline study is on, so live headlines are paused. These labelled sample bulletins are not news reports.');
   }
   try {
-    const data = await readApi('/api/bulletins');
+    const data = useHostedMarketGateway() ? await marketGateway('news') : await readApi('/api/bulletins');
     if (data?.live && Array.isArray(data.items) && data.items.length) {
       writeJson(BULLETIN_KEY, data);
       return data;
