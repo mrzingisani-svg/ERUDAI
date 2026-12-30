@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.17.12';
+const CACHE = 'erudai-shell-v2.17.13';
 const SHELL = [
   './',
   './index.html',
@@ -34,6 +34,8 @@ const SHELL = [
   './js/shared/safe-eval.js',
   './js/shared/validation.js',
   './js/shared/markdown.js',
+  './js/services/market-gateway.js',
+  './js/features/market-learning.js',
   './js/services/market-overlays.js',
   './js/services/market-tools.js',
   './js/services/ai-models.js',
