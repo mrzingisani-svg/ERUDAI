@@ -131,7 +131,8 @@ export const TREG_AI_MODELS = Object.freeze([
     maxTokensChat: 900,
     maxTokensGenerate: 1800,
     tier: 'server-key'
-  })
+  }),
+  Object.freeze({ id: 'treg-search', name: 'Treg Web Search (free)', provider: 'Treg', model: 'treg.web.search:free', format: 'treg', tier: 'server-key' })
 ]);
 
 export const FIREBASE_PICKER_MODEL = Object.freeze({
@@ -207,6 +208,7 @@ export function buildTutorCatalog({
   chatgptConfigured = false,
   grokConfigured = false,
   geminiConfigured = false,
+  geminiHosted = false,
   tregConfigured = false,
   tregHosted = false,
   staticHost = false
@@ -214,7 +216,8 @@ export function buildTutorCatalog({
   const groqReason = groqConfigured ? '' : groqMissingMessage({ staticHost });
   const chatgptReason = chatgptConfigured ? '' : chatgptMissingMessage({ staticHost });
   const grokReason = grokConfigured ? '' : grokMissingMessage({ staticHost });
-  const geminiReason = geminiConfigured ? '' : geminiMissingMessage({ staticHost });
+  const geminiAvailable = Boolean(geminiConfigured) && (!staticHost || geminiHosted);
+  const geminiReason = geminiAvailable ? '' : geminiMissingMessage({ staticHost });
   const tregAvailable = Boolean(tregConfigured) && (!staticHost || tregHosted);
   const tregReason = tregAvailable ? '' : tregMissingMessage({ staticHost });
   return {
@@ -224,8 +227,8 @@ export function buildTutorCatalog({
     chatgptMessage: chatgptConfigured && !staticHost ? '' : chatgptReason,
     grokConfigured: Boolean(grokConfigured) && !staticHost,
     grokMessage: grokConfigured && !staticHost ? '' : grokReason,
-    geminiConfigured: Boolean(geminiConfigured) && !staticHost,
-    geminiMessage: geminiConfigured && !staticHost ? '' : geminiReason,
+    geminiConfigured: geminiAvailable,
+    geminiMessage: geminiAvailable ? '' : geminiReason,
     tregConfigured: tregAvailable,
     tregMessage: tregAvailable ? '' : tregReason,
     models: [
@@ -235,8 +238,8 @@ export function buildTutorCatalog({
         name: model.name,
         provider: model.provider,
         model: model.model,
-        available: Boolean(geminiConfigured) && !staticHost,
-        reason: geminiConfigured && !staticHost ? '' : geminiReason
+        available: geminiAvailable,
+        reason: geminiAvailable ? '' : geminiReason
       })),
       ...TREG_AI_MODELS.map(model => ({
         id: model.id,

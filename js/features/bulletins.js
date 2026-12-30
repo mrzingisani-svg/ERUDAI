@@ -320,6 +320,7 @@ export function renderBulletins(view) {
 export function renderMarkets(view) {
   view.innerHTML = `
     ${header('Markets', 'Published figures, a live candlestick chart, and a news bulletin. MANCI AI does not invent prices or headlines. Follows are personal study choices, not official verification. This is not trading advice.')}
+    <section class="stack markets-page" id="market-panel"><p>Loading market figures…</p></section>
     <section class="dashboard-panel stack" aria-labelledby="nexus-terminal-title">
       <p class="chip">Market tools</p>
       <h2 id="nexus-terminal-title">Nexus Terminal Pro</h2>
@@ -327,7 +328,7 @@ export function renderMarkets(view) {
       <a class="primary-button" href="/nexus/">Open Nexus Terminal Pro</a>
     </section>
     ${marketLearningMarkup()}
-    <section class="stack markets-page" id="market-panel"><p>Loading market figures…</p></section>`;
+`;
   bindMarketLearning(view);
   let cancelled = false;
   let symbol = 'BTCUSDT';
@@ -413,9 +414,9 @@ export function renderMarkets(view) {
     panel._bulletins = bulletins;
     panel.innerHTML = `
       ${sourceLine(data) || `<p class="muted">Source: <a href="${escapeHtml(data.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.source)}</a></p>`}
-      ${candlePanel(chart)}
       ${marketCards(data)}
       <section class="dashboard-panel stack" id="news-bulletin"></section>
+      ${candlePanel(chart)}
       <section class="dashboard-panel stack" id="follow-panel"></section>`;
     paintNews(panel, bulletins);
     paintFollow(panel);

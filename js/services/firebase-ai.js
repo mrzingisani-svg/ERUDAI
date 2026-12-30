@@ -149,7 +149,7 @@ async function generateWithModel(sdk, app, modelName, { system, contents, signal
   return String(result.response?.text?.() || '').trim();
 }
 
-export async function askFirebaseTutor(question, {
+async function requestFirebaseTutor(question, {
   mode = 'explain',
   system,
   history = [],
@@ -197,4 +197,24 @@ export async function askFirebaseTutor(question, {
     }
   }
   throw new Error(lastError || classifyFirebaseError(lastFailure));
+}
+
+export async function askFirebaseTutor(question, options = {}) {
+  const controller = new AbortController();
+  const forward = () => controller.abort(options.signal?.reason);
+  if (options.signal?.aborted) forward();
+  else options.signal?.addEventListener('abort', forward, { once: true });
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error('Firebase Gemini timed out. Try again or configure the hosted Gemini API key.'));
+      }, 25000);
+    });
+    return await Promise.race([requestFirebaseTutor(question, { ...options, signal: controller.signal }), timeout]);
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', forward);
+  }
 }
