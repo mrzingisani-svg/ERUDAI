@@ -6,6 +6,7 @@ const DESTINATIONS = [
   { href: '#/papers', title: 'Past papers', keys: ['paper', 'nsc', 'ncv', 'exam'] },
   { href: '#/skills', title: 'Modern skills', keys: ['skill', 'code', 'cv', 'money', 'job'] },
   { href: '#/bulletins', title: 'News bulletins', keys: ['news', 'headline', 'bulletin'] },
+  { href: '/nexus/', title: 'Nexus Terminal Pro preview', keys: ['nexus', 'terminal', 'paper trading', 'risk calculator'] },
   { href: '#/markets', title: 'Market indicator', keys: ['market', 'rand', 'crypto', 'bitcoin', 'price'] },
   { href: '#/knowledge', title: 'Knowledge', keys: ['essay', 'knowledge', 'history'] },
   { href: '#/practice', title: 'Practice', keys: ['practice', 'quiz', 'question'] }
