@@ -1,3 +1,4 @@
+import { marketGateway, useHostedMarketGateway } from './market-gateway.js';
 import { readJson, writeJson } from '../core/storage.js';
 import { canUseNetwork } from './lite.js';
 import { sampleBulletins } from '../data/sample-bulletins.js';
@@ -80,7 +81,7 @@ export async function loadCandles(symbol = 'BTCUSDT') {
     };
   }
   try {
-    const data = await readApi(`/api/markets/candles?symbol=${encodeURIComponent(symbol)}`);
+    const data = useHostedMarketGateway() ? await marketGateway('candles', symbol) : await readApi(`/api/markets/candles?symbol=${encodeURIComponent(symbol)}`);
     if (data?.available && Array.isArray(data.candles) && data.candles.length) return data;
     return {
       available: false,
@@ -105,7 +106,7 @@ export async function loadMarkets() {
     return unavailableMarkets('Lite mode or offline study is on, so live market figures are paused. MANCI AI does not invent prices.');
   }
   try {
-    const data = await readApi('/api/markets');
+    const data = useHostedMarketGateway() ? await marketGateway('overview') : await readApi('/api/markets');
     if (data?.available && Array.isArray(data.indicators) && data.indicators.length) {
       writeJson(MARKET_KEY, data);
       return data;

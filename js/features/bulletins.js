@@ -1,3 +1,4 @@
+import { marketLearningMarkup, bindMarketLearning } from './market-learning.js';
 import { drawMarketOverlays } from '../services/market-overlays.js';
 const marketLayers = { ema: true, bands: false };
 import { escapeHtml } from '../shared/dom.js';
@@ -110,7 +111,7 @@ function formatChange(item) {
 }
 
 function marketCard(item) {
-  const zar = Number(item.zar);
+  const zar = item.zar == null ? NaN : Number(item.zar);
   return `<article class="feature-card stack market-card">
     <p class="chip">${escapeHtml(item.unit || 'Public figure')}</p>
     <div class="market-card-head">${liveLight(item)}<h2>${escapeHtml(item.name)}</h2></div>
@@ -325,7 +326,9 @@ export function renderMarkets(view) {
       <p>Explore interactive charts, paper trades and risk calculators in the browser preview. Paper trades and settings stay in this browser.</p>
       <a class="primary-button" href="/nexus/">Open Nexus Terminal Pro</a>
     </section>
+    ${marketLearningMarkup()}
     <section class="stack markets-page" id="market-panel"><p>Loading market figures…</p></section>`;
+  bindMarketLearning(view);
   let cancelled = false;
   let symbol = 'BTCUSDT';
   let topic = 'all';
