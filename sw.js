@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.19.0';
+const CACHE = 'erudai-shell-v2.19.1';
 const SHELL = [
   './',
   './index.html',
@@ -105,28 +105,23 @@ const SHELL = [
   './js/data/social-posts.js'
 ];
 
+async function preloadShell() {
+  const cache = await caches.open(CACHE);
+  for (let i = 0; i < SHELL.length; i += 12) {
+    await Promise.allSettled(SHELL.slice(i, i + 12).map(async path => {
+      if (await cache.match(path)) return;
+      const response = await fetch(path + '?release=2191', { cache: 'reload', signal: AbortSignal.timeout(12000) });
+      if (response.ok) await cache.put(path, response);
+    }));
+  }
+}
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // Versioned network requests prevent a previous CDN response from entering the new cache.
-    for (let i = 0; i < SHELL.length; i += 12) {
-      await Promise.all(SHELL.slice(i, i + 12).map(async path => {
-        const response = await fetch(path + '?release=2190', { cache: 'reload' });
-        if (!response.ok) throw new Error('Unable to update ' + path);
-        await cache.put(path, response);
-      }));
-    }
-    // Keep previously downloaded optional tools, such as the PDF reader.
-    for (const key of await caches.keys()) {
-      if (key === CACHE) continue;
-      const old = await caches.open(key);
-      for (const request of await old.keys()) {
-        if (new URL(request.url).pathname.includes('/assets/vendor/')) {
-          const response = await old.match(request);
-          if (response) await cache.put(request, response);
-        }
-      }
-    }
+    const response = await fetch('./index.html?release=2191', { cache: 'reload' });
+    if (!response.ok) throw new Error('Unable to update the home page.');
+    await cache.put('./index.html', response.clone());
+    await cache.put('./', response);
     await self.skipWaiting();
   })());
 });
@@ -146,6 +141,7 @@ const lowEndDevice = Boolean(
 self.addEventListener('message', event => {
   const type = event.data?.type;
   const port = event.ports?.[0];
+  if (type === 'PRELOAD_SHELL') { event.waitUntil(preloadShell()); return; }
   if (type === 'SET_LOW_DATA') {
     lowData = Boolean(event.data.enabled);
     event.waitUntil(caches.open(CACHE).then(cache => cache.put('./__offline-settings', new Response(JSON.stringify({ lowData })))));
