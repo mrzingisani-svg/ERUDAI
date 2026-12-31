@@ -77,6 +77,7 @@
         "source": "!/@(css|js|assets)/**",
         "destination": "/index.html"
       }
-    ]
+    ],
+    "site": "erudai-learning-2cbfe"
   }
 }
