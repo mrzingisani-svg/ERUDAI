@@ -71,3 +71,5 @@ summary:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,s
   .home-paths strong {font-size:.98rem}
 }
 @media(prefers-reduced-motion:reduce) {.overview-page .home-paths .study-shortcut {transition:none} .overview-page .home-paths .study-shortcut:hover {transform:none}}
+
+.overview-page .home-hero .hero-kicker { background:transparent; border:0; padding:0; color:#bce0cb; }
