@@ -1,4 +1,7 @@
 const feeds = [
+  { id:'bbc-world', name:'BBC World', home:'https://www.bbc.com/news/world', url:'https://feeds.bbci.co.uk/news/world/rss.xml' },
+  { id:'guardian-world', name:'The Guardian World', home:'https://www.theguardian.com/world', url:'https://www.theguardian.com/world/rss' },
+  { id:'guardian-tech', name:'The Guardian Technology', home:'https://www.theguardian.com/technology', url:'https://www.theguardian.com/technology/rss' },
   { id: 'bbc-africa', name: 'BBC Africa', home: 'https://www.bbc.com/news/world/africa', url: 'https://feeds.bbci.co.uk/news/world/africa/rss.xml' },
   { id: 'bbc-business', name: 'BBC Business', home: 'https://www.bbc.com/news/business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml' },
   { id: 'guardian-business', name: 'The Guardian Business', home: 'https://www.theguardian.com/business', url: 'https://www.theguardian.com/business/rss' },

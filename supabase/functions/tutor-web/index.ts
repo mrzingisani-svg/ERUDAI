@@ -4,14 +4,23 @@ function cors(origin: string | null) {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type, apikey, authorization',
     'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Vary': 'Origin' };
 }
-async function rpc(name: string) {
+async function rpc(name: string, args: unknown = {}) {
   const base = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!base || !key) throw new Error('Configuration unavailable');
   const r = await fetch(base + '/rest/v1/rpc/' + name, { method: 'POST',
     headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: '{}', signal: AbortSignal.timeout(8000) });
+    body: JSON.stringify(args), signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('Configuration unavailable');
   const text = await r.text(); return text ? JSON.parse(text) : null;
+}
+async function clientId(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown').split(',')[0].trim();
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + ':' + (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '')));
+  const client = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return client;
+}
+async function claim(req:Request,service:string,endpoint:string) {
+  return rpc('manci_claim_usage',{p_service:service,p_client:await clientId(req),p_endpoint:endpoint});
 }
 function normalise(rows: any) {
   if (!Array.isArray(rows)) return [];
@@ -24,9 +33,9 @@ function normalise(rows: any) {
     } catch { return []; }
   });
 }
-async function search(q: string) {
+async function search(q: string, req: Request) {
   const token = await rpc('manci_treg_secret');
-  if (typeof token !== 'string' || !token || !await rpc('manci_treg_research_claim')) return [];
+  if (typeof token !== 'string' || !token || !await claim(req, 'treg', 'web-search')) return [];
   const r = await fetch('https://treg.to/call/treg.web.search:free', { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Treg-Token': token, 'X-Treg-Route-Max-Cost': '0.01' },
     body: JSON.stringify({ q: q.slice(0, 400), limit: 5 }), signal: AbortSignal.timeout(12000) });
@@ -40,8 +49,9 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowed.has(origin)) return reply(403, { error: 'Origin not allowed.' });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
   try {
+    if (req.method === 'GET' && new URL(req.url).searchParams.has('usage')) return reply(200,await rpc('manci_usage_status',{p_client:await clientId(req)}));
     if (req.method === 'GET') return reply(200, {
-      geminiConfigured: Boolean((Deno.env.get('GEMINI_API_KEY') || '').trim()),
+      geminiConfigured: Boolean(await rpc('manci_gemini_secret')),
       tregConfigured: Boolean(await rpc('manci_treg_secret'))
     });
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
@@ -51,12 +61,12 @@ Deno.serve(async (req: Request) => {
     const prompt = typeof input.prompt === 'string' ? input.prompt.trim().slice(0, 4000) : '';
     if (!prompt) return reply(400, { error: 'Enter a question.' });
     if (input.action === 'search') {
-      const sources = await search(prompt);
+      const sources = await search(prompt, req);
       return sources.length ? reply(200, { sources, provider: 'treg' }) : reply(429, { error: 'Treg search is unavailable or its shared limit was reached.' });
     }
-    const key = (Deno.env.get('GEMINI_API_KEY') || '').trim();
+    const key = (await rpc('manci_gemini_secret') || '').trim();
     if (!key) return reply(503, { error: 'The hosted Gemini API key is not configured.' });
-    if (!await rpc('manci_gemini_claim')) return reply(429, { error: 'The shared Gemini request limit was reached. Try again later.' });
+    if (!await claim(req, 'gemini', 'tutor')) return reply(429, { error: 'The shared Gemini request limit was reached. Try again later.' });
     let sources: ReturnType<typeof normalise> = [];
     if (input.ground !== false && current.test(prompt)) {
       try { sources = await search(prompt); } catch { /* Gemini can answer without web search. */ }

@@ -1,3 +1,4 @@
+import { usageSettingsMarkup, bindUsageSettings } from './usage-settings.js';
 import { readJson } from '../core/storage.js';
 import { renderFamily } from './family.js';
 import { renderRooms } from './rooms.js';
@@ -94,7 +95,15 @@ export function renderNav(active) {
     }
     return;
   }
-  list.innerHTML = NAV.map(([id, label]) => `<li><a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span>${id === 'ainav' ? '<span class="intel-light nav-intel" aria-hidden="true"></span>' : ''}</a></li>`).join('');
+  const primary = ['overview','tutor','academy','markets','study'];
+  const groups = [
+    ['Study tools',['papers','practice','curriculum','assessments','create','review','knowledge','skills','simulations','experiments','resources','ainav']],
+    ['Community',['chat','social','bulletins','comments','live','posting','private','rooms']],
+    ['Your progress',['progress','goals','plan','certificates','xp','family']],
+    ['Career and settings',['careers','opportunities','offline','premium','plans','profile']]
+  ];
+  const item = id => {const label = NAV.find(n=>n[0]===id)?.[1] || id; return '<li><a href="#/'+id+'" '+(id===active?'aria-current="page"':'')+'>'+navIcon(id,id===active)+'<span>'+label+'</span></a></li>';};
+  list.innerHTML = primary.map(item).join('') + groups.map(([label,ids])=>'<li class="nav-group"><details '+(ids.includes(active)?'open':'')+'><summary>'+label+'</summary><ul>'+ids.map(item).join('')+'</ul></details></li>').join('');
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
     mobile.innerHTML = [
@@ -188,89 +197,26 @@ function practiceSummary(progress) {
 }
 
 function renderOverview(view, snapshot) {
-  const { progress, engagement } = snapshot;
-  const lastCourse = courses.find(course => course.id === progress.lastCourseId) || courses[0];
-  const learner = getLearner();
-  const mastery = practiceSummary(progress);
-  const quote = quoteForDay();
-  view.innerHTML = `
-    <section class="overview-quote-bg" aria-label="Quote from an intellectual">
-      <blockquote>
-        <p>${escapeHtml(quote.text)}</p>
-        <footer>
-          <cite>${escapeHtml(quote.author)}</cite>
-          <a href="${escapeHtml(quote.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(quote.source)}</a>
-        </footer>
-      </blockquote>
+  const lastCourse=courses.find(c=>c.id===snapshot.progress.lastCourseId)||courses[0];
+  const learner=getLearner();
+  view.innerHTML=`
+    <section class="hero-panel home-hero">
+      <p class="hero-kicker">MANCI AI Academy</p>
+      <h1>${learner ? 'Welcome back, '+escapeHtml(learner.name.split(' ')[0]) : 'Learn something useful today'}</h1>
+      <p>Choose a lesson, ask your tutor, or explore the markets at your own pace.</p>
+      <div class="row"><a class="primary-button" href="#/academy">Explore courses</a><a class="outline-button" href="#/tutor">Ask Tutor AI</a></div>
     </section>
-    <section class="hero-panel">
-      <p class="hero-kicker">${learner ? `Grade 12 · ${escapeHtml(learner.name)}` : 'Grade 12 study'}</p>
-      <h1>${learner ? `Welcome back, ${escapeHtml(learner.name.split(' ')[0])}` : 'Built for work, learning, and life.'}</h1>
-      <p>Study Grade 12, practise a modern skill, or open chat, live study and private notes.</p>
-      <div class="row">
-        <a class="primary-button" href="#/study">Start a Grade 12 lesson</a>
-        <a class="outline-button" href="#/papers">Open past papers</a>
-        <a class="outline-button" href="#/skills">Browse modern skills</a>
-        <a class="outline-button" href="#/tutor">Ask Tutor AI</a>
-        <a class="outline-button" href="#/ainav">AI navigation</a>
-      </div>
+    <section class="home-paths">
+      <a class="study-shortcut" href="#/study"><strong>Grade 12 study</strong><span>Lessons and practice</span></a>
+      <a class="study-shortcut" href="#/markets"><strong>Markets and money</strong><span>Prices, news and simulations</span></a>
+      <a class="study-shortcut" href="#/simulations"><strong>Simulation labs</strong><span>Explore ideas interactively</span></a>
     </section>
-    ${overviewStudyMarkup(progress)}
+    <section class="dashboard-panel study-gap"><h2>Continue learning</h2><p>${escapeHtml(lastCourse.title)}</p><a class="outline-button" href="#/academy?course=${encodeURIComponent(lastCourse.id)}">Open course</a></section>
     ${overviewFeedsMarkup()}
-    <section class="dashboard-panel study-gap">
-      <h2>Grade 12 school</h2>
-      <p class="muted">Mathematics, Mathematical Literacy, Physics / Science, English, Afrikaans FAL and past papers. Checklists are aligned study help for CAPS ATPs. Alignment has not been independently verified.</p>
-      <div class="study-shortcuts">
-        <a class="study-shortcut" href="#/curriculum"><strong>Grade 12 checklists</strong><span>CAPS ATP aligned study help</span></a>
-        <a class="study-shortcut" href="#/papers"><strong>Past papers</strong><span>Practice papers and free study links</span></a>
-        <a class="study-shortcut" href="#/practice"><strong>Practice</strong><span>One question at a time</span></a>
-      </div>
-    </section>
-    <section class="dashboard-panel study-gap">
-      <h2>Modern skills</h2>
-      <div class="study-shortcuts">
-        ${modernSkills.slice(0, 8).map(item => `<a class="study-shortcut" href="${escapeHtml(item.href)}"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.summary)}</span></a>`).join('')}
-      </div>
-      <p><a href="#/skills">See all modern skills</a></p>
-    </section>
-    <div class="study-shortcuts community-shortcuts study-gap">
-      <a class="study-shortcut" href="#/chat"><strong>Chat</strong><span>Study chat and Tutor AI</span></a>
-      <a class="study-shortcut" href="#/comments"><strong>Comments</strong><span>Reply to a study post</span></a>
-      <a class="study-shortcut" href="#/live"><strong>Live</strong><span>Join a live study block</span></a>
-      <a class="study-shortcut" href="#/posting"><strong>Posting</strong><span>Share a study post, no personal data</span></a>
-      <a class="study-shortcut" href="#/private"><strong>Private</strong><span>Notes and rooms stay private</span></a>
-      <a class="study-shortcut" href="#/rooms"><strong>Study rooms</strong><span>Study with other learners</span></a>
-      <a class="study-shortcut" href="#/certificates"><strong>Certificates</strong><span>See your completed courses</span></a>
-      <a class="study-shortcut" href="#/family"><strong>Share with a parent</strong><span>Choose who can see your progress</span></a>
-    </div>
-    <div class="grid-2" style="margin-top:16px">
-      <article class="continue-card">
-        <h2>Continue learning</h2>
-        <p>${escapeHtml(lastCourse.title)}</p>
-        <a class="primary-button" href="#/academy">Open Academy</a>
-      </article>
-      <article class="dashboard-panel">
-        <h2>Open opportunities</h2>
-        ${opportunities.filter(item => item.status === 'open').map(item => `<p><strong>${escapeHtml(item.title)}</strong><br><span class="muted">Closes ${escapeHtml(item.closes)}</span></p>`).join('') || '<p class="muted">No dated opportunity is marked open. Check the official pages.</p>'}
-        <a class="outline-button" href="#/opportunities">See dates and official links</a>
-      </article>
-    </div>
-    <div class="grid-2" style="margin-top:16px">
-      <article class="continue-card">
-        <h2>Picture quiz</h2>
-        <p>Short checks with a diagram, instant feedback, and a saved score.</p>
-        <a class="primary-button" href="#/assessments">Start a quiz</a>
-      </article>
-      <article class="dashboard-panel">
-        <h2>Focus timer</h2>
-        <p class="timer-face" id="timer-face">${formatTime(pomodoro.remaining)}</p>
-        <div class="row">
-          <button class="primary-button" id="timer-toggle" type="button">${pomodoro.running ? 'Pause' : 'Start'}</button>
-          <button class="outline-button" id="timer-reset" type="button">Reset</button>
-        </div>
-        <p class="muted">25 minutes of focus, then a 5-minute break. A finished focus block awards XP.</p>
-      </article>
-    </div>`;
+    <details class="dashboard-panel study-gap"><summary>Focus timer</summary>
+      <p class="timer-face" id="timer-face">${formatTime(pomodoro.remaining)}</p>
+      <div class="row"><button class="primary-button" id="timer-toggle" type="button">Start</button><button class="outline-button" id="timer-reset" type="button">Reset</button></div>
+    </details>`;
   bindTimer();
   return bindOverviewFeeds(view);
 }

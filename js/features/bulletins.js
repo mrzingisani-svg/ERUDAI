@@ -1,3 +1,5 @@
+import { researchMarkup, bindResearch } from './research-tools.js';
+import { moneyLabMarkup, bindMoneyLab, budgetLabMarkup, bindBudgetLab } from './money-lab.js';
 import { marketLearningMarkup, bindMarketLearning } from './market-learning.js';
 import { drawMarketOverlays } from '../services/market-overlays.js';
 const marketLayers = { ema: true, bands: false };
@@ -230,6 +232,7 @@ function drawCandles(canvas, candles) {
 const FOLLOW_KEY = 'erudaiMarketFollows';
 const TOPICS = [
   ['all', 'All'],
+  ['breaking', 'Breaking'],
   ['markets', 'Markets'],
   ['business', 'Business'],
   ['crypto', 'Crypto'],
@@ -308,7 +311,7 @@ export function renderBulletins(view) {
     const panel = view.querySelector('#bulletin-panel');
     if (!panel) return;
     panel.innerHTML = `
-      <p class="chip">${data.live ? 'Live headlines' : 'Sample bulletins'}</p>
+      <p class="chip">${data.live ? 'Published headlines' : 'Feed unavailable'}</p>
       <p>${escapeHtml(data.notice)}</p>
       ${sourceLine(data)}
       ${bulletinList(data)}`;
@@ -320,6 +323,7 @@ export function renderBulletins(view) {
 export function renderMarkets(view) {
   view.innerHTML = `
     ${header('Markets', 'Published figures, a live candlestick chart, and a news bulletin. MANCI AI does not invent prices or headlines. Follows are personal study choices, not official verification. This is not trading advice.')}
+    <section class="dashboard-panel stack" id="news-bulletin"><h2>Latest news</h2><p>Loading published headlines…</p></section>
     <section class="stack markets-page" id="market-panel"><p>Loading market figures…</p></section>
     <section class="dashboard-panel stack" aria-labelledby="nexus-terminal-title">
       <p class="chip">Market tools</p>
@@ -327,18 +331,27 @@ export function renderMarkets(view) {
       <p>Explore interactive charts, paper trades and risk calculators in the browser preview. Paper trades and settings stay in this browser.</p>
       <a class="primary-button" href="/nexus/">Open Nexus Terminal Pro</a>
     </section>
+    ${moneyLabMarkup()}
+    ${budgetLabMarkup()}
+    ${researchMarkup()}
     ${marketLearningMarkup()}
 `;
   bindMarketLearning(view);
+  bindResearch(view);
+  bindMoneyLab(view);
+  bindBudgetLab(view);
   let cancelled = false;
   let symbol = 'BTCUSDT';
   let topic = 'all';
+  let showAllNews=false;
   let lastCandles = null;
+  let latestNews = null;
   let followState = { follows: [], sources: [] };
   const paintNews = (panel, bulletins) => {
     const items = (bulletins.items || []).filter(item => {
       if (topic === 'following') return matchesFollow(item, followState.follows, followState.sources);
       if (topic === 'all') return true;
+      if (topic === 'breaking') return /\bbreaking\b/i.test(item.title || '');
       return topicFor(item) === topic || (topic === 'business' && topicFor(item) === 'markets');
     });
     const news = panel.querySelector('#news-bulletin');
@@ -346,8 +359,8 @@ export function renderMarkets(view) {
     news.innerHTML = `
       <div class="markets-section-head">
         <div>
-          <p class="chip">${bulletins.live ? 'Live headlines' : 'Sample bulletins'}</p>
-          <h2>News Bulletin</h2>
+          <p class="chip">${bulletins.live ? 'Updated headlines' : 'Feed unavailable'}</p>
+          <h2>Latest news bulletin</h2>
         </div>
         <p class="muted">${escapeHtml(bulletins.notice || '')}</p>
       </div>
@@ -355,14 +368,22 @@ export function renderMarkets(view) {
         ${TOPICS.map(([id, label]) => `<button class="news-filter${topic === id ? ' active' : ''}" type="button" data-topic="${id}">${label}</button>`).join('')}
       </div>
       ${sourceLine(bulletins)}
-      ${newsCards(items, bulletins)}`;
+      ${newsCards(showAllNews ? items : items.slice(0,6), bulletins)}
+      ${items.length>6 ? '<button class="outline-button" type="button" id="news-more">'+(showAllNews?'Show fewer':'Show all '+items.length+' headlines')+'</button>' : ''}`;
     bindBulletinImages(news);
+    news.querySelector('#news-more')?.addEventListener('click',()=>{showAllNews=!showAllNews;paintNews(view,bulletins);});
     news.querySelectorAll('[data-topic]').forEach(button => {
       button.addEventListener('click', () => {
         topic = button.dataset.topic;
-        paintNews(panel, bulletins);
+        showAllNews=false;
+        if(latestNews)paintNews(view,latestNews);
       });
     });
+  };
+  const refreshNews = async () => {
+    const data=await loadBulletins(); if(cancelled)return; latestNews=data;
+    const panel=view.querySelector('#market-panel'); if(panel)panel._bulletins=data;
+    paintNews(view,data);
   };
   const paintFollow = panel => {
     const box = panel.querySelector('#follow-panel');
@@ -394,15 +415,14 @@ export function renderMarkets(view) {
         followState.follows = await saveFollows(next);
         paintFollow(panel);
         const bulletins = panel._bulletins;
-        if (bulletins) paintNews(panel, bulletins);
+        if (bulletins) paintNews(view, bulletins);
       });
     });
   };
   const paint = async () => {
-    const [data, candles, bulletins, follows] = await Promise.all([
+    const [data, candles, follows] = await Promise.all([
       loadMarkets(),
       loadCandles(symbol),
-      loadBulletins(),
       followState.sources.length ? Promise.resolve(followState) : loadFollowState()
     ]);
     if (cancelled) return;
@@ -411,14 +431,13 @@ export function renderMarkets(view) {
     const chart = candles?.available ? candles : (lastCandles ? { ...lastCandles, notice: `${lastCandles.notice} Showing the last published candles because a later fetch was unavailable.` } : candles);
     const panel = view.querySelector('#market-panel');
     if (!panel) return;
-    panel._bulletins = bulletins;
+    panel._bulletins = latestNews;
     panel.innerHTML = `
       ${sourceLine(data) || `<p class="muted">Source: <a href="${escapeHtml(data.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.source)}</a></p>`}
       ${marketCards(data)}
-      <section class="dashboard-panel stack" id="news-bulletin"></section>
       ${candlePanel(chart)}
       <section class="dashboard-panel stack" id="follow-panel"></section>`;
-    paintNews(panel, bulletins);
+    if(latestNews) paintNews(view,latestNews);
     paintFollow(panel);
     const select = panel.querySelector('#candle-symbol');
     if (select) {
@@ -431,7 +450,9 @@ export function renderMarkets(view) {
     panel.querySelectorAll('[data-layer]').forEach(input => input.addEventListener('change', () => { marketLayers[input.dataset.layer] = input.checked; drawCandles(panel.querySelector('#candle-chart'), chart.candles); }));
     drawCandles(panel.querySelector('#candle-chart'), chart.candles);
   };
+  refreshNews();
   paint();
+  const newsTimer=window.setInterval(refreshNews,300_000);
   const timer = window.setInterval(paint, 60_000);
   const onResize = () => {
     const canvas = view.querySelector('#candle-chart');
@@ -441,6 +462,7 @@ export function renderMarkets(view) {
   return () => {
     cancelled = true;
     window.clearInterval(timer);
+    window.clearInterval(newsTimer);
     window.removeEventListener('resize', onResize);
   };
 }

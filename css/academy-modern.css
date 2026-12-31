@@ -1,0 +1,29 @@
+
+:root { --academy-accent:#146b62; --academy-soft:#e9f5f1; }
+body { background: var(--erud-cloud); }
+#starfield { display:none; }
+.workspace { background: color-mix(in srgb, var(--erud-cloud) 96%, #8aaea6); }
+.sidebar { border-right:1px solid var(--erud-border); }
+.nav-group { list-style:none; margin:8px 0; }
+.nav-group summary { cursor:pointer; padding:10px 12px; font-size:.83rem; font-weight:650; color:var(--erud-text); }
+.nav-group ul { list-style:none; padding:0 0 0 8px; margin:0; }
+.home-hero { padding:clamp(24px,5vw,58px); border-radius:22px; background:linear-gradient(120deg,#123d39,#176b60 72%,#29877a); color:#fff; border:0; }
+.home-hero h1 { font-size:clamp(2rem,4vw,3.5rem); line-height:1.1; max-width:760px; letter-spacing:-.045em; }
+.home-hero .hero-kicker,.home-hero p { color:#e3f4ef; }
+.home-hero .primary-button { background:#fff; color:#123d39; }
+.home-hero .outline-button { border-color:#c2e0d7; color:#fff; }
+.home-paths,.lab-controls,.lab-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:14px; }
+.home-paths { margin-top:18px; }
+.home-paths .study-shortcut,.research-result { border:1px solid var(--erud-border); border-radius:15px; padding:16px; background:var(--erud-cloud); }
+.dashboard-panel,.feature-card,.tool-card,.academy-course { border-radius:17px; box-shadow:0 3px 14px #16392e0a; }
+.lab-controls label { display:grid; gap:8px; font-size:.9rem; font-weight:600; }
+.lab-controls input { width:100%; accent-color:var(--academy-accent); }
+.lab-results p { display:grid; gap:4px; padding:12px; background:color-mix(in srgb,var(--academy-soft) 45%,var(--erud-cloud)); border-radius:12px; }
+.lab-results strong { font-size:1.25rem; }
+.research-results { display:grid; gap:10px; }
+.research-result h4 { margin:0 0 5px; }
+.research-panel pre { overflow:auto; max-height:300px; white-space:pre-wrap; overflow-wrap:anywhere; }
+#news-bulletin { margin:16px 0; }
+summary:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid #278d80; outline-offset:3px; }
+@media (prefers-color-scheme:dark) { :root { --academy-soft:#24473f; } }
+@media (max-width:600px) { .home-hero { padding:22px; } .home-paths { grid-template-columns:1fr; } }
