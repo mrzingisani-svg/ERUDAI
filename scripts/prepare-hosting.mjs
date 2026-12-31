@@ -13,6 +13,7 @@ const html = (await readFile(index, 'utf8'))
   .replaceAll('./js/', './js-' + release + '/')
   .replaceAll('./css/', './css-' + release + '/');
 await writeFile(index, html);
+await writeFile(resolve(root, 'home-r2192.html'), html);
 const worker = resolve(root, 'sw.js');
 const source = (await readFile(worker, 'utf8'))
   .replaceAll("'./js/", "'./js-" + release + "/")
