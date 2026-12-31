@@ -1,3 +1,4 @@
+import { moneyCourses } from './money-courses.js';
 export const starterCourse = Object.freeze({
   id: 'intro-ai',
   title: 'Introduction to Artificial Intelligence',
@@ -55,4 +56,5 @@ export const courses = Object.freeze([
       { q: 'A good conclusion…', options: ['Adds results you did not measure', 'Matches the evidence, including uncertainty', 'Ignores unexpected results'], answer: 1 }
     ]
   }
+, ...moneyCourses
 ]);

@@ -1,3 +1,15 @@
+async function serviceRpc(name:string,args:unknown={}) {
+ const base=Deno.env.get('SUPABASE_URL'), key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+ if(!base||!key) throw new Error('Configuration unavailable');
+ const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw new Error('Configuration unavailable');return await r.json();
+}
+async function claimUsage(req:Request,service:string,endpoint:string) {
+ const ip=(req.headers.get('x-forwarded-for')||req.headers.get('x-real-ip')||'unknown').split(',')[0].trim();
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip+':'+(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'')));
+ const client=Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+ return serviceRpc('manci_claim_usage',{p_service:service,p_client:client,p_endpoint:endpoint});
+}
 const allowedOrigins = new Set([
   'https://erudai-learning-2cbfe.web.app',
   'https://erudai-learning-2cbfe.firebaseapp.com',
@@ -51,7 +63,7 @@ Deno.serve(async (request: Request) => {
     if (!question) return reply(400, { error: 'Enter a research question.' });
     const token = await rpc('manci_treg_secret');
     if (typeof token !== 'string' || !token) return reply(503, { error: 'Treg research is not configured.' });
-    if (!await rpc('manci_treg_research_claim'))
+    if (!await claimUsage(request,'treg','research'))
       return reply(429, { error: 'The shared Treg research limit has been reached. Try again later.' });
     const r = await fetch('https://treg.to/call/crawl4ai.web.answer:free?q=' + encodeURIComponent(question), {
       headers: { 'X-Treg-Token': token, 'X-Treg-Route-Max-Cost': '0.01', Accept: 'application/json' },

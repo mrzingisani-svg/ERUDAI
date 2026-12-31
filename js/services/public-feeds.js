@@ -62,13 +62,13 @@ export async function loadBulletins() {
       writeJson(BULLETIN_KEY, data);
       return data;
     }
-    return { ...sampleBulletinState(data?.notice), sources: data?.sources || sampleBulletinState().sources };
+    return { live:false, sample:false, items:[], sources:data?.sources||[], notice:data?.notice||'News feeds are temporarily unavailable.' };
   } catch {
     const saved = readJson(BULLETIN_KEY, null);
     if (saved?.live && saved.items?.length) {
       return { ...saved, notice: 'Live fetch failed. Showing the last saved sourced headlines.' };
     }
-    return sampleBulletinState();
+    return {live:false,sample:false,items:[],sources:[],notice:'News feeds are temporarily unavailable. Please try again later.'};
   }
 }
 
