@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const directory = process.argv[2];
 if (!directory) throw new Error('Pass the hosting staging directory.');
 const root = resolve(directory);
-const release = 'r2191';
+const release = 'r2192';
 for (const folder of ['js', 'css']) {
   await cp(resolve(root, folder), resolve(root, folder + '-' + release), { recursive: true });
 }

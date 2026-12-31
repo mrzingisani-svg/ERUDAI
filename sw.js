@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.19.1';
+const CACHE = 'erudai-shell-v2.19.2';
 const SHELL = [
   './',
   './index.html',
@@ -110,7 +110,7 @@ async function preloadShell() {
   for (let i = 0; i < SHELL.length; i += 12) {
     await Promise.allSettled(SHELL.slice(i, i + 12).map(async path => {
       if (await cache.match(path)) return;
-      const response = await fetch(path + '?release=2191', { cache: 'reload', signal: AbortSignal.timeout(12000) });
+      const response = await fetch(path + '?release=2192', { cache: 'reload', signal: AbortSignal.timeout(12000) });
       if (response.ok) await cache.put(path, response);
     }));
   }
@@ -118,7 +118,7 @@ async function preloadShell() {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const response = await fetch('./index.html?release=2191', { cache: 'reload' });
+    const response = await fetch('./index.html?release=2192', { cache: 'reload' });
     if (!response.ok) throw new Error('Unable to update the home page.');
     await cache.put('./index.html', response.clone());
     await cache.put('./', response);
