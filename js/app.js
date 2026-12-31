@@ -54,7 +54,7 @@ try {
 }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  const registerWorker = () => navigator.serviceWorker.register('./sw.js').catch(() => {});
+  const registerWorker = () => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(registration => registration.active?.postMessage({ type: 'PRELOAD_SHELL' })).catch(() => {});
   if (document.readyState === 'complete') registerWorker();
   else window.addEventListener('load', registerWorker);
 }
