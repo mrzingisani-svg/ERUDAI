@@ -37,7 +37,9 @@ function moduleDiagram(text) {
 }
 
 export function findTutorVisual(question, answer = '') {
-  const text = haystack(question, answer);
+  const text = String(question || '').toLowerCase();
+  const explicit = /\b(?:diagram|graph|plot|visuali[sz]e|illustrate|draw|equation)\b/i.test(text) || /^(?:explain|what is|what are)\s+(?:photosynthesis|newton.s second law|dna|supply and demand|quadratic equations|linear equations)\b/i.test(text) || /^[\d\s.x²^+\-−*/=()]+$/i.test(text) && /[=]/.test(text);
+  if (!explicit) return null;
   if (!text.trim()) return null;
   const rule = ART_RULES.find(item => item.pattern.test(text));
   if (rule) {
@@ -52,7 +54,7 @@ export function findTutorVisual(question, answer = '') {
       };
     }
   }
-  const module = moduleDiagram(text);
+  const module = null;
   if (module?.diagram?.length) {
     return {
       kind: 'diagram',
@@ -80,8 +82,8 @@ export function wikipediaVisual(result) {
 
 export function visualForAnswer({ question, answer, source, thumbnail, title } = {}) {
   if (source === 'wikipedia') {
-    return wikipediaVisual({ title, thumbnail }) || findTutorVisual(question, answer);
+    return wikipediaVisual({ title, thumbnail });
   }
-  if (['groq-unavailable', 'chatgpt-unavailable', 'grok-unavailable', 'error'].includes(source)) return null;
+  if (/unavailable|error/i.test(source || '')) return null;
   return findTutorVisual(question, answer);
 }

@@ -42,7 +42,7 @@ function currentRoute() {
 
 const ROUTE_LABELS = {
   overview: 'Home', welcome: 'Get started', study: 'Grade 12 lessons', create: 'Create study set', review: 'Flashcard review', knowledge: 'Knowledge', academy: 'Academy', tutor: 'Tutor AI',
-  practice: 'Practice', curriculum: 'Grade 12 curriculum', assessments: 'Assessments', papers: 'Past papers', skills: 'Modern skills', bulletins: 'News bulletins', markets: 'Markets', ainav: 'AI navigation', careers: 'CV and careers',
+  practice: 'Practice', curriculum: 'School curriculum', assessments: 'Assessments', papers: 'Academic resources', skills: 'Modern skills', bulletins: 'News bulletins', markets: 'Markets', ainav: 'AI navigation', careers: 'CV and careers',
   simulations: 'Simulations', experiments: 'Labs', opportunities: 'Opportunities',
   chat: 'Chats', social: 'Social posts', comments: 'Comments', live: 'Live', posting: 'Posting', private: 'Private',
   resources: 'Free resources', xp: 'XP & badges', progress: 'Progress',

@@ -42,7 +42,7 @@ export function renderSkills(view) {
   }
   const groups = [...new Set(modernSkills.map(item => item.group))];
   view.innerHTML = `
-    ${header('Modern skills', 'Fuller courses for work, learning and life, with free public links. School study stays on Grade 12. These pages are unofficial.')}
+    ${header('Modern skills', 'Fuller courses for work, learning and life, with free public links. Academic resources provide supplementary study support. These pages are unofficial.')}
     ${groups.map(group => `
       <section class="study-gap">
         <h2>${e(group)}</h2>
@@ -63,7 +63,7 @@ export function renderPapers(view) {
   const paper = pastPapers.find(item => item.id === paperId);
   if (!paper) {
     view.innerHTML = `
-      ${header('Past papers', 'Unofficial Grade 12 practice papers, plus free study links to official NSC papers and NCV papers. MANCI AI does not host copyrighted papers.')}
+      ${header('Academic resources', 'Supplementary practice and published exam resources for school, college and university learners. Check your institution’s requirements for your own course.')}
       <div class="card-grid">
         ${pastPapers.map(item => `
           <article class="feature-card stack">
@@ -74,12 +74,22 @@ export function renderPapers(view) {
           </article>`).join('')}
       </div>
       <section class="study-gap">
+        <h2>College and university resources</h2>
+        <p class="muted">Practice with published course materials and previous exams where available. Your institution’s student portal is the first place to check for your own course papers.</p>
+        <div class="card-grid">
+          <article class="feature-card stack"><p class="chip">University · Open course materials</p><h3>MIT Finance Theory II exams</h3><p>Practice midterm and exam solutions for an advanced finance course.</p><a class="outline-button" href="https://ocw.mit.edu/courses/15-402-finance-theory-ii-spring-2003/pages/exams/" target="_blank" rel="noopener noreferrer">Open exam resources</a></article>
+          <article class="feature-card stack"><p class="chip">University · Open course materials</p><h3>Principles of Microeconomics</h3><p>Undergraduate practice exams, quizzes and problem sets.</p><a class="outline-button" href="https://www.ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/" target="_blank" rel="noopener noreferrer">Open course resources</a></article>
+          <article class="feature-card stack"><p class="chip">University · Student access</p><h3>Unisa previous exam papers</h3><p>Use your course code in myUnisa to check which papers your course provides. Access may require sign-in.</p><a class="outline-button" href="https://libguides.unisa.ac.za/c.php?g=355436&amp;p=2399805" target="_blank" rel="noopener noreferrer">Read Unisa guidance</a></article>
+          <article class="feature-card stack"><p class="chip">TVET · South Africa</p><h3>NCV papers</h3><p>Browse the TVET study links below and confirm the level and subject with your college.</p><p class="muted">See the NCV links below.</p></article>
+        </div>
+      </section>
+      <section class="study-gap">
         <h2>Grade 12 NSC study links</h2>
         <p class="muted">These open the publisher’s page. Official DBE pages are labelled official. MANCI AI does not copy or host the papers.</p>
         <div class="card-grid">${nscPaperLinks.map(paperLinkCard).join('')}</div>
       </section>
       <section class="study-gap">
-        <h2>NCV past paper study links</h2>
+        <h2 id="ncv-resources">NCV past paper study links</h2>
         <p class="muted">Free public NCV and DHET links. College and index pages are labelled unofficial study links. Confirm each paper on the official DHET or NOLS page before an exam.</p>
         <div class="card-grid">${ncvPaperLinks.map(paperLinkCard).join('')}</div>
       </section>`;

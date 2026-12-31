@@ -55,19 +55,15 @@ export function mountAuthGate(onReady) {
         ${authLogo()}
         <p class="hero-kicker">Free to start</p>
         <h1>${isParent ? 'Create a parent account' : 'Create your free MANCI AI account'}</h1>
-        <p>${isParent ? 'Use your own account to follow a learner who invites you.' : 'Choose a username and password. Your name, grade and progress stay with this account.'}</p>
+        <p>${isParent ? 'Use your own account to follow a learner who invites you.' : 'Choose a username and password. Your name and progress stay with this account.'}</p>
         <label>Full name <input id="register-name" maxlength="80" required autocomplete="name"></label>
         <label>Username <input id="register-username" maxlength="32" required autocomplete="username"></label>
         <label>Password <input id="register-password" type="password" minlength="8" maxlength="72" required autocomplete="new-password"></label>
-        ${isParent ? '' : `<label>Grade
-          <select id="register-grade" required>
-            <option value="12" selected>Grade 12</option>
-          </select>
-        </label>
+        ${isParent ? '' : `<input id="register-grade" type="hidden" value="12">
         <details>
           <summary>Optional details</summary>
           <div class="stack">
-            <label>School, optional <input id="register-school" maxlength="80"></label>
+            <label>School or institution, optional <input id="register-school" maxlength="80"></label>
             <label>Province, optional <input id="register-province" maxlength="40"></label>
           </div>
         </details>`}

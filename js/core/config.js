@@ -1,6 +1,6 @@
 export const APP_CONFIG = Object.freeze({
   name: 'MANCI AI',
-  version: '2.7.0',
+  version: '2.19.0',
   market: 'South Africa',
   locale: 'en-ZA',
   storage: Object.freeze({
