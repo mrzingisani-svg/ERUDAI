@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.18.0';
+const CACHE = 'erudai-shell-v2.18.1';
 const SHELL = [
   './',
   './index.html',
@@ -108,7 +108,14 @@ const SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' })));
+    // Versioned network requests prevent a previous CDN response from entering the new cache.
+    for (let i = 0; i < SHELL.length; i += 12) {
+      await Promise.all(SHELL.slice(i, i + 12).map(async path => {
+        const response = await fetch(path + '?release=2181', { cache: 'reload' });
+        if (!response.ok) throw new Error('Unable to update ' + path);
+        await cache.put(path, response);
+      }));
+    }
     // Keep previously downloaded optional tools, such as the PDF reader.
     for (const key of await caches.keys()) {
       if (key === CACHE) continue;
