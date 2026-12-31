@@ -157,3 +157,10 @@ test('tutor visuals match lesson pictures and study quotes stay short', () => {
   assert.equal(typeof daily.text, 'string');
   assert.ok(daily.author);
 });
+
+
+test('tutor diagrams never trigger from unrelated answer text', () => {
+  assert.equal(findTutorVisual('How do I start freelancing?', 'Use a function to calculate revenue with an equation.'), null);
+  assert.equal(findTutorVisual('How do I budget my income?', 'Assets and liabilities can affect your finances.'), null);
+  assert.equal(findTutorVisual('What is an AI agent?', 'A function can help automate tasks.'), null);
+});

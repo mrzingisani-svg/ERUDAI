@@ -27,7 +27,7 @@ function body(text) {
 }
 
 const QUICK_STARTS = [
-  'Explain Newton’s second law with a Grade 12 example',
+  'How can I validate a freelance business idea?',
   'Help me factorise x² − 5x + 6',
   'What is the difference between mitosis and meiosis?',
   'Give me a short CAPS-style revision plan for Mathematical Literacy'
@@ -231,7 +231,7 @@ export function renderGuidedTutor(view) {
             </label>
           </div>
           <div class="ai-composer-box">
-            <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask anything about Grade 12 work or a modern skill">${e(initial.slice(0, 240))}</textarea>
+            <textarea id="tutor-input" rows="1" maxlength="240" placeholder="Ask about AI, money, skills or any learning topic">${e(initial.slice(0, 240))}</textarea>
             <button class="ai-send" type="submit" aria-label="Send">${icon('send')}</button>
           </div>
           <p class="muted ai-composer-note" id="ai-model-status" role="status"></p>
@@ -296,7 +296,7 @@ export function renderGuidedTutor(view) {
     const progress = getSnapshot().progress;
     const context = tutorContext(progress, input.value);
     const labels = { foundation: 'Extra support', standard: 'Standard', challenge: 'Challenge' };
-    adaptation.textContent = `Grade 12 · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
+    adaptation.textContent = `Practice support · ${labels[context.level]}${context.weakTopics.length ? ` · Recent practice needs: ${context.weakTopics.slice(0, 2).join(', ')}` : ''}`;
   };
 
   renderModelPicker();
@@ -365,7 +365,7 @@ export function renderGuidedTutor(view) {
     <div class="ai-empty">
       <p class="ai-empty-kicker">Tutor AI</p>
       <h2>How can I help you study?</h2>
-      <p class="muted">Ask a Grade 12 CAPS question, paste an equation, or start with a prompt. Auto picks a live model. Study help is not officially verified.</p>
+      <p class="muted">Ask about a project, money, careers or a study topic. Auto picks a live model. Check important information against reliable sources.</p>
       <div class="ai-quick-starts">${QUICK_STARTS.map(prompt => `<button class="outline-button" type="button" data-quick="${e(prompt)}">${e(prompt)}</button>`).join('')}</div>
     </div>`;
 
@@ -379,7 +379,7 @@ export function renderGuidedTutor(view) {
     paintHistory();
     if (!session) {
       output.innerHTML = status ? `<p class="muted ai-thread-status">${e(status)}</p>` : emptyState();
-      input.placeholder = 'Ask anything about Grade 12 work or a modern skill';
+      input.placeholder = 'Ask about AI, money, skills or any learning topic';
       output.querySelectorAll('[data-quick]').forEach(button => {
         button.addEventListener('click', () => {
           input.value = button.dataset.quick;

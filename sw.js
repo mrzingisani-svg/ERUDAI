@@ -1,4 +1,4 @@
-const CACHE = 'erudai-shell-v2.18.1';
+const CACHE = 'erudai-shell-v2.19.0';
 const SHELL = [
   './',
   './index.html',
@@ -111,7 +111,7 @@ self.addEventListener('install', event => {
     // Versioned network requests prevent a previous CDN response from entering the new cache.
     for (let i = 0; i < SHELL.length; i += 12) {
       await Promise.all(SHELL.slice(i, i + 12).map(async path => {
-        const response = await fetch(path + '?release=2181', { cache: 'reload' });
+        const response = await fetch(path + '?release=2190', { cache: 'reload' });
         if (!response.ok) throw new Error('Unable to update ' + path);
         await cache.put(path, response);
       }));

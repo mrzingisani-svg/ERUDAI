@@ -47,10 +47,10 @@ const NAV = [
   ['markets', 'Markets'],
   ['social', 'Social posts'],
   ['bulletins', 'News bulletins'],
-  ['study', 'Grade 12 lessons'],
-  ['papers', 'Past papers'],
+  ['study', 'School study'],
+  ['papers', 'Academic resources'],
   ['practice', 'Practice'],
-  ['curriculum', 'Grade 12 curriculum'],
+  ['curriculum', 'School curriculum'],
   ['assessments', 'Assessments'],
   ['ainav', 'AI navigation'],
   ['skills', 'Modern skills'],
@@ -95,9 +95,9 @@ export function renderNav(active) {
     }
     return;
   }
-  const primary = ['overview','tutor','academy','markets','study'];
+  const primary = ['overview','tutor','academy','markets','papers'];
   const groups = [
-    ['Study tools',['papers','practice','curriculum','assessments','create','review','knowledge','skills','simulations','experiments','resources','ainav']],
+    ['Learning tools',['study','practice','curriculum','assessments','create','review','knowledge','skills','simulations','experiments','resources','ainav']],
     ['Community',['chat','social','bulletins','comments','live','posting','private','rooms']],
     ['Your progress',['progress','goals','plan','certificates','xp','family']],
     ['Career and settings',['careers','opportunities','offline','premium','plans','profile']]
@@ -107,7 +107,7 @@ export function renderNav(active) {
   const mobile = document.getElementById('mobile-nav');
   if (mobile) {
     mobile.innerHTML = [
-      ['overview', 'Home'], ['tutor', 'Tutor'], ['chat', 'Chats'], ['markets', 'Markets'], ['study', 'Grade 12']
+      ['overview', 'Home'], ['tutor', 'Tutor'], ['chat', 'Chats'], ['markets', 'Markets'], ['academy', 'Courses']
     ].map(([id, label]) => `<a href="#/${id}" ${id === active ? 'aria-current="page"' : ''}>${navIcon(id, id === active)}<span>${label}</span></a>`).join('');
   }
 }
@@ -197,20 +197,30 @@ function practiceSummary(progress) {
 }
 
 function renderOverview(view, snapshot) {
-  const lastCourse=courses.find(c=>c.id===snapshot.progress.lastCourseId)||courses[0];
-  const learner=getLearner();
-  view.innerHTML=`
-    <section class="hero-panel home-hero">
-      <p class="hero-kicker">MANCI AI Academy</p>
-      <h1>${learner ? 'Welcome back, '+escapeHtml(learner.name.split(' ')[0]) : 'Learn something useful today'}</h1>
-      <p>Choose a lesson, ask your tutor, or explore the markets at your own pace.</p>
-      <div class="row"><a class="primary-button" href="#/academy">Explore courses</a><a class="outline-button" href="#/tutor">Ask Tutor AI</a></div>
+  const lastCourse = courses.find(c => c.id === snapshot.progress.lastCourseId) || courses[0];
+  const learner = getLearner();
+  const quote = quoteForDay();
+  const paths = [
+    ['01', 'AI workspace', 'Ask questions, plan projects and learn with AI.', '#/tutor'],
+    ['02', 'Income skills', 'Explore freelancing, business and digital skills.', '#/skills'],
+    ['03', 'Money & markets', 'Follow markets, read news and test scenarios.', '#/markets'],
+    ['04', 'Academic resources', 'Find supplementary school, college and university practice.', '#/papers']
+  ];
+  view.innerHTML = `
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-orbit orbit-three"></div></div>
+      <div class="home-hero-content">
+        <p class="hero-kicker"><span class="status-dot"></span> MANCI AI · Opportunity workspace</p>
+        <h1 id="home-title">Build skills for a changing world.</h1>
+        <p class="hero-description">${learner ? 'Welcome back, '+escapeHtml(learner.name.split(' ')[0])+'. ' : ''}Explore AI, money and practical skills at your own pace.</p>
+        <div class="row"><a class="primary-button" href="#/tutor">Open AI Tutor <span aria-hidden="true">↗</span></a><a class="outline-button" href="#/academy">Explore courses</a></div>
+      </div>
     </section>
-    <section class="home-paths">
-      <a class="study-shortcut" href="#/study"><strong>Grade 12 study</strong><span>Lessons and practice</span></a>
-      <a class="study-shortcut" href="#/markets"><strong>Markets and money</strong><span>Prices, news and simulations</span></a>
-      <a class="study-shortcut" href="#/simulations"><strong>Simulation labs</strong><span>Explore ideas interactively</span></a>
+    <section class="home-section" aria-labelledby="paths-title">
+      <div class="home-section-heading"><div><p class="hero-kicker">Explore</p><h2 id="paths-title">Choose your focus</h2></div></div>
+      <div class="home-paths">${paths.map(([n,title,body,href])=>`<a class="study-shortcut" href="${href}"><span class="path-number">${n}</span><strong>${escapeHtml(title)}</strong><span>${escapeHtml(body)}</span><span class="path-arrow" aria-hidden="true">↗</span></a>`).join('')}</div>
     </section>
+    <section class="home-quote"><p class="hero-kicker">Quote of the day</p><blockquote>“${escapeHtml(quote.text)}”</blockquote><a href="${escapeHtml(quote.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(quote.author)} · Source</a></section>
     <section class="dashboard-panel study-gap"><h2>Continue learning</h2><p>${escapeHtml(lastCourse.title)}</p><a class="outline-button" href="#/academy?course=${encodeURIComponent(lastCourse.id)}">Open course</a></section>
     ${overviewFeedsMarkup()}
     <details class="dashboard-panel study-gap"><summary>Focus timer</summary>

@@ -88,8 +88,8 @@ export function describeStats(raw) {
 }
 
 function lookupDictionary(query) {
-  const needle = query.toLowerCase();
-  return dictionary.find(entry => needle.includes(entry.term)) || null;
+  const needle = query.toLowerCase().replace(/^(?:define|meaning of|what is|what are)\s+/i,'').replace(/[?!.]+$/,'').trim();
+  return dictionary.find(entry => entry.term.toLowerCase() === needle) || null;
 }
 
 function lookupKb(query) {
@@ -158,12 +158,12 @@ export async function askTutor(question, { signal, mode = 'explain', onChunk } =
     return { title: dict.term, body: dict.definition, source: 'dictionary' };
   }
 
-  const kb = lookupKb(query);
-  if (kb) return { title: kb.title, body: `${kb.summary} ${kb.body}`, source: 'kb' };
+  const kb = /^(?:define|meaning of|what is|what are)\s+(.+?)[?!.]?$/i.test(query) ? lookupKb(query.replace(/^(?:define|meaning of|what is|what are)\s+/i,'').replace(/[?!.]+$/,'')) : null;
+  if (kb && kb.title.toLowerCase() === query.replace(/^(?:define|meaning of|what is|what are)\s+/i,'').replace(/[?!.]+$/,'').trim().toLowerCase()) return { title: kb.title, body: `${kb.summary} ${kb.body}`, source: 'kb' };
 
-  const wantsWiki = /wikipedia|wiki\b/i.test(query);
+  const wantsWiki = /\b(?:wikipedia|wiki)\b/i.test(query);
   const looksLikeTopic = /^[a-z][a-z\s'-]{2,60}$/i.test(query) && query.split(' ').length <= 5;
-  if ((wantsWiki || looksLikeTopic) && canUseNetwork()) {
+  if (wantsWiki && canUseNetwork()) {
     const topic = query.replace(/wikipedia|wiki/ig, '').trim() || query;
     try {
       const results = await searchWikipedia(topic, { signal });
